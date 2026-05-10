@@ -12,6 +12,10 @@ dfn {
   cursor: pointer;
 }
 
+a.bibref {
+  cursor: pointer;
+}
+
 .dfn-panel {
   position: absolute;
   z-index: 35;
@@ -191,4 +195,7 @@ dfn {
   border: 0;
 }
 
+.dfn-panel .biblio-ref {
+  margin-top: 0.5em;
+}
 `;
