@@ -126,6 +126,9 @@ function deriveAction(event) {
     if (target.closest(".dfn-panel-copy-btn")) {
       return "none";
     }
+    if (target.closest(".biblio-ref")) {
+      return "none";
+    }
     if (hitALink) {
       return target.classList.contains("self-link") ? "hide" : "dock";
     }
