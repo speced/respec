@@ -173,6 +173,11 @@ function svgElement(svg, variant) {
     throw new Error("The renderer did not return valid SVG.");
   }
   removeActiveContent(element);
+  // Mark every anchor: core/link-to-dfn treats an anchor with no href as a
+  // definition link, and both Pele and the sanitizer can leave one without.
+  for (const anchor of element.querySelectorAll("a")) {
+    anchor.setAttribute("data-no-link-to-dfn", "");
+  }
   element.classList.add("diagram-svg", `diagram-svg--${variant}`);
   return element;
 }

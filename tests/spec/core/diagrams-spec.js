@@ -1397,6 +1397,16 @@ describe("Core - Diagrams", () => {
     expect(Math.abs(copyRect.top - flipRect.top)).toBeLessThanOrEqual(1);
   });
 
+  it("does not stamp SVG anchors lacking an href attribute with class respec-offending-element", async () => {
+    const text = `flowchart TD\n  A["javascript:alert(1)"]:::internal-link --> B[End]`;
+    const doc = await makeRSDoc(makeStandardOps({ xref: false }, wrap(text)));
+    const anchor = doc.querySelector("svg a.internal-link");
+
+    expect(anchor).toBeTruthy();
+    expect(anchor.hasAttribute("href")).toBe(false);
+    expect(anchor.classList).not.toContain("respec-offending-element");
+  });
+
   it("omits drawn and errored diagrams with removeOnSave or remove from the exported document while keeping drawn and errored diagrams without removal classes", async () => {
     const body = `
       <pre id="drawn-kept" class="mermaid">${flowchart}</pre>
