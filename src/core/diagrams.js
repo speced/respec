@@ -405,6 +405,11 @@ function drawDiagram(pre) {
     console.warn(message);
   }
   if (pre.id) card.id = pre.id;
+  // Keep the author's removal classes on the card: ReSpec deletes `.remove`
+  // elements when it finishes, and the exporter deletes `.removeOnSave` ones.
+  for (const removal of ["remove", "removeOnSave"]) {
+    if (pre.classList.contains(removal)) card.classList.add(removal);
+  }
   pre.replaceWith(card);
   if (failure)
     showError(failure.message, name, { ...failure, elements: [card] });

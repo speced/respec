@@ -1396,4 +1396,60 @@ describe("Core - Diagrams", () => {
     expect(Math.abs(copyRect.left - flipRect.right)).toBeLessThanOrEqual(2);
     expect(Math.abs(copyRect.top - flipRect.top)).toBeLessThanOrEqual(1);
   });
+
+  it("omits drawn and errored diagrams with removeOnSave or remove from the exported document while keeping drawn and errored diagrams without removal classes", async () => {
+    const body = `
+      <pre id="drawn-kept" class="mermaid">${flowchart}</pre>
+      <pre id="failed-kept" class="mermaid">invalid diagram</pre>
+      <pre id="drawn-save" class="mermaid removeOnSave">${flowchart}</pre>
+      <pre id="failed-save" class="mermaid removeOnSave">invalid diagram</pre>
+      <pre id="drawn-remove" class="mermaid remove">${flowchart}</pre>
+      <pre id="failed-remove" class="mermaid remove">invalid diagram</pre>
+    `;
+    const rsDoc = await makeRSDoc(makeStandardOps(null, body));
+
+    const drawnKept = rsDoc.getElementById("drawn-kept");
+    expect(drawnKept).toBeTruthy();
+    expect(drawnKept.classList).toContain("diagram-container");
+    expect(drawnKept.classList).not.toContain("diagram-container--error");
+    expect(drawnKept.querySelector("svg")).toBeTruthy();
+
+    const failedKept = rsDoc.getElementById("failed-kept");
+    expect(failedKept).toBeTruthy();
+    expect(failedKept.classList).toContain("diagram-container--error");
+
+    const drawnSave = rsDoc.getElementById("drawn-save");
+    expect(drawnSave).toBeTruthy();
+    expect(drawnSave.classList).toContain("diagram-container");
+    expect(drawnSave.classList).not.toContain("diagram-container--error");
+    expect(drawnSave.querySelector("svg")).toBeTruthy();
+
+    const failedSave = rsDoc.getElementById("failed-save");
+    expect(failedSave).toBeTruthy();
+    expect(failedSave.classList).toContain("diagram-container--error");
+
+    const doc = await getExportedDoc(rsDoc);
+
+    expect(doc.getElementById("drawn-save")).toBeNull();
+    expect(doc.getElementById("failed-save")).toBeNull();
+    expect(doc.getElementById("drawn-remove")).toBeNull();
+    expect(doc.getElementById("failed-remove")).toBeNull();
+    expect(doc.getElementById("drawn-kept")).toBeTruthy();
+    expect(doc.getElementById("failed-kept")).toBeTruthy();
+  });
+
+  it("removes diagrams with class remove from the live document while keeping diagrams with class removeOnSave", async () => {
+    const body = `
+      <pre id="drawn-save" class="mermaid removeOnSave">${flowchart}</pre>
+      <pre id="failed-save" class="mermaid removeOnSave">invalid diagram</pre>
+      <pre id="drawn-remove" class="mermaid remove">${flowchart}</pre>
+      <pre id="failed-remove" class="mermaid remove">invalid diagram</pre>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+
+    expect(doc.getElementById("drawn-remove")).toBeNull();
+    expect(doc.getElementById("failed-remove")).toBeNull();
+    expect(doc.getElementById("drawn-save")).toBeTruthy();
+    expect(doc.getElementById("failed-save")).toBeTruthy();
+  });
 });
