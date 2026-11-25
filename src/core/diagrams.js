@@ -458,7 +458,7 @@ export async function run(conf) {
   if (!blocks.length) return;
 
   if ("mermaid" in conf) {
-    showWarning("`respecConfig.mermaid` has no effect any more.", name, {
+    showWarning("`respecConfig.mermaid` has no effect.", name, {
       hint: "Diagrams take their colors from `--pele-*` CSS variables. Set those in your own stylesheet.",
     });
   }

@@ -1462,4 +1462,13 @@ describe("Core - Diagrams", () => {
     expect(doc.getElementById("drawn-save")).toBeTruthy();
     expect(doc.getElementById("failed-save")).toBeTruthy();
   });
+
+  it("warns that respecConfig.mermaid has no effect", async () => {
+    const config = { mermaid: { theme: "dark" } };
+    const doc = await makeRSDoc(makeStandardOps(config, wrap(flowchart)));
+    const warnings = warningFilters.filter("core/diagrams")(doc);
+
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toBe("`respecConfig.mermaid` has no effect.");
+  });
 });
