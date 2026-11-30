@@ -1463,6 +1463,122 @@ describe("Core - Diagrams", () => {
     expect(doc.getElementById("failed-save")).toBeTruthy();
   });
 
+  it("copies lang, dir, style, title, data-custom, and aria-label attributes from pre onto drawn and error cards", async () => {
+    const body = `
+      <figure>
+        <pre id="drawn-card" class="mermaid" lang="fr" dir="ltr" style="color: red;" title="Diagram title" data-custom="drawn-val" aria-label="Diagram label">${flowchart}</pre>
+        <figcaption>Caption</figcaption>
+      </figure>
+      <figure>
+        <pre id="failed-card" class="mermaid" lang="fr" dir="ltr" style="color: red;" title="Diagram title" data-custom="failed-val" aria-label="Diagram label">invalid diagram</pre>
+        <figcaption>Caption</figcaption>
+      </figure>
+    `;
+    const rsDoc = await makeRSDoc(makeStandardOps(null, body));
+
+    const drawnCard = rsDoc.getElementById("drawn-card");
+    expect(drawnCard).toBeTruthy();
+    expect(drawnCard.classList).toContain("diagram-container");
+    expect(drawnCard.classList).not.toContain("diagram-container--error");
+    expect(drawnCard.querySelector("svg")).toBeTruthy();
+
+    const failedCard = rsDoc.getElementById("failed-card");
+    expect(failedCard).toBeTruthy();
+    expect(failedCard.classList).toContain("diagram-container--error");
+
+    expect(drawnCard.getAttribute("lang")).toBe("fr");
+    expect(drawnCard.getAttribute("dir")).toBe("ltr");
+    expect(drawnCard.getAttribute("style")).toBe("color: red;");
+    expect(drawnCard.getAttribute("title")).toBe("Diagram title");
+    expect(drawnCard.getAttribute("data-custom")).toBe("drawn-val");
+    expect(drawnCard.getAttribute("aria-label")).toBe("Diagram label");
+
+    expect(failedCard.getAttribute("lang")).toBe("fr");
+    expect(failedCard.getAttribute("dir")).toBe("ltr");
+    expect(failedCard.getAttribute("style")).toBe("color: red;");
+    expect(failedCard.getAttribute("title")).toBe("Diagram title");
+    expect(failedCard.getAttribute("data-custom")).toBe("failed-val");
+    expect(failedCard.getAttribute("aria-label")).toBe("Diagram label");
+  });
+
+  it("preserves card role, data-diagram-source, and aria-labelledby over pre attributes on drawn and error cards", async () => {
+    const body = `
+      <figure>
+        <pre id="drawn-card" class="mermaid" role="region" data-diagram-source="custom-source" aria-labelledby="custom-label">${flowchart}</pre>
+        <figcaption>Caption</figcaption>
+      </figure>
+      <figure>
+        <pre id="failed-card" class="mermaid" role="region" data-diagram-source="custom-source" aria-labelledby="custom-label">invalid diagram</pre>
+        <figcaption>Caption</figcaption>
+      </figure>
+    `;
+    const rsDoc = await makeRSDoc(makeStandardOps(null, body));
+
+    const drawnCard = rsDoc.getElementById("drawn-card");
+    expect(drawnCard).toBeTruthy();
+    expect(drawnCard.classList).toContain("diagram-container");
+    expect(drawnCard.classList).not.toContain("diagram-container--error");
+    expect(drawnCard.querySelector("svg")).toBeTruthy();
+
+    const failedCard = rsDoc.getElementById("failed-card");
+    expect(failedCard).toBeTruthy();
+    expect(failedCard.classList).toContain("diagram-container--error");
+
+    const drawnCaption = drawnCard
+      .closest("figure")
+      .querySelector("figcaption");
+    expect(drawnCaption.id).toBeTruthy();
+    expect(drawnCard.getAttribute("role")).toBe("group");
+    expect(drawnCard.getAttribute("data-diagram-source")).toBe(flowchart);
+    expect(drawnCard.getAttribute("aria-labelledby")).toBe(drawnCaption.id);
+
+    const failedCaption = failedCard
+      .closest("figure")
+      .querySelector("figcaption");
+    expect(failedCaption.id).toBeTruthy();
+    expect(failedCard.getAttribute("role")).toBe("group");
+    expect(failedCard.getAttribute("data-diagram-source")).toBe(
+      "invalid diagram"
+    );
+    expect(failedCard.getAttribute("aria-labelledby")).toBe(failedCaption.id);
+  });
+
+  it("copies classes from pre onto drawn and error cards except mermaid", async () => {
+    const body = `
+      <figure>
+        <pre id="drawn-card" class="mermaid custom-class extra-class">${flowchart}</pre>
+        <figcaption>Caption</figcaption>
+      </figure>
+      <figure>
+        <pre id="failed-card" class="mermaid custom-class extra-class">invalid diagram</pre>
+        <figcaption>Caption</figcaption>
+      </figure>
+    `;
+    const rsDoc = await makeRSDoc(makeStandardOps(null, body));
+
+    const drawnCard = rsDoc.getElementById("drawn-card");
+    expect(drawnCard).toBeTruthy();
+    expect(drawnCard.classList).toContain("diagram-container");
+    expect(drawnCard.classList).not.toContain("diagram-container--error");
+    expect(drawnCard.querySelector("svg")).toBeTruthy();
+
+    const failedCard = rsDoc.getElementById("failed-card");
+    expect(failedCard).toBeTruthy();
+    expect(failedCard.classList).toContain("diagram-container--error");
+
+    expect([...drawnCard.classList].sort()).toEqual([
+      "custom-class",
+      "diagram-container",
+      "extra-class",
+    ]);
+
+    expect(failedCard.classList).toContain("diagram-container");
+    expect(failedCard.classList).toContain("diagram-container--error");
+    expect(failedCard.classList).toContain("custom-class");
+    expect(failedCard.classList).toContain("extra-class");
+    expect(failedCard.classList).not.toContain("mermaid");
+  });
+
   it("warns that respecConfig.mermaid has no effect", async () => {
     const config = { mermaid: { theme: "dark" } };
     const doc = await makeRSDoc(makeStandardOps(config, wrap(flowchart)));

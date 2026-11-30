@@ -409,11 +409,14 @@ function drawDiagram(pre) {
     };
     console.warn(message);
   }
-  if (pre.id) card.id = pre.id;
-  // Keep the author's removal classes on the card: ReSpec deletes `.remove`
-  // elements when it finishes, and the exporter deletes `.removeOnSave` ones.
-  for (const removal of ["remove", "removeOnSave"]) {
-    if (pre.classList.contains(removal)) card.classList.add(removal);
+  // The card's own attributes win over the pre's, class included. The pre's
+  // classes join the card's below, except "mermaid", which marks a source.
+  for (const { name, value } of pre.attributes) {
+    if (card.hasAttribute(name)) continue;
+    card.setAttribute(name, value);
+  }
+  for (const className of pre.classList) {
+    if (className !== "mermaid") card.classList.add(className);
   }
   pre.replaceWith(card);
   if (failure)
