@@ -13,6 +13,7 @@ import {
 const errorsFilter = errorFilters.filter("core/cddl");
 const warningsFilter = warningFilters.filter("core/cddl");
 const linkToDfnWarningsFilter = warningFilters.filter("core/link-to-dfn");
+const xrefErrorsFilter = errorFilters.filter("core/xref");
 
 describe("Core - CDDL", () => {
   afterAll(flushIframes);
@@ -907,6 +908,125 @@ describe("Core - CDDL", () => {
       const doc = await makeRSDoc(ops);
       expect(doc.getElementById("cddl-type-config")).toBeTruthy();
       expect(doc.getElementById("cddl-type-server")).toBeTruthy();
+    });
+  });
+
+  describe("xref linking of undefined types", () => {
+    it("resolves undefined types via xref using data-cite", async () => {
+      const body = `
+        <div data-cite="example-spec">
+          <pre class="cddl">
+            command = ExternalType
+          </pre>
+        </div>
+      `;
+      const ops = makeStandardOps(
+        {
+          xref: { url: `${location.origin}/tests/data/xref/cddl-refs.json` },
+          localBiblio: {
+            "example-spec": {
+              id: "example-spec",
+              href: "https://example.com/spec/",
+            },
+          },
+        },
+        body
+      );
+      const doc = await makeRSDoc(ops);
+      const link = [...doc.querySelectorAll("pre.cddl a")].find(
+        el => el.textContent.trim() === "ExternalType"
+      );
+      expect(link).toBeTruthy();
+      expect(link.getAttribute("href")).toBe(
+        "https://example.com/spec/#externaltype"
+      );
+      expect(warningsFilter(doc)).toHaveSize(0);
+      expect(xrefErrorsFilter(doc)).toHaveSize(0);
+    });
+
+    it("links a locally defined type to its local definition", async () => {
+      const body = `
+        <div data-cite="example-spec">
+          <pre class="cddl">
+            SharedType = "local"
+            command = SharedType
+          </pre>
+        </div>
+      `;
+      const ops = makeStandardOps(
+        { xref: { url: `${location.origin}/tests/data/xref/cddl-refs.json` } },
+        body
+      );
+      const doc = await makeRSDoc(ops);
+      const link = [...doc.querySelectorAll("pre.cddl a")].find(
+        el => el.textContent.trim() === "SharedType"
+      );
+      expect(link).toBeTruthy();
+      const href = link.getAttribute("href");
+      expect(href.startsWith("#")).toBe(true);
+      const target = doc.querySelector(href);
+      expect(target).toBeTruthy();
+      expect(target.closest("pre.cddl")).toBe(doc.querySelector("pre.cddl"));
+      expect(xrefErrorsFilter(doc)).toHaveSize(0);
+    });
+
+    it("links a type defined in a later block to its local definition", async () => {
+      const body = `
+        <div data-cite="example-spec">
+          <pre class="cddl">
+            command = SharedType
+          </pre>
+          <pre class="cddl">
+            SharedType = "local"
+          </pre>
+        </div>
+      `;
+      const ops = makeStandardOps(
+        { xref: { url: `${location.origin}/tests/data/xref/cddl-refs.json` } },
+        body
+      );
+      const doc = await makeRSDoc(ops);
+      const [first, second] = doc.querySelectorAll("pre.cddl");
+      const link = [...first.querySelectorAll("a")].find(
+        el => el.textContent.trim() === "SharedType"
+      );
+      expect(link).toBeTruthy();
+      const href = link.getAttribute("href");
+      expect(href.startsWith("#")).toBe(true);
+      expect(doc.querySelector(href).closest("pre.cddl")).toBe(second);
+      expect(xrefErrorsFilter(doc)).toHaveSize(0);
+    });
+
+    it("reports an error from core/xref when an external type cannot be found", async () => {
+      const body = `
+        <div data-cite="example-spec">
+          <pre class="cddl">
+            command = MissingType
+          </pre>
+        </div>
+      `;
+      const ops = makeStandardOps(
+        { xref: { url: `${location.origin}/tests/data/xref/cddl-refs.json` } },
+        body
+      );
+      const doc = await makeRSDoc(ops);
+      expect(xrefErrorsFilter(doc)).toHaveSize(1);
+    });
+
+    it("keeps the warning for an undefined type outside any data-cite section", async () => {
+      const body = `
+        <pre class="cddl">
+          command = MissingType
+        </pre>
+      `;
+      const ops = makeStandardOps(
+        { xref: { url: `${location.origin}/tests/data/xref/cddl-refs.json` } },
+        body
+      );
+      const doc = await makeRSDoc(ops);
+      expect(warningsFilter(doc)).toHaveSize(1);
+      expect(warningsFilter(doc)[0].message).toContain("MissingType");
+      expect(xrefErrorsFilter(doc)).toHaveSize(0);
     });
   });
 });
