@@ -34,7 +34,6 @@ export default css`
   box-sizing: border-box;
   border: 2px solid transparent;
   transition: border-color 0.3s;
-  perspective: 1000px;
 }
 
 .diagram-container:hover,
@@ -47,18 +46,12 @@ export default css`
 .diagram-flip {
   position: relative;
   width: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.5s ease-in-out;
-}
-
-.diagram-container--flipped .diagram-flip {
-  transform: rotateY(180deg);
 }
 
 .diagram-face {
   position: absolute;
   inset: 0;
-  backface-visibility: hidden;
+  transition: opacity 0.3s ease-in-out;
 }
 
 .diagram-face--front {
@@ -79,9 +72,19 @@ export default css`
 }
 
 .diagram-face--back {
-  transform: rotateY(180deg);
+  opacity: 0;
+  pointer-events: none;
   overflow: auto;
   background: var(--diagram-back-bg);
+}
+
+.diagram-container--flipped .diagram-face--front {
+  opacity: 0;
+}
+
+.diagram-container--flipped .diagram-face--back {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .diagram-face--back pre {
@@ -304,28 +307,8 @@ export default css`
 @media (prefers-reduced-motion: reduce) {
   .diagram-container,
   .diagramHeader,
-  .diagram-flip {
-    transition: none;
-  }
-  .diagram-flip {
-    transform-style: flat;
-  }
-  .diagram-container--flipped .diagram-flip {
-    transform: none;
-  }
   .diagram-face {
-    backface-visibility: visible;
-  }
-  .diagram-face--back {
-    transform: none;
-    display: none;
-  }
-  .diagram-container--flipped .diagram-face--front {
-    display: none;
-  }
-  .diagram-container--flipped .diagram-face--back {
-    display: block;
-    position: relative;
+    transition: none;
   }
   .diagram-flip-btn--error {
     animation: none;
@@ -338,23 +321,18 @@ export default css`
   }
   .diagram-container {
     border-color: transparent;
-    perspective: none;
   }
-  .diagram-flip,
-  .diagram-container--flipped .diagram-flip {
-    transform: none;
-    transform-style: flat;
-    transition: none;
+  .diagram-flip {
     min-height: 0 !important;
   }
   .diagram-face {
-    backface-visibility: visible;
+    transition: none;
   }
   .diagram-face--back {
     display: none;
   }
   .diagram-container--flipped .diagram-face--front {
-    display: block;
+    opacity: 1;
   }
   .diagram-face--front .diagram-svg--desktop {
     display: block !important;
@@ -368,7 +346,7 @@ export default css`
   .diagram-container--error .diagram-face--back {
     display: block;
     position: relative;
-    transform: none;
+    opacity: 1;
   }
 }
 `;

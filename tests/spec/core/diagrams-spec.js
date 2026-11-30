@@ -1579,6 +1579,361 @@ describe("Core - Diagrams", () => {
     expect(failedCard.classList).not.toContain("mermaid");
   });
 
+  it("has an opacity transition longer than 0s on each face when the browser has not asked for reduced motion", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+    const card = doc.querySelector(".diagram-container");
+    const front = doc.querySelector(".diagram-face--front");
+    const back = doc.querySelector(".diagram-face--back");
+
+    expect(card).not.toBeNull();
+    expect(front).not.toBeNull();
+    expect(back).not.toBeNull();
+
+    const win = doc.defaultView;
+    const reducedMotion = win.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const getOpacityDuration = el => {
+      const style = win.getComputedStyle(el);
+      const props = style.transitionProperty.split(",").map(p => p.trim());
+      const durations = style.transitionDuration
+        .split(",")
+        .map(d => parseFloat(d) || 0);
+      const opacityIndex = props.indexOf("opacity");
+      if (opacityIndex !== -1) {
+        return durations[opacityIndex % durations.length];
+      }
+      const allIndex = props.indexOf("all");
+      if (allIndex !== -1) {
+        return durations[allIndex % durations.length];
+      }
+      return 0;
+    };
+
+    if (!reducedMotion) {
+      expect(getOpacityDuration(front)).toBeGreaterThan(0);
+      expect(getOpacityDuration(back)).toBeGreaterThan(0);
+    }
+  });
+
+  it("has a prefers-reduced-motion rule in the stylesheet setting transition-property to none on .diagram-face", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+
+    let found = false;
+    for (const sheet of doc.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      if (!rules) continue;
+
+      for (const rule of rules) {
+        if (
+          rule.conditionText &&
+          rule.conditionText.includes("prefers-reduced-motion") &&
+          rule.conditionText.includes("reduce")
+        ) {
+          let childRules;
+          try {
+            childRules = rule.cssRules;
+          } catch {
+            continue;
+          }
+          if (!childRules) continue;
+
+          for (const childRule of childRules) {
+            if (
+              childRule.selectorText &&
+              childRule.selectorText.includes(".diagram-face")
+            ) {
+              const prop =
+                childRule.style.transitionProperty ||
+                childRule.style.getPropertyValue("transition-property");
+              if (prop === "none") {
+                found = true;
+                break;
+              }
+            }
+          }
+        }
+        if (found) break;
+      }
+      if (found) break;
+    }
+
+    expect(found).toBe(true);
+  });
+
+  it("runs opacity transitions on the faces after a click, ends with the back face showing, and returns after a second click", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = doc.querySelector(".diagram-flip-btn");
+    const front = doc.querySelector(".diagram-face--front");
+    const back = doc.querySelector(".diagram-face--back");
+
+    expect(card).not.toBeNull();
+    expect(flipBtn).not.toBeNull();
+    expect(front).not.toBeNull();
+    expect(back).not.toBeNull();
+
+    const win = doc.defaultView;
+    const reducedMotion = win.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    expect(win.getComputedStyle(front).opacity).toBe("1");
+    expect(win.getComputedStyle(back).opacity).toBe("0");
+
+    flipBtn.click();
+    win.getComputedStyle(front).opacity;
+    win.getComputedStyle(back).opacity;
+
+    if (!reducedMotion) {
+      expect(
+        front.getAnimations().some(animation => {
+          const duration = animation.effect?.getComputedTiming().duration;
+          return (
+            animation.transitionProperty === "opacity" &&
+            duration > 0 &&
+            duration <= 1000
+          );
+        })
+      ).toBe(true);
+      expect(
+        back.getAnimations().some(animation => {
+          const duration = animation.effect?.getComputedTiming().duration;
+          return (
+            animation.transitionProperty === "opacity" &&
+            duration > 0 &&
+            duration <= 1000
+          );
+        })
+      ).toBe(true);
+    }
+
+    const flipStart = Date.now();
+    while (Date.now() - flipStart < 2000) {
+      if (
+        win.getComputedStyle(front).opacity === "0" &&
+        win.getComputedStyle(back).opacity === "1"
+      ) {
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    expect(win.getComputedStyle(front).opacity).toBe("0");
+    expect(win.getComputedStyle(back).opacity).toBe("1");
+
+    flipBtn.click();
+    const unflipStart = Date.now();
+    while (Date.now() - unflipStart < 2000) {
+      if (
+        win.getComputedStyle(front).opacity === "1" &&
+        win.getComputedStyle(back).opacity === "0"
+      ) {
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    expect(win.getComputedStyle(front).opacity).toBe("1");
+    expect(win.getComputedStyle(back).opacity).toBe("0");
+  });
+
+  it("maintains a computed transform of none on diagram-flip and back face when unflipped and flipped", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = doc.querySelector(".diagram-flip-btn");
+    const flip = doc.querySelector(".diagram-flip");
+    const front = doc.querySelector(".diagram-face--front");
+    const back = doc.querySelector(".diagram-face--back");
+
+    expect(card).not.toBeNull();
+    expect(flipBtn).not.toBeNull();
+    expect(flip).not.toBeNull();
+    expect(front).not.toBeNull();
+    expect(back).not.toBeNull();
+
+    const win = doc.defaultView;
+
+    expect(win.getComputedStyle(flip).transform).toBe("none");
+    expect(win.getComputedStyle(back).transform).toBe("none");
+
+    flipBtn.click();
+    const flipStart = Date.now();
+    while (Date.now() - flipStart < 2000) {
+      if (win.getComputedStyle(back).opacity === "1") {
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    expect(win.getComputedStyle(back).opacity).toBe("1");
+    expect(win.getComputedStyle(flip).transform).toBe("none");
+    expect(win.getComputedStyle(back).transform).toBe("none");
+
+    flipBtn.click();
+    const unflipStart = Date.now();
+    while (Date.now() - unflipStart < 2000) {
+      if (win.getComputedStyle(front).opacity === "1") {
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    expect(win.getComputedStyle(front).opacity).toBe("1");
+    expect(win.getComputedStyle(flip).transform).toBe("none");
+    expect(win.getComputedStyle(back).transform).toBe("none");
+  });
+
+  it("loads a failed diagram with diagram-container--error class, front face opacity 0, and back face opacity 1", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap("invalid diagram")),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+    const card = doc.querySelector(".diagram-container");
+    const front = doc.querySelector(".diagram-face--front");
+    const back = doc.querySelector(".diagram-face--back");
+
+    expect(card).not.toBeNull();
+    expect(card.classList.contains("diagram-container--error")).toBe(true);
+    expect(front).not.toBeNull();
+    expect(back).not.toBeNull();
+
+    const win = doc.defaultView;
+    expect(win.getComputedStyle(front).opacity).toBe("0");
+    expect(win.getComputedStyle(back).opacity).toBe("1");
+  });
+
+  it("routes pointer events to the front face and link when not flipped or flipped back, and to the back face when flipped", async () => {
+    const diagramSource = `flowchart TD\n  A[Start] --> B[End]\n  click A "https://example.com/start"`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(diagramSource)),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = doc.querySelector(".diagram-flip-btn");
+    const front = doc.querySelector(".diagram-face--front");
+    const back = doc.querySelector(".diagram-face--back");
+    const link = card ? card.querySelector("a[href]") : null;
+
+    expect(card).not.toBeNull();
+    expect(flipBtn).not.toBeNull();
+    expect(front).not.toBeNull();
+    expect(back).not.toBeNull();
+    expect(link).not.toBeNull();
+
+    card.scrollIntoView();
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+
+    // 1. Not flipped
+    const frontRect = front.getBoundingClientRect();
+    const frontTarget = doc.elementFromPoint(
+      frontRect.left + frontRect.width / 2,
+      frontRect.top + frontRect.height / 2
+    );
+    expect(front.contains(frontTarget)).toBe(true);
+
+    const linkRect = link.getBoundingClientRect();
+    const linkTarget = doc.elementFromPoint(
+      linkRect.left + linkRect.width / 2,
+      linkRect.top + linkRect.height / 2
+    );
+    expect(link.contains(linkTarget)).toBe(true);
+
+    // 2. Flipped
+    flipBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+
+    const backRect = back.getBoundingClientRect();
+    const backTarget = doc.elementFromPoint(
+      backRect.left + backRect.width / 2,
+      backRect.top + backRect.height / 2
+    );
+    expect(back.contains(backTarget)).toBe(true);
+
+    // 3. Flipped back again
+    flipBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+
+    const frontRectAgain = front.getBoundingClientRect();
+    const frontTargetAgain = doc.elementFromPoint(
+      frontRectAgain.left + frontRectAgain.width / 2,
+      frontRectAgain.top + frontRectAgain.height / 2
+    );
+    expect(front.contains(frontTargetAgain)).toBe(true);
+
+    const linkRectAgain = link.getBoundingClientRect();
+    const linkTargetAgain = doc.elementFromPoint(
+      linkRectAgain.left + linkRectAgain.width / 2,
+      linkRectAgain.top + linkRectAgain.height / 2
+    );
+    expect(link.contains(linkTargetAgain)).toBe(true);
+  });
+
+  it("the hidden source face stays off the pointer even when it is not inert", async () => {
+    const diagramSource = `flowchart TD\n  A[Start] --> B[End]\n  click A "https://example.com/start"`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(diagramSource)),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const front = doc.querySelector(".diagram-face--front");
+    const back = doc.querySelector(".diagram-face--back");
+    const link = card ? card.querySelector("a[href]") : null;
+
+    expect(card).not.toBeNull();
+    expect(front).not.toBeNull();
+    expect(back).not.toBeNull();
+    expect(link).not.toBeNull();
+
+    card.scrollIntoView();
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+
+    back.inert = false;
+
+    const frontRect = front.getBoundingClientRect();
+    const frontTarget = doc.elementFromPoint(
+      frontRect.left + frontRect.width / 2,
+      frontRect.top + frontRect.height / 2
+    );
+    expect(front.contains(frontTarget)).toBe(true);
+
+    const linkRect = link.getBoundingClientRect();
+    const linkTarget = doc.elementFromPoint(
+      linkRect.left + linkRect.width / 2,
+      linkRect.top + linkRect.height / 2
+    );
+    expect(link.contains(linkTarget)).toBe(true);
+  });
+
   it("warns that respecConfig.mermaid has no effect", async () => {
     const config = { mermaid: { theme: "dark" } };
     const doc = await makeRSDoc(makeStandardOps(config, wrap(flowchart)));
