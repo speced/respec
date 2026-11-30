@@ -115,7 +115,7 @@ async function loadPele() {
 }
 
 /** @param {HTMLElement} pre */
-function sourceOf(pre) {
+function getDiagramSource(pre) {
   return pre.textContent?.trim() ?? "";
 }
 
@@ -361,7 +361,7 @@ function buildErrorBlock(source, { line, description }, captionId) {
  * @returns {string} the rule that swaps its wide and phone layouts, or ""
  */
 function drawDiagram(pre) {
-  const source = sourceOf(pre);
+  const source = getDiagramSource(pre);
   const caption = pre.closest("figure")?.querySelector("figcaption") ?? null;
   const prefix = freshPrefix();
   if (caption && !caption.id) caption.id = `${prefix}-caption`;
@@ -470,7 +470,7 @@ export async function run(conf) {
     });
   }
 
-  const drawable = blocks.filter(pre => sourceOf(pre));
+  const drawable = blocks.filter(pre => getDiagramSource(pre));
   if (!drawable.length) return;
 
   insertStyle(css, {
