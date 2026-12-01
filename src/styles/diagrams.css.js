@@ -26,8 +26,6 @@ export default css`
   --diagram-btn-hover-bg: color-mix(in srgb, var(--pele-fg) 14%, var(--pele-bg));
   --diagram-btn-hover-color: var(--pele-fg);
   --diagram-gutter-color: var(--pele-muted);
-  --diagram-pulse-from: var(--diagram-btn-bg);
-  --diagram-pulse-to: color-mix(in srgb, var(--diagram-error-border) 35%, var(--pele-bg));
 }
 
 .diagram-container {
@@ -189,7 +187,6 @@ export default css`
   color: var(--diagram-error-color);
   box-shadow: 0 0 6px color-mix(in srgb, var(--diagram-error-border) 50%, transparent);
   border-inline-start-color: var(--diagram-error-border);
-  animation: error-pulse 2.5s ease-in-out infinite;
 }
 
 .diagram-container--error {
@@ -233,13 +230,7 @@ export default css`
 }
 
 .diagram-container--flipped .diagram-flip-btn--error {
-  animation: none;
   background: var(--diagram-error-bg);
-}
-
-@keyframes error-pulse {
-  0%, 100% { background: var(--diagram-pulse-from); color: var(--diagram-error-color); }
-  50% { background: var(--diagram-pulse-to); color: var(--diagram-error-color); }
 }
 
 .diagram-error-front {
@@ -307,9 +298,6 @@ export default css`
   .diagramHeader,
   .diagram-face {
     transition: none;
-  }
-  .diagram-flip-btn--error {
-    animation: none;
   }
 }
 
