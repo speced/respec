@@ -1,0 +1,38 @@
+{
+  "results": [
+    {
+      "id": "8a5d0666eda5d29baf727ec5aca8849453442ea2",
+      "query": {
+        "term": "externaltype",
+        "types": ["_CONCEPT_"],
+        "specs": [["example-spec"]],
+        "id": "8a5d0666eda5d29baf727ec5aca8849453442ea2"
+      },
+      "result": [
+        {
+          "shortname": "example-spec",
+          "type": "dfn",
+          "normative": true,
+          "uri": "#externaltype"
+        }
+      ]
+    },
+    {
+      "id": "879ecd3de70b495e075430aa2e46153b3d2a8ef8",
+      "query": {
+        "term": "sharedtype",
+        "types": ["_CONCEPT_"],
+        "specs": [["example-spec"]],
+        "id": "879ecd3de70b495e075430aa2e46153b3d2a8ef8"
+      },
+      "result": [
+        {
+          "shortname": "example-spec",
+          "type": "dfn",
+          "normative": true,
+          "uri": "#sharedtype"
+        }
+      ]
+    }
+  ]
+}

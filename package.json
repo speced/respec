@@ -1,6 +1,6 @@
 {
   "name": "respec",
-  "version": "37.7.0",
+  "version": "37.7.1",
   "license": "W3C",
   "description": "A technical specification pre-processor.",
   "engines": {
@@ -88,7 +88,7 @@
   },
   "dependencies": {
     "finalhandler": "^2.1.1",
-    "marked": "^18.2.0",
+    "marked": "^18.3.0",
     "puppeteer": "^25.17.0",
     "sade": "^1.8.1",
     "serve-static": "^2.2.1"
