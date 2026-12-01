@@ -1934,7 +1934,7 @@ describe("Core - Diagrams", () => {
     expect(link.contains(linkTarget)).toBe(true);
   });
 
-  it("reads font family once from the document body and passes that same value to the renderer for every diagram", async () => {
+  it("passes the document body's font family to the renderer for every diagram", async () => {
     const minSvg =
       '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>';
     const script = `<script>window.__calls = []; window.pele = { render(source, options) { window.__calls.push(options); return { svg: ${JSON.stringify(minSvg).replace(/</g, "\\u003c")}, width: 200 }; } };</script>`;

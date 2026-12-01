@@ -1,5 +1,5 @@
 // @ts-check
-// Runs inside every published page, where ReSpec is not present.
+// Also runs in saved pages, where ReSpec is absent.
 document.addEventListener("pointerdown", event => {
   if (!(event.target instanceof Element)) return;
   const pressed = event.target.closest(".diagram-container");
