@@ -1,5 +1,6 @@
 // @ts-check
-// Also runs in saved pages, where ReSpec is absent.
+// Also runs in saved pages, where ReSpec is absent. Declare nothing at the top
+// level: the build wraps this file in a function, and source mode does not.
 document.addEventListener("pointerdown", event => {
   if (!(event.target instanceof Element)) return;
   const pressed = event.target.closest(".diagram-container");
@@ -28,7 +29,8 @@ document.querySelectorAll(".diagram-flip-btn").forEach(button => {
     );
     if (front) front.inert = isFlipped;
     if (back) back.inert = !isFlipped;
-    // The back face is absolute, so only this grows the card to a taller source.
+    // A normal card's back face is absolute, so only this grows the card to a
+    // taller source.
     if (flip && back) {
       flip.style.minHeight = isFlipped ? `${back.scrollHeight}px` : "";
     }

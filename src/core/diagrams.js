@@ -509,7 +509,7 @@ function resetCards(documentElement) {
   });
 }
 
-/** @returns {Promise<string>} the script that flips cards in a published spec */
+/** @returns {Promise<string>} the script that runs the cards in a saved page */
 async function loadRuntime() {
   try {
     return (await import("text!./diagrams.runtime.js")).default;
