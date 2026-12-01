@@ -9,9 +9,9 @@
 import { getIntlData, showError, showWarning } from "./utils.js";
 import { createCopyButton } from "./clipboard.js";
 import css from "../styles/diagrams.css.js";
+import { fetchBase } from "./text-loader.js";
 import { html } from "./import-maps.js";
 import { insertStyle } from "./insert-style.js";
-import { runtimeScript } from "./diagrams-runtime.js";
 import { sub } from "./pubsubhub.js";
 
 export const name = "core/diagrams";
@@ -112,6 +112,15 @@ async function loadPele() {
     }
   }
   return false;
+}
+
+/** @returns {Promise<string>} the script that flips cards in a published spec */
+async function loadRuntime() {
+  try {
+    return (await import("text!./diagrams.runtime.js")).default;
+  } catch {
+    return fetchBase("./src/core/diagrams.runtime.js");
+  }
 }
 
 /** @param {HTMLElement} pre */
@@ -503,7 +512,7 @@ export async function run(conf) {
   if (!document.getElementById("respec-diagrams-runtime")) {
     const script = document.createElement("script");
     script.id = "respec-diagrams-runtime";
-    script.textContent = runtimeScript;
+    script.textContent = await loadRuntime();
     document.body.append(script);
   }
 }
