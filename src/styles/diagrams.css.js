@@ -45,7 +45,6 @@ export default css`
 
 .diagram-flip {
   position: relative;
-  width: 100%;
 }
 
 .diagram-face {
@@ -196,7 +195,6 @@ export default css`
 .diagram-container--error {
   border-color: var(--diagram-error-border);
   background: var(--diagram-error-bg);
-  width: 100%;
 }
 
 .diagram-container--error:hover,
