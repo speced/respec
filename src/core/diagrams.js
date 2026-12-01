@@ -358,14 +358,14 @@ function buildErrorBlock(source, { line, description }, captionId) {
 /**
  * Draw one diagram, or an error card in its place.
  * @param {HTMLElement} pre
+ * @param {string} fontFamily the font Pele measures the labels in
  * @returns {string} the rule that swaps its wide and phone layouts, or ""
  */
-function drawDiagram(pre) {
+function drawDiagram(pre, fontFamily) {
   const source = getDiagramSource(pre);
   const caption = pre.closest("figure")?.querySelector("figcaption") ?? null;
   const prefix = freshPrefix();
   if (caption && !caption.id) caption.id = `${prefix}-caption`;
-  const fontFamily = getComputedStyle(pre.parentElement ?? pre).fontFamily;
   const pele = /** @type {NonNullable<typeof self.pele>} */ (self.pele);
 
   /** @type {HTMLElement} */
@@ -488,7 +488,11 @@ export async function run(conf) {
   }
   // Pele measures labels, so the fonts must be ready before it draws.
   await document.fonts?.ready;
-  const switchRules = drawable.map(drawDiagram).filter(Boolean).join("\n");
+  const fontFamily = getComputedStyle(document.body).fontFamily;
+  const switchRules = drawable
+    .map(pre => drawDiagram(pre, fontFamily))
+    .filter(Boolean)
+    .join("\n");
   if (switchRules) {
     insertStyle(switchRules, {
       before: document.querySelector("head link, head > *:last-child"),

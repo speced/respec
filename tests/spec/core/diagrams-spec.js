@@ -1934,6 +1934,38 @@ describe("Core - Diagrams", () => {
     expect(link.contains(linkTarget)).toBe(true);
   });
 
+  it("reads font family once from the document body and passes that same value to the renderer for every diagram", async () => {
+    const minSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>';
+    const script = `<script>window.__calls = []; window.pele = { render(source, options) { window.__calls.push(options); return { svg: ${JSON.stringify(minSvg).replace(/</g, "\\u003c")}, width: 200 }; } };</script>`;
+    const bodyContent = `
+      ${script}
+      <div id="mono-container" style="font-family: monospace;">
+        ${wrap(flowchart)}
+      </div>
+      ${wrap(flowchart)}
+    `;
+
+    const doc = await makeRSDoc(makeStandardOps(null, bodyContent));
+
+    const monoContainer = doc.getElementById("mono-container");
+    const monoFont = doc.defaultView.getComputedStyle(monoContainer).fontFamily;
+    const bodyFont = doc.defaultView.getComputedStyle(doc.body).fontFamily;
+    expect(monoFont).not.toBe(bodyFont);
+
+    const calls = doc.defaultView.__calls;
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+
+    const firstFontFamily = calls[0].fontFamily;
+    for (const call of calls) {
+      expect(call.fontFamily).toBe(firstFontFamily);
+    }
+
+    expect(firstFontFamily).toBe(
+      doc.defaultView.getComputedStyle(doc.body).fontFamily
+    );
+  });
+
   it("warns that respecConfig.mermaid has no effect", async () => {
     const config = { mermaid: { theme: "dark" } };
     const doc = await makeRSDoc(makeStandardOps(config, wrap(flowchart)));
