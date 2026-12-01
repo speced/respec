@@ -278,15 +278,6 @@ describe("Core - Diagrams", () => {
     expect(warnings[0].elements[0].localName).toBe("pre");
   });
 
-  it("warns when respecConfig.mermaid is used", async () => {
-    const config = { mermaid: { theme: "dark" } };
-    const doc = await makeRSDoc(makeStandardOps(config, wrap(flowchart)));
-    const warnings = warningFilters.filter("core/diagrams")(doc);
-    expect(warnings).toHaveSize(1);
-    expect(warnings[0].message).toMatch(/mermaid/i);
-    expect(warnings[0].hint).toMatch(/--pele-/);
-  });
-
   it("sets aria-labelledby to the figcaption ID, generating one if missing", async () => {
     const body = wrap(flowchart) + wrap(sequence, { noCap: true });
     const doc = await makeRSDoc(makeStandardOps(null, body));
@@ -1964,14 +1955,5 @@ describe("Core - Diagrams", () => {
     expect(firstFontFamily).toBe(
       doc.defaultView.getComputedStyle(doc.body).fontFamily
     );
-  });
-
-  it("warns that respecConfig.mermaid has no effect", async () => {
-    const config = { mermaid: { theme: "dark" } };
-    const doc = await makeRSDoc(makeStandardOps(config, wrap(flowchart)));
-    const warnings = warningFilters.filter("core/diagrams")(doc);
-
-    expect(warnings).toHaveSize(1);
-    expect(warnings[0].message).toBe("`respecConfig.mermaid` has no effect.");
   });
 });

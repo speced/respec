@@ -68,20 +68,12 @@ const PHONE_LAYOUT_WIDTH = 320;
 
 let diagramCount = 0;
 
-/**
- * @param {Conf} conf
- */
-export async function run(conf) {
+export async function run() {
   const blocks = /** @type {HTMLElement[]} */ ([
     ...document.querySelectorAll("pre.mermaid"),
   ]);
   if (!blocks.length) return;
 
-  if ("mermaid" in conf) {
-    showWarning("`respecConfig.mermaid` has no effect.", name, {
-      hint: "Diagrams take their colors from `--pele-*` CSS variables. Set those in your own stylesheet.",
-    });
-  }
   const outsideFigure = blocks.filter(pre => !pre.closest("figure"));
   if (outsideFigure.length) {
     showWarning("Diagrams should be inside a `<figure>`.", name, {
