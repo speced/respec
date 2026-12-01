@@ -73,24 +73,25 @@ let diagramCount = 0;
  * @returns {Promise<void>}
  */
 function loadScript(url) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    const timer = setTimeout(
-      () => finish(new Error(`Timed out loading ${url}`)),
-      6000
-    );
-    /** @param {Error} [error] */
-    function finish(error) {
-      clearTimeout(timer);
-      script.remove();
-      if (error) reject(error);
-      else resolve();
-    }
-    script.onload = () => finish();
-    script.onerror = () => finish(new Error(`Could not load ${url}`));
-    script.src = url;
-    document.head.append(script);
-  });
+  const { promise, resolve, reject } =
+    /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
+  const script = document.createElement("script");
+  const timer = setTimeout(
+    () => finish(new Error(`Timed out loading ${url}`)),
+    6000
+  );
+  /** @param {Error} [error] */
+  function finish(error) {
+    clearTimeout(timer);
+    script.remove();
+    if (error) reject(error);
+    else resolve();
+  }
+  script.onload = () => finish();
+  script.onerror = () => finish(new Error(`Could not load ${url}`));
+  script.src = url;
+  document.head.append(script);
+  return promise;
 }
 
 /** @returns {Promise<boolean>} true if `self.pele` is ready to use */
