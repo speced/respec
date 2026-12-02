@@ -424,6 +424,20 @@ export default (conf, _options) => {
         : ""
     }
     ${
+      (conf.formerEditors ?? []).length
+        ? html`<dl class="grid">
+            <dt>
+              ${
+                (conf.formerEditors ?? []).length > 1
+                  ? l10n.former_editors
+                  : l10n.former_editor
+              }
+            </dt>
+            ${showPeople(conf, "formerEditors")}
+          </dl>`
+        : ""
+    }
+    ${
       (conf.authors ?? []).length
         ? html`<dl class="grid">
             <dt>
