@@ -66,11 +66,7 @@ function createResourceHints() {
   for (const path of STYLES) {
     opts.push({ hint: "preload", href: cgAssetUrl(path), as: "style" });
   }
-  const hints = document.createDocumentFragment();
-  for (const link of opts.map(createResourceHint)) {
-    hints.appendChild(link);
-  }
-  return hints;
+  return opts.map(createResourceHint);
 }
 
 /**
@@ -144,7 +140,7 @@ function restoreExportedState(exportRoot) {
 /** Inserts the CG style sheets and scripts, replacing the W3C TR ones. */
 export function insertCGAssets() {
   removeTRAssets();
-  document.head.prepend(createResourceHints());
+  document.head.prepend(...createResourceHints());
   for (const path of STYLES) {
     document.head.appendChild(createStyleLink(path));
   }
