@@ -582,6 +582,14 @@ describe("W3C — CG specification redesign", () => {
       );
     });
 
+    it("escapes a short name that would change the URL's shape", async () => {
+      const doc = await makeRSDoc(cgOps({ shortName: "c#d" }));
+      const [link] = snapshotsLink(doc);
+      expect(link.getAttribute("href")).toBe(
+        `${INCUBATION}specs/c%23d/snapshots/`
+      );
+    });
+
     it("drops the link when there is no index to point at", async () => {
       // w3c/cg-identity has already reported the missing short name; an `href=""`
       // would send the reader back to this document.
