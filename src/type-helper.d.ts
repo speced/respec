@@ -294,6 +294,8 @@ interface Conf {
   wgPatentHTML?: string | unknown[];
   /** Type of W3C group */
   groupType?: string | string[];
+  /** The group's own homepage(s) */
+  groupHomeURI?: string | string[];
   /** Base URL for linking to issues */
   issueBase?: string;
   /** URL to the issue tracker */
@@ -429,6 +431,7 @@ type GroupDetails = {
   wgPatentURI: string;
   wgPatentPolicy: string;
   groupType: string;
+  groupHomeURI: string;
 };
 
 type LicenseInfo = {
