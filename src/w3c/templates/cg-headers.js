@@ -29,9 +29,14 @@ const INCUBATION = "https://incubation.w3.org/";
 export function createRegion(name, noScriptText, elementName = "div") {
   const fallback = document.createElement("noscript");
   fallback.append(html`<p class="cg-metadata-unavailable">${noScriptText}</p>`);
-  return elementName === "li"
-    ? html`<li data-cg-region="${name}">${fallback}</li>`
-    : html`<div data-cg-region="${name}">${fallback}</div>`;
+  switch (elementName) {
+    case "li":
+      return html`<li data-cg-region="${name}">${fallback}</li>`;
+    case "div":
+      return html`<div data-cg-region="${name}">${fallback}</div>`;
+    default:
+      throw new TypeError(`Unexpected element name "${elementName}" passed.`);
+  }
 }
 
 /**
