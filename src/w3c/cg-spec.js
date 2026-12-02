@@ -38,14 +38,9 @@ export function run(conf) {
     html`<meta name="cg-spec-maturity" content="${conf.cgMaturity}" />`
   );
 
-  // The state cg-metadata.js overwrites with "fresh", "stale" or
-  // "unknown-type". Defaulting to "fresh" would let a document whose script was
-  // stripped go on claiming its status is current.
+  // State of the metadata for this document. cg-metadata.js overwrites it
+  // with "fresh", "stale" or "unknown-type".
   document.documentElement.dataset.cgMetadata = "static";
-  // cg-metadata.js also runs in the generator's browser, so without this the
-  // published file would ship the generator's own result -- "fresh" as of a
-  // fetch no reader made. Note the argument is the cloned `<html>` element
-  // rather than a document; see core/exporter.
   sub(
     "beforesave",
     /** @param {HTMLElement} exportRoot */ exportRoot => {
