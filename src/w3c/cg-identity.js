@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Module w3c/cg-spec
+ * Module w3c/cg-identity
  *
  * Declares what a Community Group specification is, for cg-spec-assets'
  * cg-metadata.js: which kind of document it is, which entry of the collected
@@ -15,7 +15,7 @@ import { html } from "../core/import-maps.js";
 import { isCGSpec } from "./cg-assets.js";
 import { sub } from "../core/pubsubhub.js";
 
-export const name = "w3c/cg-spec";
+export const name = "w3c/cg-identity";
 
 /** @param {Conf} conf */
 export function run(conf) {

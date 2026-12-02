@@ -10,7 +10,7 @@ import {
 import { cgRedesignStatus } from "../../../src/w3c/headers.js";
 import { seedGroupCache } from "../respec-cache-helper.js";
 
-const cgSpecErrors = errorFilters.filter("w3c/cg-spec");
+const cgIdentityErrors = errorFilters.filter("w3c/cg-identity");
 const defaultErrors = errorFilters.filter("w3c/defaults");
 const headerErrors = errorFilters.filter("w3c/headers");
 
@@ -124,12 +124,12 @@ describe("W3C — CG specification redesign", () => {
         expect(doc.querySelector("meta[name='cg-spec-maturity']").content).toBe(
           "draft"
         );
-        expect(cgSpecErrors(doc)).toHaveSize(0);
+        expect(cgIdentityErrors(doc)).toHaveSize(0);
       });
     }
 
     it("takes the shortname from the final value, after core/github has set it", async () => {
-      // core/github runs after w3c/style but before w3c/cg-spec, and derives
+      // core/github runs after w3c/style but before w3c/cg-identity, and derives
       // shortName from the repository when the author has not set one.
       const ops = cgOps({
         shortName: undefined,
@@ -139,13 +139,13 @@ describe("W3C — CG specification redesign", () => {
       expect(doc.querySelector("meta[name='cg-spec-shortname']").content).toBe(
         "scheduling-apis"
       );
-      expect(cgSpecErrors(doc)).toHaveSize(0);
+      expect(cgIdentityErrors(doc)).toHaveSize(0);
     });
 
     it("errors and emits no identity at all when there is no shortName", async () => {
       const ops = cgOps({ shortName: undefined });
       const doc = await makeRSDoc(ops);
-      const errors = cgSpecErrors(doc);
+      const errors = cgIdentityErrors(doc);
       expect(errors).toHaveSize(1);
       expect(errors[0].message).toContain("shortName");
       // A half-written identity would have cg-metadata.js look up nothing, or
@@ -408,7 +408,7 @@ describe("W3C — CG specification redesign", () => {
         it("reports nothing", () => {
           expect(defaultErrors(doc)).toHaveSize(0);
           expect(headerErrors(doc)).toHaveSize(0);
-          expect(cgSpecErrors(doc)).toHaveSize(0);
+          expect(cgIdentityErrors(doc)).toHaveSize(0);
         });
       });
     }
@@ -583,7 +583,7 @@ describe("W3C — CG specification redesign", () => {
     });
 
     it("drops the link when there is no index to point at", async () => {
-      // w3c/cg-spec has already reported the missing short name; an `href=""`
+      // w3c/cg-identity has already reported the missing short name; an `href=""`
       // would send the reader back to this document.
       const doc = await makeRSDoc(cgOps({ shortName: undefined }));
       expect(snapshotsLink(doc)).toHaveSize(0);
