@@ -245,8 +245,8 @@ function noticeBoxDraft() {
     </h2>
     <ul>
       <li>
-        The text of this specification and the status information support for
-        this specification are expected to change in place at this address.
+        The text of this specification and its status information are expected
+        to change in place at this address.
       </li>
       ${createRegion(
         "last-edited",
