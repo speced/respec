@@ -561,21 +561,19 @@ describe("W3C — CG specification redesign", () => {
         a.textContent.includes("Snapshots of this specification")
       );
 
-    it("derives the address from the group and the short name", async () => {
+    it("derives the address from the short name", async () => {
       const doc = await makeRSDoc(cgOps());
       const [link] = snapshotsLink(doc);
       expect(link.getAttribute("href")).toBe(
-        `${INCUBATION}groups/wicg/specs/#scheduling-apis`
+        `${INCUBATION}specs/scheduling-apis/snapshots/`
       );
     });
 
-    it("keeps the link, with no target, when it cannot be derived", async () => {
-      // w3c/cg-spec has already reported the missing short name. The link is
-      // still real, so an empty target is not the same as dropping it.
+    it("drops the link when there is no index to point at", async () => {
+      // w3c/cg-spec has already reported the missing short name; an `href=""`
+      // would send the reader back to this document.
       const doc = await makeRSDoc(cgOps({ shortName: undefined }));
-      const links = snapshotsLink(doc);
-      expect(links).toHaveSize(1);
-      expect(links[0].getAttribute("href")).toBe("");
+      expect(snapshotsLink(doc)).toHaveSize(0);
     });
   });
 
