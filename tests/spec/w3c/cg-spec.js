@@ -184,6 +184,17 @@ describe("W3C — CG specification redesign", () => {
       const doc = await exportedDoc(live);
       expect(doc.documentElement.dataset.cgMetadata).toBe("static");
     });
+
+    it("exports the regions empty, keeping their noscript fallback", async () => {
+      const live = await makeRSDoc(cgOps());
+      const region = live.querySelector('[data-cg-region="usage-guidance"]');
+      region.append(live.createElement("table"), "as of the last fetch");
+      const doc = await exportedDoc(live);
+      const saved = doc.querySelector('[data-cg-region="usage-guidance"]');
+      expect([...saved.childNodes].map(node => node.nodeName)).toEqual([
+        "NOSCRIPT",
+      ]);
+    });
   });
 
   describe("cgMaturity", () => {

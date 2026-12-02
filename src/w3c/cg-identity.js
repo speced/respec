@@ -45,6 +45,12 @@ export function run(conf) {
     "beforesave",
     /** @param {HTMLElement} exportRoot */ exportRoot => {
       exportRoot.dataset.cgMetadata = "static";
+      // reset regions populated by cg-metadata.js
+      for (const region of exportRoot.querySelectorAll("[data-cg-region]")) {
+        for (const node of [...region.childNodes]) {
+          if (node.nodeName !== "NOSCRIPT") node.remove();
+        }
+      }
     }
   );
 }
