@@ -46,29 +46,28 @@ export function cgVariant(conf) {
 }
 
 /**
- * Builds the URL to the snapshots index for this specification. Returns an
- * empty string if it cannot be derived.
+ * The address of the snapshots index for this specification, or null without
+ * a short name to build it from.
  *
  * @param {Conf} conf
+ * @returns {string | null}
  */
 export function snapshotsIndex(conf) {
-  // `group` may be type-qualified, as in "cg/wicg"
-  const group =
-    typeof conf.group === "string" ? conf.group.split("/", 2).at(-1) : "";
-  if (!group || !conf.shortName) return "";
-  const url = new URL(`groups/${encodeURIComponent(group)}/specs/`, INCUBATION);
-  url.hash = encodeURIComponent(conf.shortName);
-  return url.href;
+  if (!conf.shortName) return null;
+  const path = `specs/${encodeURIComponent(conf.shortName)}/snapshots/`;
+  return new URL(path, INCUBATION).href;
 }
 
 /**
- * The snapshot address.
+ * The address of this snapshot, or null when the document is not one, or when
+ * there is no shortname or publication date.
  *
  * @param {Conf} conf
+ * @returns {string | null}
  */
 export function snapshotAddress(conf) {
-  if (conf.specStatus !== "CG-SNAPSHOT") return "";
-  if (!conf.shortName || !conf.publishDate) return "";
+  if (conf.specStatus !== "CG-SNAPSHOT") return null;
+  if (!conf.shortName || !conf.publishDate) return null;
   const dated = `${conf.shortName}-${concatDate(conf.publishDate)}`;
   return new URL(`specs/${encodeURIComponent(dated)}/`, INCUBATION).href;
 }
@@ -283,6 +282,7 @@ function noticeBox(conf) {
  */
 function whereToLook(conf) {
   const isSnapshot = cgVariant(conf) === "snapshot";
+  const snapshots = snapshotsIndex(conf);
   const livingSpec = createRegion(
     "living-spec",
     isSnapshot
@@ -300,9 +300,13 @@ function whereToLook(conf) {
     </h2>
     <ul>
       ${livingSpec}
-      <li>
-        <a href="${snapshotsIndex(conf)}">Snapshots of this specification</a>
-      </li>
+      ${
+        snapshots
+          ? html`<li>
+              <a href="${snapshots}">Snapshots of this specification</a>
+            </li>`
+          : ""
+      }
       ${
         cgVariant(conf) === "draft"
           ? html`<li>
