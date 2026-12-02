@@ -25,6 +25,7 @@ export const requiresCanonicalLink = new Set([
   ...registryTrackStatus,
   "BG-FINAL",
   "CG-FINAL",
+  "CG-SNAPSHOT",
   "CRY",
   "DRY",
   "draft-finding",
