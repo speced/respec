@@ -547,6 +547,19 @@ describe("W3C — CG specification redesign", () => {
       });
     }
 
+    it("takes the join page from the group's own homepage", async () => {
+      const doc = await makeRSDoc(cgOps());
+      const join = doc.querySelector('#cg-join-group ~ dd a[href$="/join"]');
+      expect(join.getAttribute("href")).toBe(
+        "https://www.w3.org/community/wicg/join"
+      );
+    });
+
+    it("omits the join page for a joint publication", async () => {
+      const doc = await makeRSDoc(cgOps({ group: ["wicg", "maps4html"] }));
+      expect(doc.querySelector('a[href$="/join"]')).toBeNull();
+    });
+
     it("links to Get involved from the header box of a draft", async () => {
       const doc = await makeRSDoc(cgOps({ cgMaturity: "draft" }));
       expect(

@@ -32,14 +32,10 @@ function getInvolved(conf) {
   // @ts-expect-error -- conf.github is normalized to object form by core/github
   const issuesURL = conf.github?.issuesURL;
   const hasIssueSummary = !!document.getElementById("issue-summary");
-  // Only when a single group is named: the join page is per group, and there
-  // is no one page to send a reader to for a joint publication.
-  // `group` may be type-qualified, as in "cg/wicg".
-  const groupShortName =
-    typeof conf.group === "string" ? conf.group.split("/", 2).at(-1) : "";
-  const joinURL = groupShortName
-    ? new URL(`${encodeURIComponent(groupShortName)}/join`, COMMUNITY).href
-    : null;
+  const joinURL =
+    typeof conf.groupHomeURI === "string"
+      ? new URL("join", conf.groupHomeURI.replace(/\/?$/, "/")).href
+      : null;
 
   // `introductory` is how ReSpec says "list this in the table of contents but
   // do not number it": boilerplate, not part of the specification's own
