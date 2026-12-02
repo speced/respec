@@ -23,8 +23,8 @@ export const name = "w3c/cg-sections";
 const COMMUNITY = "https://www.w3.org/community/";
 
 /**
- * Nothing to get involved in once a specification is unmaintained, so the
- * section is omitted rather than left pointing at a dormant repository.
+ * The "Get involved" section: where to give feedback, and how to join the
+ * group behind the specification.
  *
  * @param {Conf} conf
  */
@@ -117,6 +117,8 @@ function usageGuidance(conf) {
 export function run(conf) {
   if (!isCGSpec(conf)) return;
 
+  // Nothing to get involved in once a specification is unmaintained: the
+  // section would only point at a dormant repository.
   if (cgVariant(conf) !== "unmaintained") {
     document.body.append(getInvolved(conf));
   }
