@@ -135,12 +135,11 @@ function restoreDarkLinkState(exportDoc) {
  * @param {Conf} conf
  */
 export function run(conf) {
-  // The CG specification redesign has its own style sheets and scripts, and
-  // none of the W3C TR ones below apply to it: not the maturity-level sheet,
-  // not fixup.js, and not the `color-scheme` handling, which cg-spec-assets'
-  // dark.js does not read.
+  // The CG specification design has its own style sheets and scripts, and
+  // none of the W3C TR ones below apply to it.
+  // `darkMode` does apply, and insertCGAssets honours it.
   if (isCGSpec(conf)) {
-    insertCGAssets();
+    insertCGAssets(conf);
     return;
   }
 

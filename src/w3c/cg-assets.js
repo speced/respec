@@ -13,6 +13,7 @@
 
 import { cgRedesignStatus } from "./headers.js";
 import { createResourceHint } from "../core/utils.js";
+import { disableDarkStyles } from "../core/insert-style.js";
 import { html } from "../core/import-maps.js";
 import { sub } from "../core/pubsubhub.js";
 
@@ -37,6 +38,10 @@ export function isCGSpec(conf) {
  */
 const STYLES = ["css/base.css", "css/cg-spec.css", "css/dark.css"];
 
+/** Dark mode assets */
+const DARK_STYLE = "css/dark.css";
+const DARK_SCRIPT = "js/dark.js";
+
 /** @type {{ path: string; defer?: boolean }[]} */
 const SCRIPTS = [
   { path: "js/cg-fixup.js" },
@@ -60,10 +65,11 @@ function removeTRAssets() {
   }
 }
 
-function createResourceHints() {
+/** @param {string[]} styles */
+function createResourceHints(styles) {
   /** @type {ResourceHintOption[]} */
   const opts = [{ hint: "preconnect", href: CG_ASSETS_BASE }];
-  for (const path of STYLES) {
+  for (const path of styles) {
     opts.push({ hint: "preload", href: cgAssetUrl(path), as: "style" });
   }
   return opts.map(createResourceHint);
@@ -137,11 +143,24 @@ function restoreExportedState(exportRoot) {
   exportRoot.querySelector("body")?.classList.remove("darkmode");
 }
 
-/** Inserts the CG style sheets and scripts, replacing the W3C TR ones. */
-export function insertCGAssets() {
+/**
+ * Inserts the CG style sheets and scripts, replacing the W3C TR ones.
+ *
+ * `darkMode: false` drops the dark.css and dark.js.
+ *
+ * @param {Conf} conf
+ */
+export function insertCGAssets(conf) {
+  const darkMode = conf.darkMode !== false;
+  const styles = darkMode ? STYLES : STYLES.filter(p => p !== DARK_STYLE);
+  const scripts = darkMode
+    ? SCRIPTS
+    : SCRIPTS.filter(({ path }) => path !== DARK_SCRIPT);
+
   removeTRAssets();
-  document.head.prepend(...createResourceHints());
-  for (const path of STYLES) {
+  if (!darkMode) disableDarkStyles();
+  document.head.prepend(...createResourceHints(styles));
+  for (const path of styles) {
     document.head.appendChild(createStyleLink(path));
   }
   sub("beforesave", restoreExportedState);
@@ -151,7 +170,7 @@ export function insertCGAssets() {
   sub(
     "end-all",
     () => {
-      for (const { path, defer } of SCRIPTS) {
+      for (const { path, defer } of scripts) {
         document.body.appendChild(createScript(path, { defer }));
       }
     },

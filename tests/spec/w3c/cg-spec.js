@@ -269,6 +269,44 @@ describe("W3C — CG specification redesign", () => {
       expect(dark.nextElementSibling).toBeNull();
     });
 
+    describe("darkMode: false", () => {
+      const MEDIA_DARK = /@media\s*\([^)]*prefers-color-scheme\s*:\s*dark/;
+      const noDarkOps = () => cgOps({ darkMode: false });
+
+      it("drops the dark sheet and dark.js", async () => {
+        const doc = await makeRSDoc(noDarkOps());
+        expect(
+          doc.querySelector(`link[href="${BASE}css/dark.css"]`)
+        ).toBeNull();
+        expect(doc.querySelector(`script[src="${BASE}js/dark.js"]`)).toBeNull();
+      });
+
+      it("keeps the rest of the CG assets", async () => {
+        const doc = await makeRSDoc(noDarkOps());
+        for (const path of ["css/base.css", "css/cg-spec.css"]) {
+          expect(doc.querySelector(sheet(path)))
+            .withContext(path)
+            .toBeTruthy();
+        }
+        for (const path of ["js/cg-fixup.js", "js/cg-metadata.js"]) {
+          expect(doc.querySelector(`script[src="${BASE}${path}"]`))
+            .withContext(path)
+            .toBeTruthy();
+        }
+      });
+
+      it("strips the dark rules from ReSpec's own styles", async () => {
+        const doc = await makeRSDoc(noDarkOps());
+        const headStyleText = [...doc.querySelectorAll("head style")]
+          .map(style => style.textContent)
+          .join("");
+        expect(headStyleText).not.toMatch(MEDIA_DARK);
+        expect(
+          doc.getElementById("respec-mainstyle").textContent.length
+        ).toBeGreaterThan(0);
+      });
+    });
+
     it("drops every W3C TR style sheet, hint and script", async () => {
       const doc = await makeRSDoc(cgOps());
       // Unfiltered by `rel` on purpose, so preload hints fail this too.
