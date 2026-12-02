@@ -110,15 +110,10 @@ function draftGuidance() {
  *
  * @param {Conf} conf
  */
-function guidance(conf) {
-  return cgVariant(conf) === "draft" ? draftGuidance() : repeatedNotice(conf);
-}
-
-/** @param {Conf} conf */
 function usageGuidance(conf) {
   return html`<section class="box box--head introductory">
     <h2 id="usage-guidance">Usage guidance</h2>
-    ${guidance(conf)}
+    ${cgVariant(conf) === "draft" ? draftGuidance() : repeatedNotice(conf)}
   </section>`;
 }
 
