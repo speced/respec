@@ -57,7 +57,7 @@ export function cgVariant(conf) {
  * @param {Conf} conf
  * @returns {string | null}
  */
-export function snapshotsIndex(conf) {
+function snapshotsIndex(conf) {
   if (!conf.shortName) return null;
   const path = `specs/${encodeURIComponent(conf.shortName)}/snapshots/`;
   return new URL(path, INCUBATION).href;
