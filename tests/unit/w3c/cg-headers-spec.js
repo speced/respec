@@ -1,6 +1,8 @@
 "use strict";
 
-import { INCUBATION, snapshotsIndex } from "/src/w3c/templates/cg-headers.js";
+import { snapshotsIndex } from "/src/w3c/templates/cg-headers.js";
+
+const INCUBATION = "https://incubation.w3.org/";
 
 describe("W3C - CG headers - snapshotsIndex", () => {
   it("builds the address from the group and the short name", () => {

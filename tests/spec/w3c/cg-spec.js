@@ -7,7 +7,6 @@ import {
   makeStandardOps,
 } from "../SpecHelper.js";
 
-import { INCUBATION } from "../../../src/w3c/templates/cg-headers.js";
 import { cgRedesignStatus } from "../../../src/w3c/headers.js";
 import { seedGroupCache } from "../respec-cache-helper.js";
 
@@ -16,6 +15,7 @@ const defaultErrors = errorFilters.filter("w3c/defaults");
 const headerErrors = errorFilters.filter("w3c/headers");
 
 const BASE = "https://incubation.w3.org/assets/specs-2026/";
+const INCUBATION = "https://incubation.w3.org/";
 const STYLES = ["css/base.css", "css/cg-spec.css", "css/dark.css"];
 const SCRIPTS = ["js/cg-fixup.js", "js/dark.js", "js/cg-metadata.js"];
 
