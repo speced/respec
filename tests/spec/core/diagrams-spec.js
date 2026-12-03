@@ -547,7 +547,10 @@ describe("Core - Diagrams", () => {
     const cap1 = cards[0].closest("figure").querySelector("figcaption");
     expect(cap1.id).toBeTruthy();
     expect(cards[0].getAttribute("aria-labelledby")).toBe(cap1.id);
-    expect(cards[1].hasAttribute("aria-labelledby")).toBeFalse();
+    const fallbackLabel = doc.getElementById(
+      cards[1].getAttribute("aria-labelledby")
+    );
+    expect(fallbackLabel).toBe(cards[1].querySelector(".diagram-label"));
   });
 
   it("toggles between mobile and desktop SVGs for wide diagrams based on width", async () => {
@@ -1212,6 +1215,91 @@ describe("Core - Diagrams", () => {
     expect(
       exportedDrawnCard.classList.contains("diagram-container--flipped")
     ).toBeFalse();
+  });
+
+  it("names a card by its label when there is no caption", async () => {
+    const body =
+      wrap(flowchart, { noCap: true }) +
+      wrap("flowchrt LR\n  A --> B", { noCap: true });
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const cards = doc.querySelectorAll(".diagram-container");
+    expect(cards).toHaveSize(2);
+    expect(cards[0].classList.contains("diagram-container--error")).toBeFalse();
+    expect(cards[1].classList.contains("diagram-container--error")).toBeTrue();
+
+    for (const card of cards) {
+      const labelledBy = card.getAttribute("aria-labelledby");
+      expect(labelledBy).toBeTruthy();
+      const label = doc.getElementById(labelledBy);
+      expect(label).not.toBeNull();
+      expect(label.textContent.trim()).toBe("Mermaid");
+    }
+  });
+
+  it("lets keyboard users reach the scrollable source", async () => {
+    const body = wrap(flowchart) + wrap("flowchrt LR\n  A --> B");
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const cards = doc.querySelectorAll(".diagram-container");
+    expect(cards).toHaveSize(2);
+    expect(cards[0].classList.contains("diagram-container--error")).toBeFalse();
+    expect(cards[1].classList.contains("diagram-container--error")).toBeTrue();
+
+    const backPre = cards[0].querySelector(".diagram-face--back pre");
+    expect(backPre).not.toBeNull();
+    expect(backPre.getAttribute("tabindex")).toBe("0");
+
+    const errorPre = cards[1].querySelector(".diagram-error-source pre");
+    expect(errorPre).not.toBeNull();
+    expect(errorPre.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("clamps a negative line from the renderer", async () => {
+    const source = `graph TD\n  A --> B`;
+    const stub = `<script>class PeleError extends Error {} window.pele = { PeleError, render() { const e = new PeleError("boom"); e.line = -3; e.code = "syntax"; throw e; } };</script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, stub + wrap(source)),
+      null,
+      "display: block; width: 800px"
+    );
+
+    const card = doc.querySelector(".diagram-container");
+    expect(card).not.toBeNull();
+    expect(card.classList).toContain("diagram-container--error");
+
+    const codeHint = card.querySelector(".dg-code--hint");
+    expect(codeHint).not.toBeNull();
+    expect(codeHint.textContent).toContain("boom");
+
+    const errors = errorFilters.filter("core/diagrams")(doc);
+    expect(errors).toHaveSize(1);
+    expect(errors[0].hint).not.toContain("line -");
+  });
+
+  it("removes animation elements from the renderer's SVG", async () => {
+    const animatedSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="10" height="10"><animateTransform attributeName="transform" type="rotate" from="0" to="90" dur="1s"/></rect><path id="p" d="M0 0 L10 10"/><circle r="3"><animateMotion dur="1s"><mpath href="#p"/></animateMotion></circle><discard begin="1s"/></svg>';
+    const script = `<script>window.pele = { render() { return { svg: ${JSON.stringify(animatedSvg).replace(/</g, "\\u003c")}, width: 100 }; } };</script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, script + wrap(flowchart))
+    );
+    const card = doc.querySelector(".diagram-container");
+    expect(card).not.toBeNull();
+    expect(card.classList.contains("diagram-container--error"))
+      .withContext("card should not be an error card")
+      .toBeFalse();
+
+    const svgs = card.querySelectorAll(".diagram-face--front svg");
+    expect(svgs).toHaveSize(1);
+    const svg = svgs[0];
+
+    expect(svg.querySelectorAll("animateTransform")).toHaveSize(0);
+    expect(svg.querySelectorAll("animateMotion")).toHaveSize(0);
+    expect(svg.querySelectorAll("mpath")).toHaveSize(0);
+    expect(svg.querySelectorAll("discard")).toHaveSize(0);
+
+    expect(svg.querySelectorAll("rect")).toHaveSize(1);
+    expect(svg.querySelectorAll("path")).toHaveSize(1);
+    expect(svg.querySelectorAll("circle")).toHaveSize(1);
   });
 
   it("wraps a long error message instead of clipping it", async () => {

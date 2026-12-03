@@ -212,7 +212,7 @@ function drawDiagram(pre, fontFamily) {
       throw error;
     }
     const { line, code, description, message } = describeError(error);
-    const shownLine = Math.min(line, source.split("\n").length);
+    const shownLine = Math.max(0, Math.min(line, source.split("\n").length));
     card = buildErrorBlock(
       source,
       { line: shownLine, description },
@@ -232,6 +232,13 @@ function drawDiagram(pre, fontFamily) {
   }
   for (const className of pre.classList) {
     if (className !== "mermaid") card.classList.add(className);
+  }
+  // Without a caption or an author's label, the card is named by its toolbar
+  // label, so the group has an accessible name.
+  const label = card.querySelector(".diagram-label");
+  if (label && !card.hasAttribute("aria-labelledby")) {
+    label.id = `${prefix}-label`;
+    card.setAttribute("aria-labelledby", label.id);
   }
   pre.replaceWith(card);
   if (failure)
@@ -273,9 +280,9 @@ function svgElement(svg, variant) {
 }
 
 /**
- * Keep only plain SVG drawing in the renderer's output, so a renderer bug
- * cannot put script, frames or page-wide styles into every reader's copy of
- * the document.
+ * Keep only static SVG drawing in the renderer's output, so a renderer bug
+ * cannot put script, frames, animation or page-wide styles into every
+ * reader's copy of the document.
  * @param {SVGSVGElement} svg
  */
 function removeActiveContent(svg) {
@@ -283,7 +290,9 @@ function removeActiveContent(svg) {
     const isOutsideSvg = element.namespaceURI !== "http://www.w3.org/2000/svg";
     if (
       isOutsideSvg ||
-      /^(script|foreignObject|style|animate|set)$/.test(element.localName)
+      /^(script|foreignObject|style|animate|animateTransform|animateMotion|mpath|set|discard)$/.test(
+        element.localName
+      )
     ) {
       element.remove();
     }
@@ -332,6 +341,7 @@ function buildDiagramBlock(source, svgs, captionId) {
       <div class="diagram-face diagram-face--back">
         <pre
           class="nohighlight"
+          tabindex="0"
         ><code class="diagram-source">${source}</code></pre>
       </div>
     </div>
@@ -349,7 +359,7 @@ function buildDiagramBlock(source, svgs, captionId) {
 function describeError(error) {
   const { message, line, snippet, code } =
     /** @type {Error & { line?: number, snippet?: string, code?: string }} */ (
-      error instanceof Error ? error : new Error(String(error))
+      error
     );
   const snippetLines = new Set((snippet ?? "").split("\n"));
   const description = message
@@ -386,7 +396,7 @@ function buildErrorBlock(source, { line, description }, captionId) {
       ${copyButton}
     </header>
     <div class="diagram-error-source">
-      <pre class="nohighlight">${numberedSource}</pre>
+      <pre class="nohighlight" tabindex="0">${numberedSource}</pre>
     </div>
   </div>`;
   if (captionId) card.setAttribute("aria-labelledby", captionId);

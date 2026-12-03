@@ -372,6 +372,27 @@ flowchart LR
     expect(figcaption.id).toBeTruthy();
   });
 
+  it("keeps markup in a mermaid fence title as caption text", async () => {
+    const body = `## Diagram
+
+\`\`\`mermaid "title": "A <b>bold</b> & more"
+flowchart LR
+  A[Start] --> B[End]
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown" }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    const figure = doc.querySelector("figure");
+    expect(figure).not.toBeNull();
+    const figcaption = figure.querySelector("figcaption");
+    expect(figcaption).not.toBeNull();
+    expect(figcaption.querySelector("b")).toBeNull();
+    const title = figcaption.querySelector(".fig-title");
+    expect(title).not.toBeNull();
+    expect(title.textContent).toBe("A <b>bold</b> & more");
+  });
+
   it("adds no caption when the fence has no title", async () => {
     const body = `## Diagram
 
