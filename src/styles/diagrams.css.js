@@ -14,6 +14,8 @@ export default css`
   --pele-surface-alt: color-mix(in srgb, var(--pele-fg) 14%, var(--pele-bg));
   --pele-border: color-mix(in srgb, var(--pele-fg) 45%, var(--pele-bg));
   --pele-accent: color-mix(in srgb, #5b7bd5 75%, var(--pele-fg));
+  --diagram-accent: var(--logo-bg, var(--pele-accent));
+  --diagram-bg: color-mix(in srgb, var(--diagram-accent) 4%, var(--pele-bg));
   --diagram-error-border: var(--issue-border, #d73a49);
   --diagram-error-bg: var(--issue-bg, #ffeef0);
   --diagram-error-color: var(--issueheading-text, #86181d);
@@ -30,19 +32,16 @@ export default css`
 
 .diagram-container {
   box-sizing: border-box;
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-}
-
-.diagram-container:hover,
-.diagram-container:focus-within,
-.diagram-container--active,
-.diagram-container--flipped {
-  border-color: var(--diagram-header-bg);
+  border: 1px solid var(--diagram-accent);
+  border-left-width: 6px;
+  border-radius: 4px;
+  background: var(--diagram-bg);
 }
 
 .diagram-flip {
   position: relative;
+  box-sizing: border-box;
+  padding: 0 0.75em 0.75em;
 }
 
 .diagram-face {
@@ -99,56 +98,78 @@ export default css`
   overflow: auto;
 }
 
+.diagramHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  padding: 0.4em 0.6em 0.4em 0.75em;
+  min-height: 2em;
+  box-sizing: border-box;
+}
+
+.diagramHeader .diagram-label {
+  background: transparent;
+  color: var(--diagram-accent);
+  font-family: sans-serif;
+  font-weight: bold;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 /* Hidden with opacity, not visibility: a visibility:hidden toolbar cannot take
    focus, so keyboard users could never reach it. pointer-events:none keeps a
    hidden toolbar from catching a tap meant to reveal it. */
-.diagramHeader {
+.diagram-toolbar {
   display: flex;
+  align-items: stretch;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s;
-  height: 1.75em;
   border: 1px solid var(--diagram-btn-border);
-  border-top: none;
-  border-inline-start: none;
-  border-end-end-radius: 4px;
-  width: fit-content;
+  border-radius: 4px;
+  background: var(--pele-bg);
+  height: 1.75em;
+  box-sizing: border-box;
 }
 
-.diagram-container:hover .diagramHeader,
-.diagram-container:focus-within .diagramHeader,
-.diagram-container:has([data-copy-state]) .diagramHeader,
-.diagram-container--active .diagramHeader,
-.diagram-container--flipped .diagramHeader {
+.diagram-container:hover .diagram-toolbar,
+.diagram-container:focus-within .diagram-toolbar,
+.diagram-container:has([data-copy-state]) .diagram-toolbar,
+.diagram-container--active .diagram-toolbar,
+.diagram-container--flipped .diagram-toolbar {
   opacity: 1;
   pointer-events: auto;
 }
 
-.diagramHeader .diagram-label {
-  background: var(--diagram-header-bg);
-  color: var(--diagram-header-color);
-  font-family: sans-serif;
-  font-weight: bold;
-  font-size: 0.85em;
-  padding: 0 0.75em 0 0.5em;
-  display: flex;
-  align-items: center;
-}
-
 .diagram-flip-btn,
 .diagramHeader .respec-button-copy-paste {
-  background: var(--diagram-btn-bg);
+  background: transparent;
   border: none;
-  border-inline-start: 1px solid var(--diagram-btn-border);
   color: var(--diagram-btn-color);
   cursor: pointer;
   padding: 0 0.5em;
   text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .diagram-flip-btn {
   font-family: monospace;
   font-size: 0.8em;
+  border-start-start-radius: 3px;
+  border-end-start-radius: 3px;
+}
+
+.diagram-toolbar .respec-button-copy-paste {
+  border-inline-start: 1px solid var(--diagram-btn-border);
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
 }
 
 .diagramHeader .respec-button-copy-paste {
@@ -156,9 +177,16 @@ export default css`
   inset: auto;
   width: auto;
   height: auto;
-  min-width: 2.5em;
+  min-width: 2.25em;
   border-radius: 0;
-  border-end-end-radius: 3px;
+}
+
+.diagram-container--error .diagramHeader .respec-button-copy-paste {
+  border: 1px solid var(--diagram-btn-border);
+  border-radius: 4px;
+  background: var(--pele-bg);
+  height: 1.75em;
+  flex-shrink: 0;
 }
 
 .diagramHeader .respec-button-copy-paste svg {
@@ -202,6 +230,7 @@ export default css`
 .diagram-container--error .diagramHeader {
   opacity: 1;
   pointer-events: auto;
+  border-bottom: 1px solid color-mix(in srgb, var(--diagram-error-border) 35%, transparent);
 }
 
 .diagram-container--error,
@@ -212,8 +241,16 @@ export default css`
 /* Same specificity as the plain .diagramHeader .diagram-label rule but declared
    later, so it wins on source order without needing !important. */
 .diagramHeader .diagram-label--error {
-  background: color-mix(in srgb, var(--diagram-error-border) 75%, #000);
-  color: #fff;
+  background: transparent;
+  color: var(--diagram-error-color);
+}
+
+.diagram-error-message {
+  color: var(--diagram-error-color);
+  font-size: 0.85em;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .diagram-source-grid {
@@ -258,18 +295,10 @@ export default css`
   background: var(--diagram-error-bg);
 }
 
-.dg-code--hint {
-  color: var(--diagram-error-color);
-  font-weight: bold;
-  font-size: 0.9em;
-  background: var(--diagram-error-bg);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .diagram-container,
   .diagramHeader,
+  .diagram-toolbar,
   .diagram-face {
     transition: none;
   }
@@ -281,6 +310,7 @@ export default css`
   }
   .diagram-container {
     border-color: transparent;
+    background: transparent;
   }
   .diagram-flip {
     min-height: 0 !important;

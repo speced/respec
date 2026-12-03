@@ -326,15 +326,17 @@ function buildDiagramBlock(source, svgs, captionId) {
   const card = html`<div class="diagram-container" role="group">
     <header class="diagramHeader">
       <span class="diagram-label">Mermaid</span>
-      <button
-        type="button"
-        class="diagram-flip-btn"
-        aria-expanded="false"
-        aria-label="${l10n.show_source}"
-      >
-        ${"</>"}
-      </button>
-      ${copyButton}
+      <div class="diagram-toolbar">
+        <button
+          type="button"
+          class="diagram-flip-btn"
+          aria-expanded="false"
+          aria-label="${l10n.show_source}"
+        >
+          ${"</>"}
+        </button>
+        ${copyButton}
+      </div>
     </header>
     <div class="diagram-flip">
       <div class="diagram-face diagram-face--front">${svgs}</div>
@@ -380,7 +382,7 @@ function describeError(error) {
  * @param {string} [captionId]
  */
 function buildErrorBlock(source, { line, description }, captionId) {
-  const numberedSource = buildNumberedSource(source, line, description);
+  const numberedSource = buildNumberedSource(source, line);
   const copyButton = createCopyButton(
     ".diagramHeader",
     l10n.copy_aria,
@@ -393,6 +395,7 @@ function buildErrorBlock(source, { line, description }, captionId) {
   >
     <header class="diagramHeader">
       <span class="diagram-label diagram-label--error">Mermaid</span>
+      <span class="diagram-error-message">Error: ${description}</span>
       ${copyButton}
     </header>
     <div class="diagram-error-source">
@@ -404,16 +407,13 @@ function buildErrorBlock(source, { line, description }, captionId) {
 }
 
 /**
- * The source with line numbers, the failing line marked, and the message under
- * it. A message with no line goes above the first line.
+ * The source with line numbers and the failing line marked.
  * @param {string} source
  * @param {number} failingLine
- * @param {string} description
  */
-function buildNumberedSource(source, failingLine, description) {
+function buildNumberedSource(source, failingLine) {
   const code = document.createElement("code");
   code.className = "diagram-source-grid nohighlight";
-  if (!failingLine && description) code.append(...hintRow(description));
   source.split("\n").forEach((text, index) => {
     const lineNumber = index + 1;
     const isError = lineNumber === failingLine;
@@ -436,24 +436,8 @@ function buildNumberedSource(source, failingLine, description) {
     content.textContent = text;
 
     code.append(indicator, gutter, content);
-    if (isError && description) code.append(...hintRow(description));
   });
   return code;
-}
-
-/**
- * A row of the source grid that carries the message.
- * @param {string} description
- */
-function hintRow(description) {
-  const indicator = document.createElement("span");
-  indicator.className = "dg-indicator";
-  const gutter = document.createElement("span");
-  gutter.className = "dg-gutter dg-gutter--error";
-  const hint = document.createElement("span");
-  hint.className = "dg-code dg-code--hint";
-  hint.textContent = description;
-  return [indicator, gutter, hint];
 }
 
 /**

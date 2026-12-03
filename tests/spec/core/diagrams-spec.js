@@ -140,9 +140,12 @@ describe("Core - Diagrams", () => {
 
     expect(card.classList).toContain("diagram-container--error");
     expect(card.querySelector(".dg-code--error")).toBeTruthy();
-    expect(
-      card.querySelector(".dg-code--hint").textContent.trim().length
-    ).toBeGreaterThan(0);
+
+    const message = card.querySelector(".diagramHeader .diagram-error-message");
+    expect(message).not.toBeNull();
+    const messageText = message.textContent.trim();
+    expect(messageText.startsWith("Error: ")).toBeTrue();
+    expect(messageText.slice("Error: ".length).length).toBeGreaterThan(0);
 
     expect(card.querySelector(".dg-gutter--error").textContent).toBe("2");
 
@@ -177,9 +180,12 @@ describe("Core - Diagrams", () => {
 
     expect(card.classList).toContain("diagram-container--error");
     expect(card.querySelector(".dg-code--error")).toBeNull();
-    expect(
-      card.querySelector(".dg-code--hint").textContent.trim().length
-    ).toBeGreaterThan(0);
+
+    const message = card.querySelector(".diagramHeader .diagram-error-message");
+    expect(message).not.toBeNull();
+    const messageText = message.textContent.trim();
+    expect(messageText.startsWith("Error: ")).toBeTrue();
+    expect(messageText.slice("Error: ".length).length).toBeGreaterThan(0);
 
     const errors = errorFilters.filter("core/diagrams")(doc);
     expect(errors).toHaveSize(1);
@@ -1303,9 +1309,10 @@ describe("Core - Diagrams", () => {
     expect(card).not.toBeNull();
     expect(card.classList).toContain("diagram-container--error");
 
-    const codeHint = card.querySelector(".dg-code--hint");
-    expect(codeHint).not.toBeNull();
-    expect(codeHint.textContent).toContain("boom");
+    const message = card.querySelector(".diagramHeader .diagram-error-message");
+    expect(message).not.toBeNull();
+    expect(message.textContent.trim().startsWith("Error: ")).toBeTrue();
+    expect(message.textContent).toContain("boom");
 
     const errors = errorFilters.filter("core/diagrams")(doc);
     expect(errors).toHaveSize(1);
@@ -1339,6 +1346,280 @@ describe("Core - Diagrams", () => {
     expect(svg.querySelectorAll("circle")).toHaveSize(1);
   });
 
+  it("draws a drawn card with a thin outline and a thick left bar", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    expect(card).not.toBeNull();
+    expect(card.classList.contains("diagram-container--error")).toBeFalse();
+
+    const style = win.getComputedStyle(card);
+    expect(parseFloat(style.borderLeftWidth)).toBeGreaterThanOrEqual(6);
+    expect(style.borderLeftStyle).toBe("solid");
+    expect(style.borderLeftColor).not.toBe("rgba(0, 0, 0, 0)");
+
+    expect(style.borderTopWidth).toBe("1px");
+    expect(style.borderRightWidth).toBe("1px");
+    expect(style.borderBottomWidth).toBe("1px");
+    expect(style.borderTopStyle).toBe("solid");
+    expect(style.borderRightStyle).toBe("solid");
+    expect(style.borderBottomStyle).toBe("solid");
+
+    for (const prop of [
+      "borderTopLeftRadius",
+      "borderTopRightRadius",
+      "borderBottomRightRadius",
+      "borderBottomLeftRadius",
+    ]) {
+      const radius = parseFloat(style[prop]);
+      expect(radius).toBeGreaterThanOrEqual(2);
+      expect(radius).toBeLessThanOrEqual(8);
+    }
+
+    const bodyBg = win.getComputedStyle(doc.body).backgroundColor;
+    expect(style.backgroundColor).not.toBe(bodyBg);
+    expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("shows a small upper case label without a filled background, without hovering", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const label = card.querySelector(".diagram-label");
+    expect(label).not.toBeNull();
+    expect(label.textContent.trim()).toBe("Mermaid");
+
+    const style = win.getComputedStyle(label);
+    const bodyFontSize = parseFloat(win.getComputedStyle(doc.body).fontSize);
+    expect(parseFloat(style.fontSize)).toBeLessThan(bodyFontSize);
+    expect(Number(style.fontWeight)).toBeGreaterThanOrEqual(600);
+    expect(style.textTransform).toBe("uppercase");
+    expect(parseFloat(style.letterSpacing)).toBeGreaterThan(0);
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+
+    for (let el = label; el && card.contains(el); el = el.parentElement) {
+      expect(win.getComputedStyle(el).opacity).toBe("1");
+    }
+  });
+
+  it("puts the toolbar in a rounded outlined box at the top right of the card", async () => {
+    const tallFlowchart = `flowchart TD\n  A[One] --> B[Two]\n  B --> C[Three]\n  C --> D[Four]\n  D --> E[Five]`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(tallFlowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const buttons = [...card.querySelectorAll("button")];
+    expect(buttons.length).toBeGreaterThanOrEqual(2);
+
+    let toolbar = buttons[0].parentElement;
+    while (toolbar && toolbar !== card && !toolbar.contains(buttons[1])) {
+      toolbar = toolbar.parentElement;
+    }
+    expect(toolbar).not.toBeNull();
+    expect(toolbar).not.toBe(card);
+
+    const style = win.getComputedStyle(toolbar);
+    expect(style.borderTopWidth).toBe("1px");
+    expect(style.borderRightWidth).toBe("1px");
+    expect(style.borderBottomWidth).toBe("1px");
+    expect(style.borderLeftWidth).toBe("1px");
+    expect(style.borderTopStyle).toBe("solid");
+    expect(style.borderRightStyle).toBe("solid");
+    expect(style.borderBottomStyle).toBe("solid");
+    expect(style.borderLeftStyle).toBe("solid");
+
+    for (const prop of [
+      "borderTopLeftRadius",
+      "borderTopRightRadius",
+      "borderBottomRightRadius",
+      "borderBottomLeftRadius",
+    ]) {
+      expect(parseFloat(style[prop])).toBeGreaterThan(0);
+    }
+
+    const probe = doc.createElement("div");
+    probe.style.backgroundColor = "var(--pele-bg, white)";
+    doc.body.append(probe);
+    const pageBg = win.getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    expect(style.backgroundColor).toBe(pageBg);
+
+    const cardRect = card.getBoundingClientRect();
+    const toolbarRect = toolbar.getBoundingClientRect();
+    expect(toolbarRect.width).toBeGreaterThan(0);
+    expect(toolbarRect.height).toBeGreaterThan(0);
+    expect(toolbarRect.left).toBeGreaterThanOrEqual(
+      cardRect.left + cardRect.width / 2
+    );
+    expect(toolbarRect.right).toBeLessThanOrEqual(cardRect.right);
+    expect(toolbarRect.top).toBeGreaterThanOrEqual(cardRect.top);
+    expect(toolbarRect.bottom).toBeLessThanOrEqual(
+      cardRect.top + cardRect.height / 5
+    );
+
+    expect(style.opacity).toBe("0");
+
+    card.classList.add("diagram-container--active");
+    void win.getComputedStyle(toolbar).opacity;
+    for (const anim of toolbar.getAnimations()) {
+      if (anim instanceof win.CSSTransition) {
+        anim.finish();
+      }
+    }
+    expect(win.getComputedStyle(toolbar).opacity).toBe("1");
+  });
+
+  it("draws an error card with a thick left bar in the error color", async () => {
+    const broken = "graph TD\n  A -->";
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(broken)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container--error");
+    expect(card).not.toBeNull();
+
+    const errorBorderVar = win
+      .getComputedStyle(doc.documentElement)
+      .getPropertyValue("--diagram-error-border")
+      .trim();
+    expect(errorBorderVar).not.toBe("");
+
+    const probe = doc.createElement("div");
+    probe.style.color = errorBorderVar;
+    doc.body.appendChild(probe);
+    const expectedColor = win.getComputedStyle(probe).color;
+    probe.remove();
+
+    const style = win.getComputedStyle(card);
+    expect(parseFloat(style.borderLeftWidth)).toBeGreaterThanOrEqual(6);
+    expect(style.borderLeftStyle).toBe("solid");
+    expect(style.borderLeftColor).toBe(expectedColor);
+
+    expect(style.borderTopWidth).toBe("1px");
+    expect(style.borderRightWidth).toBe("1px");
+    expect(style.borderBottomWidth).toBe("1px");
+    expect(style.borderTopStyle).toBe("solid");
+    expect(style.borderRightStyle).toBe("solid");
+    expect(style.borderBottomStyle).toBe("solid");
+  });
+
+  it("shows the error message in the error card header, next to the label", async () => {
+    const unknownType = "flowchrt LR\n  A --> B";
+    const syntaxError = "flowchart LR\n  A[One --> B\n  B --> C";
+    const body =
+      wrap(unknownType, { figId: "fig-err-unknown" }) +
+      wrap(syntaxError, { figId: "fig-err-syntax" });
+    const doc = await makeRSDoc(
+      makeStandardOps(null, body),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+
+    for (const id of ["fig-err-unknown", "fig-err-syntax"]) {
+      const card = doc.querySelector(`#${id} .diagram-container--error`);
+      expect(card).not.toBeNull();
+
+      const label = card.querySelector(".diagram-label");
+      const message = card.querySelector(".diagram-error-message");
+      expect(label).not.toBeNull();
+      expect(message).not.toBeNull();
+      expect(label.textContent.trim()).toBe("Mermaid");
+      expect(
+        Number(win.getComputedStyle(label).fontWeight)
+      ).toBeGreaterThanOrEqual(600);
+
+      const msgText = message.textContent.trim();
+      expect(msgText.startsWith("Error: ")).toBeTrue();
+      expect(msgText.length).toBeGreaterThan("Error: ".length);
+
+      const buttons = [...card.querySelectorAll("button")].filter(
+        btn => win.getComputedStyle(btn).display !== "none" && !btn.hidden
+      );
+      const copyButton =
+        buttons.find(btn =>
+          /copy/i.test(
+            btn.getAttribute("aria-label") ||
+              btn.title ||
+              btn.textContent ||
+              btn.className
+          )
+        ) || buttons[0];
+      expect(copyButton).toBeDefined();
+
+      let header = label.parentElement;
+      while (
+        header &&
+        header !== card &&
+        !(header.contains(message) && header.contains(copyButton))
+      ) {
+        header = header.parentElement;
+      }
+      expect(header).not.toBeNull();
+      expect(header).not.toBe(card);
+
+      const labelRect = label.getBoundingClientRect();
+      const messageRect = message.getBoundingClientRect();
+      const copyRect = copyButton.getBoundingClientRect();
+      expect(messageRect.left).toBeGreaterThanOrEqual(labelRect.right - 1);
+      expect(copyRect.left).toBeGreaterThanOrEqual(messageRect.right - 1);
+      expect(labelRect.top).toBeLessThan(messageRect.bottom);
+      expect(messageRect.top).toBeLessThan(labelRect.bottom);
+      expect(copyRect.top).toBeLessThan(messageRect.bottom);
+      expect(messageRect.top).toBeLessThan(copyRect.bottom);
+
+      const toolbar =
+        card.querySelector(".diagramHeader") || copyButton.parentElement;
+      expect(win.getComputedStyle(toolbar).opacity).toBe("1");
+      for (
+        let el = copyButton.parentElement;
+        el && card.contains(el);
+        el = el.parentElement
+      ) {
+        expect(win.getComputedStyle(el).opacity).toBe("1");
+      }
+    }
+  });
+
+  it("keeps the error message out of the numbered source", async () => {
+    const unknownType = "flowchrt LR\n  A --> B";
+    const syntaxError = "flowchart LR\n  A[One --> B\n  B --> C";
+    const body =
+      wrap(unknownType, { figId: "fig-src-unknown" }) +
+      wrap(syntaxError, { figId: "fig-src-syntax" });
+    const doc = await makeRSDoc(
+      makeStandardOps(null, body),
+      null,
+      "display: block; width: 900px"
+    );
+
+    const unknownCard = doc.querySelector(
+      "#fig-src-unknown .diagram-container--error"
+    );
+    const syntaxCard = doc.querySelector(
+      "#fig-src-syntax .diagram-container--error"
+    );
+    expect(unknownCard).not.toBeNull();
+    expect(syntaxCard).not.toBeNull();
+
+    expect(unknownCard.querySelector(".dg-code--hint")).toBeNull();
+    expect(syntaxCard.querySelector(".dg-code--hint")).toBeNull();
+    expect(syntaxCard.querySelector(".dg-code--error")).not.toBeNull();
+  });
+
   it("wraps a long error message instead of clipping it", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(
@@ -1349,20 +1630,31 @@ describe("Core - Diagrams", () => {
       "display: block; width: 360px"
     );
 
-    const hintCell = doc.querySelector(".dg-code--hint");
-    expect(hintCell)
-      .withContext("premise: error message cell exists")
+    const card = doc.querySelector(".diagram-container");
+    const message = card.querySelector(".diagramHeader .diagram-error-message");
+    expect(message)
+      .withContext("premise: error message element exists")
       .toBeTruthy();
-    expect(hintCell.textContent.length)
+    expect(message.textContent.trim().startsWith("Error: ")).toBeTrue();
+    expect(message.textContent.length)
       .withContext("premise: text content is longer than 60 characters")
       .toBeGreaterThan(60);
 
-    const grid = doc.querySelector(".diagram-source-grid");
-    const hintRect = hintCell.getBoundingClientRect();
-    const gridRect = grid.getBoundingClientRect();
+    const win = doc.defaultView;
+    const style = win.getComputedStyle(message);
+    const parsedLineHeight = parseFloat(style.lineHeight);
+    const lineHeight = Number.isFinite(parsedLineHeight)
+      ? parsedLineHeight
+      : parseFloat(style.fontSize) * 1.2;
+    expect(lineHeight)
+      .withContext("premise: positive line-height")
+      .toBeGreaterThan(0);
 
-    expect(hintRect.right).toBeLessThanOrEqual(gridRect.right + 1);
-    expect(grid.scrollWidth).toBeLessThanOrEqual(grid.clientWidth + 1);
+    const cardRect = card.getBoundingClientRect();
+    const messageRect = message.getBoundingClientRect();
+
+    expect(messageRect.right).toBeLessThanOrEqual(cardRect.right);
+    expect(messageRect.height).toBeGreaterThan(lineHeight * 1.5);
   });
 
   it("removes script, event handlers, foreignObject and script URLs from the renderer's SVG", async () => {
@@ -1489,11 +1781,11 @@ describe("Core - Diagrams", () => {
     const cardA = doc
       .getElementById("fig-a")
       .querySelector(".diagram-container");
-    const toolbarA = cardA.querySelector(".diagramHeader");
+    const toolbarA = cardA.querySelector(".diagram-toolbar");
     const cardB = doc
       .getElementById("fig-b")
       .querySelector(".diagram-container");
-    const toolbarB = cardB.querySelector(".diagramHeader");
+    const toolbarB = cardB.querySelector(".diagram-toolbar");
 
     expect(cardA.classList.contains("diagram-container--active"))
       .withContext("premise: A not active")
@@ -1542,7 +1834,7 @@ describe("Core - Diagrams", () => {
     );
     const win = doc.defaultView;
     const card = doc.querySelector(".diagram-container");
-    const toolbar = card.querySelector(".diagramHeader");
+    const toolbar = card.querySelector(".diagram-toolbar");
     const outside = doc.getElementById("outside");
 
     card.querySelector(".diagram-face--front").dispatchEvent(
@@ -1766,8 +2058,10 @@ describe("Core - Diagrams", () => {
     const errorGutter = card.querySelector(".dg-gutter--error");
     expect(errorGutter.textContent.trim()).toBe("2");
 
-    const codeHint = card.querySelector(".dg-code--hint");
-    expect(codeHint.textContent).toContain("boom");
+    const message = card.querySelector(".diagramHeader .diagram-error-message");
+    expect(message).not.toBeNull();
+    expect(message.textContent.trim().startsWith("Error: ")).toBeTrue();
+    expect(message.textContent).toContain("boom");
 
     const errors = errorFilters.filter("core/diagrams")(doc);
     expect(errors.length).toBe(1);
@@ -1811,7 +2105,7 @@ describe("Core - Diagrams", () => {
       null,
       "display: block; width: 800px"
     );
-    const toolbar = doc.querySelector("header.diagramHeader");
+    const toolbar = doc.querySelector(".diagram-toolbar");
     const copyBtn = doc.querySelector("button.respec-button-copy-paste");
 
     expect(doc.defaultView.getComputedStyle(toolbar).pointerEvents)
@@ -1838,7 +2132,7 @@ describe("Core - Diagrams", () => {
       null,
       "display: block; width: 800px"
     );
-    const toolbar = doc.querySelector("header.diagramHeader");
+    const toolbar = doc.querySelector(".diagram-toolbar");
     const copyBtn = doc.querySelector("button.respec-button-copy-paste");
 
     expect(doc.defaultView.getComputedStyle(toolbar).pointerEvents)
