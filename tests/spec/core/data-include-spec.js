@@ -203,6 +203,42 @@ describe("Core — Data Include", () => {
     expect(doc.getElementById("abstract")).toBeTruthy();
   });
 
+  it("keeps markup inside an included mermaid fence as diagram text", async () => {
+    const diagramSource = [
+      "flowchart LR",
+      '  A["<img src=x onerror=window.__xss=1> & b"] --> B',
+    ].join("\n");
+    const include = `## Diagram\n\n\`\`\`mermaid\n${diagramSource}\n\`\`\``;
+    const ops = {
+      config: {
+        ...makeBasicConfig(),
+        format: "markdown",
+      },
+      body: `
+        <section id="abstract"></section>
+
+        <section id="included" data-include="${generateDataUrl(
+          include
+        )}" data-include-format="markdown"></section>
+      `,
+    };
+    ops.abstract = null;
+
+    const doc = await makeRSDoc(ops);
+    expect(doc.defaultView.__xss).toBeUndefined();
+
+    const section = doc.getElementById("included");
+    expect(section).toBeTruthy();
+    expect(section.querySelector("img")).toBeNull();
+
+    const containers = doc.querySelectorAll(".diagram-container");
+    expect(containers.length).toBe(1);
+
+    const source = containers[0].querySelector(".diagram-source");
+    expect(source).toBeTruthy();
+    expect(source.textContent).toBe(diagramSource);
+  });
+
   describe("multiline markdown text", () => {
     const include = generateDataUrl(`# R
 

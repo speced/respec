@@ -11,7 +11,7 @@
  *
  */
 
-import { getElementIndentation } from "./utils.js";
+import { getElementIndentation, xmlEscape } from "./utils.js";
 import { marked } from "./import-maps.js";
 
 export const name = "core/markdown";
@@ -35,14 +35,18 @@ class Renderer extends marked.Renderer {
     }
 
     // A mermaid fence is a figure, so core/diagrams numbers and lists it. An
-    // optional "title" in the info string becomes the figcaption. Like the
-    // webidl case and example titles, `code` and the title go in as they come:
-    // `code` is already HTML-escaped by the element's innerHTML.
+    // optional "title" in the info string becomes the figcaption, as it comes
+    // like example titles. `code` is HTML-escaped when the Markdown comes from
+    // the document's innerHTML and raw when it comes from an include, so undo
+    // the escapes and escape once.
     if (/^mermaid$/i.test(language)) {
+      const source = xmlEscape(
+        code.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+      );
       const caption = metaData.title
         ? `<figcaption>${metaData.title}</figcaption>`
         : "";
-      return `<figure><pre class="mermaid">${code}</pre>${caption}</figure>`;
+      return `<figure><pre class="mermaid">${source}</pre>${caption}</figure>`;
     }
     const html = super
       .code(/** @type {any} */ ({ ...token, lang: language }))
