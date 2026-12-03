@@ -1346,7 +1346,7 @@ describe("Core - Diagrams", () => {
     expect(svg.querySelectorAll("circle")).toHaveSize(1);
   });
 
-  it("draws a drawn card with a thin outline and a thick left bar", async () => {
+  it("draws a drawn card with an even 1px outline on every side", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(null, wrap(flowchart)),
       null,
@@ -1358,7 +1358,7 @@ describe("Core - Diagrams", () => {
     expect(card.classList.contains("diagram-container--error")).toBeFalse();
 
     const style = win.getComputedStyle(card);
-    expect(parseFloat(style.borderLeftWidth)).toBeGreaterThanOrEqual(6);
+    expect(style.borderLeftWidth).toBe("1px");
     expect(style.borderLeftStyle).toBe("solid");
     expect(style.borderLeftColor).not.toBe("rgba(0, 0, 0, 0)");
 
@@ -2286,9 +2286,11 @@ describe("Core - Diagrams", () => {
       "drawn toolbar border"
     );
 
-    expect(parseFloat(drawnCardStyle.borderLeftWidth))
-      .withContext("drawn card border-left-width")
-      .toBeGreaterThanOrEqual(8);
+    for (const side of ["Left", "Right", "Bottom"]) {
+      expect(drawnCardStyle[`border${side}Width`])
+        .withContext(`drawn card border-${side.toLowerCase()}-width`)
+        .toBe("1px");
+    }
     expect(drawnCardStyle.borderTopWidth)
       .withContext("drawn card border-top-width")
       .toBe("1px");

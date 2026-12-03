@@ -33,7 +33,6 @@ export default css`
 .diagram-container {
   box-sizing: border-box;
   border: 1px solid color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg));
-  border-left-width: 8px;
   border-radius: 4px;
   background: var(--diagram-bg);
   position: relative;
@@ -275,6 +274,7 @@ export default css`
 
 .diagram-container--error {
   border-color: var(--diagram-error-border);
+  border-left-width: 8px;
   background: var(--diagram-error-bg);
 }
 
