@@ -12,11 +12,11 @@ import { getSpecSubTitleElem, l10n } from "./headers.js";
 import { html } from "../../core/import-maps.js";
 import showPeople from "../../core/templates/show-people.js";
 
-const LIFECYCLE =
+export const LIFECYCLE =
   "https://github.com/w3c/cg-program/blob/main/proposals/spec-lifecycle.md#maturity-stages";
+export const COMMUNITY = "https://www.w3.org/community/";
 const LIVING_V_SNAPSHOT =
   "https://github.com/w3c/cg-program/blob/main/beta-2026/w3c-programs.md#living-specification-v-snapshot";
-const COMMUNITY = "https://www.w3.org/community/";
 const INCUBATION = "https://incubation.w3.org/";
 
 const NO_SCRIPT = {
@@ -432,5 +432,3 @@ export default (conf, _options) => {
     }
   </div>`;
 };
-
-export { COMMUNITY, LIFECYCLE };
