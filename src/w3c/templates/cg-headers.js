@@ -30,14 +30,10 @@ export function createRegion(name, noScriptText, elementName = "div") {
   const fallback = html`<noscript>
     <p class="cg-metadata-unavailable">${noScriptText}</p>
   </noscript>`;
-  switch (elementName) {
-    case "li":
-      return html`<li data-cg-region="${name}">${fallback}</li>`;
-    case "div":
-      return html`<div data-cg-region="${name}">${fallback}</div>`;
-    default:
-      throw new TypeError(`Unexpected element name "${elementName}" passed.`);
-  }
+  const region = document.createElement(elementName);
+  region.dataset.cgRegion = name;
+  region.append(fallback);
+  return region;
 }
 
 /**
