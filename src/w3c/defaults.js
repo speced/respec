@@ -8,6 +8,7 @@ import {
   bgStatus,
   cgRedesignStatus,
   cgStatus,
+  isCGSpec,
   recTrackStatus,
   registryTrackStatus,
   status2text,
@@ -124,7 +125,7 @@ const CG_MATURITIES = ["draft", "transferred", "unmaintained"];
 function validateAndNormalizeCGMaturity(conf) {
   // Silently irrelevant elsewhere: nothing about a document that is not one of
   // these two statuses should change because this option exists.
-  if (!cgRedesignStatus.includes(conf.specStatus ?? "")) return;
+  if (!isCGSpec(conf)) return;
 
   if (conf.cgMaturity === undefined) {
     conf.cgMaturity = "draft";
