@@ -110,7 +110,7 @@ export default css`
 
 .diagramHeader .diagram-label {
   background: transparent;
-  color: var(--diagram-accent);
+  color: color-mix(in srgb, var(--diagram-accent) 60%, var(--pele-fg));
   font-family: sans-serif;
   font-weight: bold;
   font-size: 0.75em;
@@ -250,6 +250,8 @@ export default css`
   font-size: 0.85em;
   flex: 1;
   min-width: 0;
+  margin-inline-start: 0.5em;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 

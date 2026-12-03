@@ -1620,6 +1620,116 @@ describe("Core - Diagrams", () => {
     expect(syntaxCard.querySelector(".dg-code--error")).not.toBeNull();
   });
 
+  it("keeps the card label and the error message readable on light and dark pages", async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    function toRgba(color) {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "rgba(0, 0, 0, 0)";
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return { r, g, b, a: a / 255 };
+    }
+
+    function composite(fg, bg) {
+      const a = fg.a;
+      return {
+        r: fg.r * a + bg.r * (1 - a),
+        g: fg.g * a + bg.g * (1 - a),
+        b: fg.b * a + bg.b * (1 - a),
+        a: 1,
+      };
+    }
+
+    function relativeLuminance({ r, g, b }) {
+      const linearize = channel => {
+        const srgb = channel / 255;
+        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+      };
+      return (
+        0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
+      );
+    }
+
+    function contrastRatio(fg, bg) {
+      const l1 = relativeLuminance(fg);
+      const l2 = relativeLuminance(bg);
+      const lighter = Math.max(l1, l2);
+      const darker = Math.min(l1, l2);
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    const failing = "flowchrt LR\n  A --> B";
+    const pages = [
+      { name: "light", text: "#1f1f1f", bg: "#ffffff" },
+      { name: "dark", text: "#eeeeee", bg: "#111111" },
+    ];
+
+    for (const { name, text, bg } of pages) {
+      const style = `<style>:root:root { --text: ${text}; --bg: ${bg}; }</style>`;
+      const body =
+        style +
+        wrap(flowchart, { figId: "fig-drawn" }) +
+        wrap(failing, { figId: "fig-error" });
+      const doc = await makeRSDoc(
+        makeStandardOps(null, body),
+        null,
+        "display: block; width: 900px"
+      );
+      const view = doc.defaultView;
+      const pageBg = toRgba(bg);
+
+      const drawnCard = doc.querySelector("#fig-drawn .diagram-container");
+      const errorCard = doc.querySelector(
+        "#fig-error .diagram-container--error"
+      );
+      expect(drawnCard).withContext(`${name} page: drawn card`).not.toBeNull();
+      expect(errorCard).withContext(`${name} page: error card`).not.toBeNull();
+
+      const checks = [
+        {
+          description: "drawn card label",
+          card: drawnCard,
+          el: drawnCard.querySelector(".diagram-label"),
+        },
+        {
+          description: "error card label",
+          card: errorCard,
+          el: errorCard.querySelector(".diagram-label"),
+        },
+        {
+          description: "error card message",
+          card: errorCard,
+          el: errorCard.querySelector(".diagram-error-message"),
+        },
+      ];
+
+      for (const { description, card, el } of checks) {
+        expect(el).withContext(`${name} page: ${description}`).not.toBeNull();
+
+        const rawCardBg = toRgba(view.getComputedStyle(card).backgroundColor);
+        const cardBg =
+          rawCardBg.a < 1 ? composite(rawCardBg, pageBg) : rawCardBg;
+
+        const textStyle = view.getComputedStyle(el);
+        const rawFg = toRgba(textStyle.color);
+        const fg = composite(
+          { ...rawFg, a: rawFg.a * parseFloat(textStyle.opacity) },
+          cardBg
+        );
+
+        const ratio = contrastRatio(fg, cardBg);
+        expect(ratio)
+          .withContext(`${name} page: ${description} contrast`)
+          .toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("wraps a long error message instead of clipping it", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(
