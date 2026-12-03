@@ -224,9 +224,8 @@ export const noTrackStatus = [
  *
  * @param {Conf} conf
  */
-export function isCGSpec(conf) {
-  return cgRedesignStatus.includes(conf.specStatus ?? "");
-}
+export const isCGSpec = conf =>
+  cgRedesignStatus.includes(conf.specStatus ?? "");
 
 /** @type {Map<string, LicenseInfo>} */
 export const licenses = new Map([
