@@ -1730,6 +1730,46 @@ describe("Core - Diagrams", () => {
     }
   });
 
+  it("centers the copy icon in its button on drawn and error cards", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart) + wrap("flowchrt LR\n  A --> B")),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const drawnCard = doc.querySelector(
+      ".diagram-container:not(.diagram-container--error)"
+    );
+    const errorCard = doc.querySelector(".diagram-container--error");
+
+    drawnCard.classList.add("diagram-container--active");
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+
+    const buttons = [
+      drawnCard.querySelector(".diagram-toolbar .respec-button-copy-paste"),
+      errorCard.querySelector(".diagramHeader .respec-button-copy-paste"),
+    ];
+
+    for (const button of buttons) {
+      const copyIcon = button.querySelector("svg:not(.respec-copy-check)");
+      const checkIcon = button.querySelector("svg.respec-copy-check");
+
+      const buttonRect = button.getBoundingClientRect();
+      const copyRect = copyIcon.getBoundingClientRect();
+      const checkRect = checkIcon.getBoundingClientRect();
+
+      expect(copyRect.width).toBeGreaterThan(0);
+      expect(checkRect.width).toBeGreaterThan(0);
+
+      const buttonCenter = (buttonRect.left + buttonRect.right) / 2;
+      const copyCenter = (copyRect.left + copyRect.right) / 2;
+      expect(Math.abs(copyCenter - buttonCenter)).toBeLessThanOrEqual(1.5);
+
+      expect(checkRect.left).toBeLessThan(copyRect.right);
+      expect(copyRect.left).toBeLessThan(checkRect.right);
+    }
+  });
+
   it("wraps a long error message instead of clipping it", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(

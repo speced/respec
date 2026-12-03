@@ -179,6 +179,10 @@ export default css`
   height: auto;
   min-width: 2.25em;
   border-radius: 0;
+  /* The copy icon and the hidden check icon share one cell, so the invisible
+     one leaves no blank strip beside the visible one. */
+  display: inline-grid;
+  place-items: center;
 }
 
 .diagram-container--error .diagramHeader .respec-button-copy-paste {
@@ -191,6 +195,7 @@ export default css`
 
 .diagramHeader .respec-button-copy-paste svg {
   fill: currentColor;
+  grid-area: 1 / 1;
 }
 
 /* The shared narrow-page rule drops the bubble under the button, where the
