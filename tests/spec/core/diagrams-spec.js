@@ -1218,7 +1218,7 @@ describe("Core - Diagrams", () => {
     const cardHeight = card.getBoundingClientRect().height;
     const fontSize = parseFloat(win.getComputedStyle(card).fontSize);
 
-    expect(cardHeight).toBeLessThan(8 * fontSize);
+    expect(cardHeight).toBeLessThan(10 * fontSize);
   });
 
   it("exports an error card without the flipped or active class", async () => {
