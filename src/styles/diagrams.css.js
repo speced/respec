@@ -36,12 +36,13 @@ export default css`
   border-left-width: 8px;
   border-radius: 4px;
   background: var(--diagram-bg);
+  position: relative;
 }
 
 .diagram-flip {
   position: relative;
   box-sizing: border-box;
-  padding: 0 0.75em 0.75em;
+  padding: 0.75em;
 }
 
 .diagram-face {
@@ -91,7 +92,7 @@ export default css`
 .diagram-face--back pre,
 .diagram-error-source pre {
   margin: 0;
-  padding: 1em;
+  padding: 2.75em 1em 1em;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
@@ -109,7 +110,9 @@ export default css`
 }
 
 .diagramHeader .diagram-label {
-  background: transparent;
+  background: var(--diagram-bg);
+  border-radius: 3px;
+  padding: 0.15em 0.4em;
   color: color-mix(in srgb, var(--diagram-accent) 74%, var(--pele-fg));
   font-family: sans-serif;
   font-weight: bold;
@@ -119,6 +122,37 @@ export default css`
   display: flex;
   align-items: center;
   flex-shrink: 0;
+}
+
+/* On a drawn card the header floats over the drawing and takes no space, so the
+   padding stays even all round. It shows with the toolbar. The error card keeps
+   its header in the flow because the message must always be readable. */
+.diagram-container:not(.diagram-container--error) .diagramHeader {
+  position: absolute;
+  inset: 0.4em 0.4em auto;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.diagram-container:not(.diagram-container--error):hover .diagramHeader,
+.diagram-container:not(.diagram-container--error):focus-within .diagramHeader,
+.diagram-container:not(.diagram-container--error):has([data-copy-state]) .diagramHeader,
+.diagram-container--active:not(.diagram-container--error) .diagramHeader,
+.diagram-container--flipped:not(.diagram-container--error) .diagramHeader {
+  opacity: 1;
+}
+
+/* The "Mermaid" label names the source, so it shows only on the source face.
+   Opacity, not display, keeps it available as the accessible name of the figure. */
+.diagram-container:not(.diagram-container--error) .diagram-label {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.diagram-container--flipped:not(.diagram-container--error) .diagram-label {
+  opacity: 1;
 }
 
 /* Hidden with opacity, not visibility: a visibility:hidden toolbar cannot take
@@ -148,6 +182,9 @@ export default css`
 
 .diagram-flip-btn,
 .diagramHeader .respec-button-copy-paste {
+  /* Safari paints a <button> in its own light scheme unless told otherwise, which
+     turns a dark fill white on a dark page. */
+  color-scheme: light dark;
   background: transparent;
   border: none;
   color: var(--diagram-btn-color);
@@ -220,6 +257,20 @@ export default css`
 .diagramHeader .respec-button-copy-paste:hover {
   background: var(--diagram-btn-hover-bg);
   color: var(--diagram-btn-hover-color);
+}
+
+/* The shared copy-button stylesheet paints light-theme colors on these states:
+   a #ccc border, a #51a7e8 focus ring, a gradient and a shadow. The doubled class beats the shared
+   :focus:hover rule on specificity. Pin them to the
+   diagram colors so a dark page never shows a bright divider. */
+.diagramHeader .respec-button-copy-paste.respec-button-copy-paste:is(:hover, :active, :focus, .selected) {
+  border-color: var(--diagram-btn-border);
+  background-image: none;
+  box-shadow: none;
+}
+
+.diagramHeader .respec-button-copy-paste.respec-button-copy-paste:is(:active, .selected) {
+  background-color: var(--diagram-btn-hover-bg);
 }
 
 .diagram-container--error {

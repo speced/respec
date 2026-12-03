@@ -1385,7 +1385,7 @@ describe("Core - Diagrams", () => {
     expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 
-  it("shows a small upper case label without a filled background, without hovering", async () => {
+  it("shows a small upper case label only on the source face", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(null, wrap(flowchart)),
       null,
@@ -1394,8 +1394,32 @@ describe("Core - Diagrams", () => {
     const win = doc.defaultView;
     const card = doc.querySelector(".diagram-container");
     const label = card.querySelector(".diagram-label");
+    const header = card.querySelector(".diagram-header") || label.parentElement;
+    const buttons = [...card.querySelectorAll("button")];
+    const copyBtn = buttons.find(
+      btn =>
+        btn.classList.contains("respec-button-copy-paste") ||
+        /copy/i.test(btn.className) ||
+        /copy/i.test(btn.getAttribute("aria-label") || "") ||
+        /copy/i.test(btn.title || "") ||
+        /copy/i.test(btn.textContent || "")
+    );
+    const flipBtn =
+      buttons.find(
+        btn =>
+          btn !== copyBtn &&
+          (/flip|source|toggle/i.test(btn.className) ||
+            btn.hasAttribute("aria-pressed") ||
+            /flip|source|code|diagram/i.test(
+              btn.getAttribute("aria-label") || ""
+            ) ||
+            /flip|source|code|diagram/i.test(btn.title || "") ||
+            /flip|source|code/i.test(btn.textContent || ""))
+      ) || buttons.find(btn => btn !== copyBtn);
+
     expect(label).not.toBeNull();
     expect(label.textContent.trim()).toBe("Mermaid");
+    expect(flipBtn).toBeTruthy();
 
     const style = win.getComputedStyle(label);
     const bodyFontSize = parseFloat(win.getComputedStyle(doc.body).fontSize);
@@ -1403,11 +1427,363 @@ describe("Core - Diagrams", () => {
     expect(Number(style.fontWeight)).toBeGreaterThanOrEqual(600);
     expect(style.textTransform).toBe("uppercase");
     expect(parseFloat(style.letterSpacing)).toBeGreaterThan(0);
-    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style.opacity).toBe("0");
 
-    for (let el = label; el && card.contains(el); el = el.parentElement) {
-      expect(win.getComputedStyle(el).opacity).toBe("1");
+    header.style.transition = "none";
+    label.style.transition = "none";
+    win.getComputedStyle(label).opacity;
+
+    flipBtn.click();
+    expect(win.getComputedStyle(header).opacity).toBe("1");
+    expect(win.getComputedStyle(label).opacity).toBe("1");
+
+    const errorDoc = await makeRSDoc(
+      makeStandardOps(null, wrap("flowchart TD\n  A --> --> B")),
+      null,
+      "display: block; width: 900px"
+    );
+    const errorWin = errorDoc.defaultView;
+    const errorCard = errorDoc.querySelector(".diagram-container--error");
+    expect(errorCard).not.toBeNull();
+    const errorLabel = errorCard.querySelector(".diagram-label");
+    expect(errorLabel).not.toBeNull();
+    for (
+      let el = errorLabel;
+      el && errorCard.contains(el);
+      el = el.parentElement
+    ) {
+      expect(errorWin.getComputedStyle(el).opacity).toBe("1");
     }
+  });
+
+  it("hides the header UI on a drawn card at rest", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    expect(card).not.toBeNull();
+    expect(card.classList.contains("diagram-container--error")).toBe(false);
+
+    const label = card.querySelector(".diagram-label");
+    const header = card.querySelector(".diagram-header") || label.parentElement;
+    expect(header.contains(label)).toBe(true);
+    expect(header.querySelector("button")).not.toBeNull();
+
+    const headerStyle = win.getComputedStyle(header);
+    expect(headerStyle.opacity).toBe("0");
+    expect(headerStyle.pointerEvents).toBe("none");
+  });
+
+  it("reveals the header on focus inside, flipped, active, or copy-state", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const label = card.querySelector(".diagram-label");
+    const header = card.querySelector(".diagram-header") || label.parentElement;
+    const buttons = [...card.querySelectorAll("button")];
+    const copyBtn = buttons.find(
+      btn =>
+        btn.classList.contains("respec-button-copy-paste") ||
+        /copy/i.test(btn.className) ||
+        /copy/i.test(btn.getAttribute("aria-label") || "") ||
+        /copy/i.test(btn.title || "") ||
+        /copy/i.test(btn.textContent || "")
+    );
+    const flipBtn =
+      buttons.find(
+        btn =>
+          btn !== copyBtn &&
+          (/flip|source|toggle/i.test(btn.className) ||
+            btn.hasAttribute("aria-pressed") ||
+            /flip|source|code|diagram/i.test(
+              btn.getAttribute("aria-label") || ""
+            ) ||
+            /flip|source|code|diagram/i.test(btn.title || "") ||
+            /flip|source|code/i.test(btn.textContent || ""))
+      ) || buttons.find(btn => btn !== copyBtn);
+
+    expect(copyBtn).toBeTruthy();
+    expect(flipBtn).toBeTruthy();
+
+    header.style.transition = "none";
+    expect(win.getComputedStyle(header).opacity).toBe("0");
+
+    // Firefox matches :focus-within only in a focused window, which a headless
+    // test frame does not get. Chrome covers this branch.
+    win.focus();
+    flipBtn.focus();
+    expect(doc.activeElement).toBe(flipBtn);
+    if (doc.hasFocus()) {
+      expect(win.getComputedStyle(header).opacity).toBe("1");
+    }
+    flipBtn.blur();
+    expect(win.getComputedStyle(header).opacity).toBe("0");
+
+    card.classList.add("diagram-container--flipped");
+    expect(win.getComputedStyle(header).opacity).toBe("1");
+    card.classList.remove("diagram-container--flipped");
+    expect(win.getComputedStyle(header).opacity).toBe("0");
+
+    card.classList.add("diagram-container--active");
+    expect(win.getComputedStyle(header).opacity).toBe("1");
+    card.classList.remove("diagram-container--active");
+    expect(win.getComputedStyle(header).opacity).toBe("0");
+
+    copyBtn.setAttribute("data-copy-state", "copied");
+    expect(win.getComputedStyle(header).opacity).toBe("1");
+    copyBtn.removeAttribute("data-copy-state");
+    expect(win.getComputedStyle(header).opacity).toBe("0");
+  });
+
+  it("shows the Mermaid label only when the card is flipped", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const label = card.querySelector(".diagram-label");
+    const header = card.querySelector(".diagram-header") || label.parentElement;
+    const buttons = [...card.querySelectorAll("button")];
+    const copyBtn = buttons.find(
+      btn =>
+        btn.classList.contains("respec-button-copy-paste") ||
+        /copy/i.test(btn.className) ||
+        /copy/i.test(btn.getAttribute("aria-label") || "") ||
+        /copy/i.test(btn.title || "") ||
+        /copy/i.test(btn.textContent || "")
+    );
+    const flipBtn =
+      buttons.find(
+        btn =>
+          btn !== copyBtn &&
+          (/flip|source|toggle/i.test(btn.className) ||
+            btn.hasAttribute("aria-pressed") ||
+            /flip|source|code|diagram/i.test(
+              btn.getAttribute("aria-label") || ""
+            ) ||
+            /flip|source|code|diagram/i.test(btn.title || "") ||
+            /flip|source|code/i.test(btn.textContent || ""))
+      ) || buttons.find(btn => btn !== copyBtn);
+
+    header.style.transition = "none";
+    label.style.transition = "none";
+    expect(win.getComputedStyle(label).opacity).toBe("0");
+
+    win.focus();
+    flipBtn.focus();
+    if (doc.hasFocus()) {
+      expect(win.getComputedStyle(header).opacity).toBe("1");
+    }
+    expect(win.getComputedStyle(label).opacity).toBe("0");
+    flipBtn.blur();
+
+    card.classList.add("diagram-container--active");
+    expect(win.getComputedStyle(header).opacity).toBe("1");
+    expect(win.getComputedStyle(label).opacity).toBe("0");
+    card.classList.remove("diagram-container--active");
+
+    copyBtn.setAttribute("data-copy-state", "copied");
+    expect(win.getComputedStyle(header).opacity).toBe("1");
+    expect(win.getComputedStyle(label).opacity).toBe("0");
+    copyBtn.removeAttribute("data-copy-state");
+
+    card.classList.add("diagram-container--flipped");
+    expect(win.getComputedStyle(header).opacity).toBe("1");
+    expect(win.getComputedStyle(label).opacity).toBe("1");
+    card.classList.remove("diagram-container--flipped");
+    expect(win.getComputedStyle(label).opacity).toBe("0");
+  });
+
+  it("floats the header over the figure without adding height to the card", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const label = card.querySelector(".diagram-label");
+    const header = card.querySelector(".diagram-header") || label.parentElement;
+    const flip = card.querySelector(".diagram-flip");
+
+    expect(flip).not.toBeNull();
+    expect(win.getComputedStyle(header).position).toBe("absolute");
+    expect(header.getBoundingClientRect().height).toBeGreaterThan(0);
+
+    const cardStyle = win.getComputedStyle(card);
+    const borderTop = parseFloat(cardStyle.borderTopWidth);
+    const borderBottom = parseFloat(cardStyle.borderBottomWidth);
+    const expectedHeight =
+      flip.getBoundingClientRect().height + borderTop + borderBottom;
+    expect(card.getBoundingClientRect().height).toBeCloseTo(expectedHeight, 0);
+  });
+
+  it("gives the drawing equal non-zero vertical padding", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const flip = card.querySelector(".diagram-flip");
+    expect(flip).not.toBeNull();
+
+    const flipStyle = win.getComputedStyle(flip);
+    const paddingTop = parseFloat(flipStyle.paddingTop);
+    const paddingBottom = parseFloat(flipStyle.paddingBottom);
+    expect(paddingTop).toBeGreaterThan(0);
+    expect(paddingBottom).toBeGreaterThan(0);
+    expect(paddingTop).toBe(paddingBottom);
+  });
+
+  it("keeps the error card header in normal flow and always visible", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap("flowchart TD\n  A --> --> B")),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container--error");
+    expect(card).not.toBeNull();
+
+    const label = card.querySelector(".diagram-label");
+    const header = card.querySelector(".diagram-header") || label.parentElement;
+    const headerStyle = win.getComputedStyle(header);
+    expect(headerStyle.opacity).toBe("1");
+    expect(headerStyle.position).not.toBe("absolute");
+
+    const errorBody = [...card.children].find(
+      el => el !== header && el.textContent.trim().length > 0
+    );
+    expect(errorBody).toBeTruthy();
+    const errorBodyStyle = win.getComputedStyle(errorBody);
+    expect(errorBodyStyle.display).not.toBe("none");
+    expect(errorBodyStyle.visibility).toBe("visible");
+    expect(parseFloat(errorBodyStyle.opacity)).toBe(1);
+    expect(errorBody.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      header.getBoundingClientRect().bottom - 1
+    );
+  });
+
+  it("sets light and dark color-scheme on copy and flip buttons", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const buttons = [...card.querySelectorAll("button")];
+    const copyBtn = buttons.find(
+      btn =>
+        btn.classList.contains("respec-button-copy-paste") ||
+        /copy/i.test(btn.className) ||
+        /copy/i.test(btn.getAttribute("aria-label") || "") ||
+        /copy/i.test(btn.title || "") ||
+        /copy/i.test(btn.textContent || "")
+    );
+    const flipBtn =
+      buttons.find(
+        btn =>
+          btn !== copyBtn &&
+          (/flip|source|toggle/i.test(btn.className) ||
+            btn.hasAttribute("aria-pressed") ||
+            /flip|source|code|diagram/i.test(
+              btn.getAttribute("aria-label") || ""
+            ) ||
+            /flip|source|code|diagram/i.test(btn.title || "") ||
+            /flip|source|code/i.test(btn.textContent || ""))
+      ) || buttons.find(btn => btn !== copyBtn);
+
+    expect(copyBtn).toBeTruthy();
+    expect(flipBtn).toBeTruthy();
+
+    for (const btn of [copyBtn, flipBtn]) {
+      const colorScheme = win.getComputedStyle(btn).colorScheme;
+      expect(colorScheme).toContain("light");
+      expect(colorScheme).toContain("dark");
+    }
+  });
+
+  it("keeps copy button border color unchanged and removes background image on hover and focus", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const copyBtn = [...card.querySelectorAll("button")].find(
+      btn =>
+        btn.classList.contains("respec-button-copy-paste") ||
+        /copy/i.test(btn.className) ||
+        /copy/i.test(btn.getAttribute("aria-label") || "") ||
+        /copy/i.test(btn.title || "") ||
+        /copy/i.test(btn.textContent || "")
+    );
+    expect(copyBtn).toBeTruthy();
+
+    copyBtn.style.transition = "none";
+    const restDrawnBorder =
+      win.getComputedStyle(copyBtn).borderInlineStartColor;
+
+    copyBtn.classList.add("selected");
+    const selectedDrawnStyle = win.getComputedStyle(copyBtn);
+    expect(selectedDrawnStyle.borderInlineStartColor).toBe(restDrawnBorder);
+    expect(selectedDrawnStyle.backgroundImage).toBe("none");
+
+    copyBtn.classList.remove("selected");
+    win.focus();
+    copyBtn.focus();
+    const focusedDrawnStyle = win.getComputedStyle(copyBtn);
+    expect(focusedDrawnStyle.borderInlineStartColor).toBe(restDrawnBorder);
+    expect(focusedDrawnStyle.backgroundImage).toBe("none");
+
+    const errorDoc = await makeRSDoc(
+      makeStandardOps(null, wrap("flowchart TD\n  A --> --> B")),
+      null,
+      "display: block; width: 900px"
+    );
+    const errorWin = errorDoc.defaultView;
+    const errorCard = errorDoc.querySelector(".diagram-container--error");
+    expect(errorCard).not.toBeNull();
+    const errorButtons = [...errorCard.querySelectorAll("button")];
+    const errorCopyBtn =
+      errorButtons.find(
+        btn =>
+          btn.classList.contains("respec-button-copy-paste") ||
+          /copy/i.test(btn.className) ||
+          /copy/i.test(btn.getAttribute("aria-label") || "") ||
+          /copy/i.test(btn.title || "") ||
+          /copy/i.test(btn.textContent || "")
+      ) || (errorButtons.length === 1 ? errorButtons[0] : null);
+    expect(errorCopyBtn).toBeTruthy();
+
+    errorCopyBtn.style.transition = "none";
+    const restErrorBorder =
+      errorWin.getComputedStyle(errorCopyBtn).borderTopColor;
+
+    errorCopyBtn.classList.add("selected");
+    const selectedErrorStyle = errorWin.getComputedStyle(errorCopyBtn);
+    expect(selectedErrorStyle.borderTopColor).toBe(restErrorBorder);
+    expect(selectedErrorStyle.backgroundImage).toBe("none");
+
+    errorCopyBtn.classList.remove("selected");
+    errorWin.focus();
+    errorCopyBtn.focus();
+    const focusedErrorStyle = errorWin.getComputedStyle(errorCopyBtn);
+    expect(focusedErrorStyle.borderTopColor).toBe(restErrorBorder);
+    expect(focusedErrorStyle.backgroundImage).toBe("none");
   });
 
   it("puts the toolbar in a rounded outlined box at the top right of the card", async () => {
@@ -1703,6 +2079,9 @@ describe("Core - Diagrams", () => {
       );
       expect(drawnCard).withContext(`${name} page: drawn card`).not.toBeNull();
       expect(errorCard).withContext(`${name} page: error card`).not.toBeNull();
+      // The drawn card shows its label only on the source face.
+      drawnCard.classList.add("diagram-container--flipped");
+      drawnCard.querySelector(".diagram-label").style.transition = "none";
 
       const checks = [
         {
