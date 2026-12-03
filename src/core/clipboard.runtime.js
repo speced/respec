@@ -109,16 +109,13 @@ function setupClipboard() {
    */
   function getCopyText(button) {
     const sourceSelector = button.dataset.copySource;
-    if (sourceSelector) {
-      for (
-        let scope = button.parentElement;
-        scope;
-        scope = scope.parentElement
-      ) {
-        const sources = scope.querySelectorAll(sourceSelector);
-        if (sources.length) {
-          return Array.from(sources, source => source.textContent).join("\n");
-        }
+    const container = button.dataset.copyContainer
+      ? button.closest(button.dataset.copyContainer)
+      : null;
+    if (sourceSelector && container) {
+      const sources = container.querySelectorAll(sourceSelector);
+      if (sources.length) {
+        return Array.from(sources, source => source.textContent).join("\n");
       }
     }
     const pre = button.closest("pre");

@@ -36,7 +36,8 @@ class Renderer extends marked.Renderer {
 
     // A mermaid fence is a figure, so core/diagrams numbers and lists it. An
     // optional "title" in the info string becomes the figcaption. Like the
-    // webidl case, `code` is already HTML-escaped by the element's innerHTML.
+    // webidl case and example titles, `code` and the title go in as they come:
+    // `code` is already HTML-escaped by the element's innerHTML.
     if (/^mermaid$/i.test(language)) {
       const caption = metaData.title
         ? `<figcaption>${metaData.title}</figcaption>`

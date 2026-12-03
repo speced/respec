@@ -107,9 +107,9 @@ export async function run() {
       });
     }
   }
-  const switchRule = switchRules.filter(Boolean).join("\n");
-  if (switchRule) {
-    insertStyle(switchRule, {
+  const swapCss = switchRules.filter(Boolean).join("\n");
+  if (swapCss) {
+    insertStyle(swapCss, {
       before: document.querySelector("head link, head > *:last-child"),
     });
   }
@@ -311,7 +311,8 @@ function buildDiagramBlock(source, svgs, captionId) {
   const copyButton = createCopyButton(
     ".diagramHeader",
     l10n.copy_aria,
-    SOURCE_SELECTOR
+    SOURCE_SELECTOR,
+    ".diagram-container"
   );
   const card = html`<div class="diagram-container" role="group">
     <header class="diagramHeader">
@@ -373,7 +374,8 @@ function buildErrorBlock(source, { line, description }, captionId) {
   const copyButton = createCopyButton(
     ".diagramHeader",
     l10n.copy_aria,
-    SOURCE_SELECTOR
+    SOURCE_SELECTOR,
+    ".diagram-container"
   );
   const card = html`<div
     class="diagram-container diagram-container--error"
