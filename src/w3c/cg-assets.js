@@ -103,7 +103,11 @@ function createScript(path, { defer = false } = {}) {
   const script = html`<script src="${cgAssetUrl(path)}"></script>`;
   if (defer) script.defer = true;
   script.async = false;
-  return script;
+  return html`<script
+    src="${cgAssetUrl(path)}"
+    defer=${defer}
+    async=${false}
+  ></script>`;
 }
 
 /**
