@@ -2169,7 +2169,11 @@ describe("Core - Diagrams", () => {
       ${wrap(flowchart)}
     `;
 
-    const doc = await makeRSDoc(makeStandardOps(null, bodyContent));
+    const doc = await makeRSDoc(
+      makeStandardOps(null, bodyContent),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
 
     const monoContainer = doc.getElementById("mono-container");
     const monoFont = doc.defaultView.getComputedStyle(monoContainer).fontFamily;
