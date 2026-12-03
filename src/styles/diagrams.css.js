@@ -84,7 +84,13 @@ export default css`
   pointer-events: auto;
 }
 
-.diagram-face--back pre {
+.diagram-error-source {
+  overflow: auto;
+  background: var(--diagram-back-bg);
+}
+
+.diagram-face--back pre,
+.diagram-error-source pre {
   margin: 0;
   padding: 1em;
   width: 100%;
@@ -183,12 +189,6 @@ export default css`
   color: var(--diagram-btn-hover-color);
 }
 
-.diagram-flip-btn--error {
-  color: var(--diagram-error-color);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--diagram-error-border) 50%, transparent);
-  border-inline-start-color: var(--diagram-error-border);
-}
-
 .diagram-container--error {
   border-color: var(--diagram-error-border);
   background: var(--diagram-error-bg);
@@ -197,19 +197,6 @@ export default css`
 .diagram-container--error:hover,
 .diagram-container--error:focus-within {
   border-color: var(--diagram-error-border);
-}
-
-.diagram-container--error .diagram-flip {
-  min-height: 8em;
-}
-
-/* An error card opens flipped, so its source gives the card its height. */
-.diagram-container--error.diagram-container--flipped .diagram-face--back {
-  position: relative;
-}
-
-.diagram-container--error.diagram-container--flipped .diagram-face--front {
-  position: absolute;
 }
 
 .diagram-container--error .diagramHeader {
@@ -227,19 +214,6 @@ export default css`
 .diagramHeader .diagram-label--error {
   background: color-mix(in srgb, var(--diagram-error-border) 75%, #000);
   color: #fff;
-}
-
-.diagram-container--flipped .diagram-flip-btn--error {
-  background: var(--diagram-error-bg);
-}
-
-.diagram-error-front {
-  color: var(--diagram-error-color);
-  padding: 2em;
-  font-family: sans-serif;
-  font-weight: bold;
-  font-size: 1.1em;
-  text-align: center;
 }
 
 .diagram-source-grid {
@@ -325,14 +299,6 @@ export default css`
   }
   .diagram-face--front .diagram-svg--mobile {
     display: none !important;
-  }
-  .diagram-container--error .diagram-face--front {
-    display: none;
-  }
-  .diagram-container--error .diagram-face--back {
-    display: block;
-    position: relative;
-    opacity: 1;
   }
 }
 `;

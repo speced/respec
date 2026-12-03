@@ -92,7 +92,6 @@ describe("Core - Diagrams", () => {
     const card = doc.querySelector(".diagram-container");
 
     expect(card.classList).toContain("diagram-container--error");
-    expect(card.classList).toContain("diagram-container--flipped");
     expect(card.querySelector(".dg-code--error")).toBeTruthy();
     expect(
       card.querySelector(".dg-code--hint").textContent.trim().length
@@ -1033,7 +1032,7 @@ describe("Core - Diagrams", () => {
       .withContext("premise: diagram failed, rendered as error card")
       .toBeTrue();
 
-    const back = container.querySelector(".diagram-face--back");
+    const back = container.querySelector(".diagram-error-source");
     expect(back.scrollHeight)
       .withContext("premise: source is tall enough to make scrollHeight > 200")
       .toBeGreaterThan(200);
@@ -1049,6 +1048,93 @@ describe("Core - Diagrams", () => {
     const errRect = errLine.getBoundingClientRect();
     expect(errRect.top).toBeGreaterThanOrEqual(backRect.top);
     expect(errRect.bottom).toBeLessThanOrEqual(backRect.bottom);
+  });
+
+  it("draws an error card as a toolbar and the numbered source, with no flip button and no rendered face", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(`flowchrt LR\n  A --> B`))
+    );
+    const errorCards = doc.querySelectorAll(".diagram-container--error");
+    const allCards = doc.querySelectorAll(".diagram-container");
+
+    expect(errorCards).toHaveSize(1);
+    expect(allCards).toHaveSize(1);
+
+    const card = errorCards[0];
+    expect(card.getAttribute("role")).toBe("group");
+
+    const header = card.querySelector(".diagramHeader");
+    expect(header).not.toBeNull();
+
+    const label = header.querySelector(".diagram-label");
+    expect(label).not.toBeNull();
+    expect(label.textContent.trim()).toBe("Mermaid");
+
+    const copyBtn = header.querySelector(".respec-button-copy-paste");
+    expect(copyBtn).not.toBeNull();
+
+    const sourceGrid = card.querySelector(".diagram-source-grid");
+    expect(sourceGrid).not.toBeNull();
+    expect(sourceGrid.querySelectorAll(".dg-code").length).toBeGreaterThan(0);
+
+    expect(card.querySelector(".diagram-flip-btn")).toBeNull();
+    expect(card.querySelector(".diagram-face--front")).toBeNull();
+    expect(card.querySelector(".diagram-error-front")).toBeNull();
+    expect(card.classList.contains("diagram-container--flipped")).toBeFalse();
+  });
+
+  it("sizes an error card to its content instead of a minimum height", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap("flowchrt LR")),
+      null,
+      "display: block; width: 800px; height: 600px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container--error");
+
+    const cardHeight = card.getBoundingClientRect().height;
+    const fontSize = parseFloat(win.getComputedStyle(card).fontSize);
+
+    expect(cardHeight).toBeLessThan(8 * fontSize);
+  });
+
+  it("exports an error card without the flipped or active class", async () => {
+    const body = `${wrap("flowchrt LR\n  A --> B")}\n${wrap(flowchart)}`;
+    const ops = makeStandardOps(null, body);
+    const rsDoc = await makeRSDoc(ops);
+
+    const errorCard = rsDoc.querySelector(".diagram-container--error");
+    errorCard.classList.add(
+      "diagram-container--flipped",
+      "diagram-container--active"
+    );
+
+    const drawnCard = rsDoc.querySelector(
+      ".diagram-container:not(.diagram-container--error)"
+    );
+    drawnCard.querySelector(".diagram-flip-btn").click();
+
+    const doc = await getExportedDoc(rsDoc);
+
+    const exportedErrorCard = doc.querySelector(".diagram-container--error");
+    expect(exportedErrorCard).toBeTruthy();
+    expect(
+      exportedErrorCard.classList.contains("diagram-container--error")
+    ).toBeTrue();
+    expect(
+      exportedErrorCard.classList.contains("diagram-container--flipped")
+    ).toBeFalse();
+    expect(
+      exportedErrorCard.classList.contains("diagram-container--active")
+    ).toBeFalse();
+
+    const exportedDrawnCard = doc.querySelector(
+      ".diagram-container:not(.diagram-container--error)"
+    );
+    expect(exportedDrawnCard).toBeTruthy();
+    expect(
+      exportedDrawnCard.classList.contains("diagram-container--flipped")
+    ).toBeFalse();
   });
 
   it("wraps a long error message instead of clipping it", async () => {
@@ -1409,40 +1495,6 @@ describe("Core - Diagrams", () => {
     expect(
       savedCard.classList.contains("diagram-container--active")
     ).toBeTrue();
-  });
-
-  it("keeps an error card's toolbar tappable after flipping it back", async () => {
-    const doc = await makeRSDoc(
-      makeStandardOps(null, wrap("graph TD\n  A -->")),
-      null,
-      "display: block; width: 800px"
-    );
-    const card = doc.querySelector(".diagram-container");
-    const toolbar = card.querySelector(".diagramHeader");
-    const flipBtn = card.querySelector(".diagram-flip-btn");
-
-    expect(card.classList)
-      .withContext("premise: has error class")
-      .toContain("diagram-container--error");
-    expect(card.classList)
-      .withContext("premise: has flipped class")
-      .toContain("diagram-container--flipped");
-    expect(doc.defaultView.getComputedStyle(toolbar).pointerEvents)
-      .withContext("premise: initial pointer-events is auto")
-      .toBe("auto");
-
-    flipBtn.click();
-
-    expect(card.classList)
-      .withContext("premise: flipped class removed")
-      .not.toContain("diagram-container--flipped");
-    expect(card.classList)
-      .withContext("premise: error class kept")
-      .toContain("diagram-container--error");
-
-    expect(doc.defaultView.getComputedStyle(toolbar).pointerEvents).toBe(
-      "auto"
-    );
   });
 
   it("removes elements outside the SVG namespace and style elements from the renderer's SVG", async () => {
@@ -2023,26 +2075,6 @@ describe("Core - Diagrams", () => {
     expect(win.getComputedStyle(front).opacity).toBe("1");
     expect(win.getComputedStyle(flip).transform).toBe("none");
     expect(win.getComputedStyle(back).transform).toBe("none");
-  });
-
-  it("loads a failed diagram with diagram-container--error class, front face opacity 0, and back face opacity 1", async () => {
-    const doc = await makeRSDoc(
-      makeStandardOps(null, wrap("invalid diagram")),
-      null,
-      "display: block; width: 800px; height: 600px"
-    );
-    const card = doc.querySelector(".diagram-container");
-    const front = doc.querySelector(".diagram-face--front");
-    const back = doc.querySelector(".diagram-face--back");
-
-    expect(card).not.toBeNull();
-    expect(card.classList.contains("diagram-container--error")).toBe(true);
-    expect(front).not.toBeNull();
-    expect(back).not.toBeNull();
-
-    const win = doc.defaultView;
-    expect(win.getComputedStyle(front).opacity).toBe("0");
-    expect(win.getComputedStyle(back).opacity).toBe("1");
   });
 
   it("routes pointer events to the front face and link when not flipped or flipped back, and to the back face when flipped", async () => {

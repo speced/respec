@@ -18,47 +18,38 @@ export const name = "core/diagrams";
 
 const l10n = getIntlData({
   en: {
-    diagram_error: "Diagram error",
     show_source: "Show diagram source",
     copy_aria: "Copy diagram source",
   },
   cs: {
-    diagram_error: "Chyba diagramu",
     show_source: "Zobrazit zdroj diagramu",
     copy_aria: "Kopírovat zdroj diagramu",
   },
   de: {
-    diagram_error: "Diagrammfehler",
     show_source: "Diagrammquelle anzeigen",
     copy_aria: "Diagrammquelle kopieren",
   },
   es: {
-    diagram_error: "Error de diagrama",
     show_source: "Mostrar el código del diagrama",
     copy_aria: "Copiar el código del diagrama",
   },
   fr: {
-    diagram_error: "Erreur de diagramme",
     show_source: "Afficher la source du diagramme",
     copy_aria: "Copier la source du diagramme",
   },
   ja: {
-    diagram_error: "図のエラー",
     show_source: "図のソースを表示",
     copy_aria: "図のソースをコピー",
   },
   ko: {
-    diagram_error: "다이어그램 오류",
     show_source: "다이어그램 소스 보기",
     copy_aria: "다이어그램 소스 복사",
   },
   nl: {
-    diagram_error: "Diagramfout",
     show_source: "Diagrambron tonen",
     copy_aria: "Diagrambron kopiëren",
   },
   zh: {
-    diagram_error: "图表错误",
     show_source: "显示图表源代码",
     copy_aria: "复制图表源代码",
   },
@@ -368,35 +359,19 @@ function buildErrorBlock(source, { line, description }, captionId) {
     ".diagram-container"
   );
   const card = html`<div
-    class="diagram-container diagram-container--error diagram-container--flipped"
+    class="diagram-container diagram-container--error"
     role="group"
     data-diagram-source="${source}"
   >
     <header class="diagramHeader">
       <span class="diagram-label diagram-label--error">Mermaid</span>
-      <button
-        type="button"
-        class="diagram-flip-btn diagram-flip-btn--error"
-        aria-expanded="true"
-        aria-label="${l10n.show_source}"
-      >
-        ${"</>"}
-      </button>
       ${copyButton}
     </header>
-    <div class="diagram-flip">
-      <div class="diagram-face diagram-face--front diagram-error-front">
-        ${l10n.diagram_error}
-      </div>
-      <div class="diagram-face diagram-face--back">
-        <pre class="nohighlight">${numberedSource}</pre>
-      </div>
+    <div class="diagram-error-source">
+      <pre class="nohighlight">${numberedSource}</pre>
     </div>
   </div>`;
   if (captionId) card.setAttribute("aria-labelledby", captionId);
-  /** @type {HTMLElement} */ (
-    card.querySelector(".diagram-face--front")
-  ).inert = true;
   return card;
 }
 
@@ -472,18 +447,15 @@ function hintFor({ line, code }) {
  */
 function resetCards(documentElement) {
   documentElement.querySelectorAll(".diagram-container").forEach(card => {
-    const failed = card.classList.contains("diagram-container--error");
-    card.classList.remove("diagram-container--active");
-    card.classList.toggle("diagram-container--flipped", failed);
+    card.classList.remove(
+      "diagram-container--active",
+      "diagram-container--flipped"
+    );
     card
       .querySelector(".diagram-flip-btn")
-      ?.setAttribute("aria-expanded", String(failed));
-    card
-      .querySelector(".diagram-face--front")
-      ?.toggleAttribute("inert", failed);
-    card
-      .querySelector(".diagram-face--back")
-      ?.toggleAttribute("inert", !failed);
+      ?.setAttribute("aria-expanded", "false");
+    card.querySelector(".diagram-face--front")?.removeAttribute("inert");
+    card.querySelector(".diagram-face--back")?.setAttribute("inert", "");
     const flip = card.querySelector(".diagram-flip");
     if (flip instanceof HTMLElement) {
       flip.style.minHeight = "";
