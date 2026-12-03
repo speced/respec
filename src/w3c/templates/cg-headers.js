@@ -19,6 +19,19 @@ const LIVING_V_SNAPSHOT =
 const COMMUNITY = "https://www.w3.org/community/";
 const INCUBATION = "https://incubation.w3.org/";
 
+const NO_SCRIPT = {
+  livingSpec:
+    "The address of the living specification and its last-edited date are loaded from the status metadata, which needs JavaScript.",
+  thisSpec:
+    "The address of this specification and its last-edited date are loaded from the status metadata, which needs JavaScript.",
+  lastEdited:
+    "The last-edited date is loaded from the status metadata, which needs JavaScript.",
+  progress:
+    "The progress towards standardization is loaded from the status metadata, which needs JavaScript.",
+  browserSupport:
+    "Browser support is loaded from the status metadata, which needs JavaScript.",
+};
+
 /**
  * An empty container for cg-metadata.js + no JavaScript fallback.
  *
@@ -205,11 +218,7 @@ export function repeatedNotice(conf) {
         <ul>
           ${snapshotFacts(conf)}
           <li>Updated usage guidance is in the latest version.</li>
-          ${createRegion(
-            "living-spec",
-            "The address of the living specification and its last-edited date are loaded from the status metadata, which needs JavaScript.",
-            "li"
-          )}
+          ${createRegion("living-spec", NO_SCRIPT.livingSpec, "li")}
         </ul>
       </div>`;
     case "transferred":
@@ -245,11 +254,7 @@ function noticeBoxDraft() {
         The text of this specification and its status information are expected
         to change in place at this address.
       </li>
-      ${createRegion(
-        "last-edited",
-        "The last-edited date is loaded from the status metadata, which needs JavaScript.",
-        "li"
-      )}
+      ${createRegion("last-edited", NO_SCRIPT.lastEdited, "li")}
       <li>
         This is a Community Group incubation and is not (yet) ready for
         standardization. This specification is not endorsed by W3C.
@@ -287,9 +292,7 @@ function whereToLook(conf) {
   const snapshots = snapshotsIndex(conf);
   const livingSpec = createRegion(
     "living-spec",
-    isSnapshot
-      ? "The address of the living specification and its last-edited date are loaded from the status metadata, which needs JavaScript."
-      : "The address of this specification and its last-edited date are loaded from the status metadata, which needs JavaScript.",
+    isSnapshot ? NO_SCRIPT.livingSpec : NO_SCRIPT.thisSpec,
     "li"
   );
   return html`<div class="box box--information-alt">
@@ -399,14 +402,8 @@ export default (conf, _options) => {
     ${noticeBox(conf)}
     ${
       variant === "draft"
-        ? html`${createRegion(
-            "progress",
-            "The progress towards standardization is loaded from the status metadata, which needs JavaScript."
-          )}
-          ${createRegion(
-            "browser-support",
-            "Browser support is loaded from the status metadata, which needs JavaScript."
-          )}`
+        ? html`${createRegion("progress", NO_SCRIPT.progress)}
+          ${createRegion("browser-support", NO_SCRIPT.browserSupport)}`
         : ""
     }
     ${whereToLook(conf)}
