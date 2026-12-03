@@ -15,16 +15,16 @@ export default css`
   --pele-border: color-mix(in srgb, var(--pele-fg) 45%, var(--pele-bg));
   --pele-accent: color-mix(in srgb, #5b7bd5 75%, var(--pele-fg));
   --diagram-accent: var(--logo-bg, var(--pele-accent));
-  --diagram-bg: color-mix(in srgb, var(--diagram-accent) 4%, var(--pele-bg));
+  --diagram-bg: color-mix(in srgb, var(--diagram-accent) 6%, var(--pele-bg));
   --diagram-error-border: var(--issue-border, #d73a49);
   --diagram-error-bg: var(--issue-bg, #ffeef0);
   --diagram-error-color: var(--issueheading-text, #86181d);
   --diagram-header-bg: var(--logo-bg, #005a9c);
   --diagram-header-color: var(--logo-text, #fff);
-  --diagram-back-bg: var(--pele-surface);
+  --diagram-back-bg: color-mix(in srgb, var(--pele-fg) 2%, var(--pele-bg));
   --diagram-btn-bg: color-mix(in srgb, var(--pele-fg) 8%, var(--pele-bg));
-  --diagram-btn-border: color-mix(in srgb, var(--pele-fg) 25%, var(--pele-bg));
-  --diagram-btn-color: color-mix(in srgb, var(--pele-fg) 70%, var(--pele-bg));
+  --diagram-btn-border: color-mix(in srgb, var(--diagram-accent) 30%, var(--pele-bg));
+  --diagram-btn-color: color-mix(in srgb, var(--diagram-accent) 75%, var(--pele-fg));
   --diagram-btn-hover-bg: color-mix(in srgb, var(--pele-fg) 14%, var(--pele-bg));
   --diagram-btn-hover-color: var(--pele-fg);
   --diagram-gutter-color: var(--pele-muted);
@@ -32,8 +32,8 @@ export default css`
 
 .diagram-container {
   box-sizing: border-box;
-  border: 1px solid var(--diagram-accent);
-  border-left-width: 6px;
+  border: 1px solid color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg));
+  border-left-width: 8px;
   border-radius: 4px;
   background: var(--diagram-bg);
 }
@@ -110,7 +110,7 @@ export default css`
 
 .diagramHeader .diagram-label {
   background: transparent;
-  color: color-mix(in srgb, var(--diagram-accent) 60%, var(--pele-fg));
+  color: color-mix(in srgb, var(--diagram-accent) 74%, var(--pele-fg));
   font-family: sans-serif;
   font-weight: bold;
   font-size: 0.75em;
@@ -247,7 +247,7 @@ export default css`
    later, so it wins on source order without needing !important. */
 .diagramHeader .diagram-label--error {
   background: transparent;
-  color: var(--diagram-error-color);
+  color: var(--pele-fg);
 }
 
 .diagram-error-message {
@@ -278,7 +278,7 @@ export default css`
 
 .dg-indicator--error {
   border-inline-start-color: var(--diagram-error-border);
-  background: var(--diagram-error-bg);
+  background: color-mix(in srgb, var(--diagram-error-border) 20%, var(--pele-bg));
 }
 
 .dg-gutter {
@@ -291,7 +291,7 @@ export default css`
 .dg-gutter--error {
   color: var(--diagram-error-color);
   font-weight: bold;
-  background: var(--diagram-error-bg);
+  background: color-mix(in srgb, var(--diagram-error-border) 20%, var(--pele-bg));
 }
 
 .dg-code {
@@ -299,7 +299,7 @@ export default css`
 }
 
 .dg-code--error {
-  background: var(--diagram-error-bg);
+  background: color-mix(in srgb, var(--diagram-error-border) 20%, var(--pele-bg));
 }
 
 @media (prefers-reduced-motion: reduce) {

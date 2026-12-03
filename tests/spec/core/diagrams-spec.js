@@ -1664,13 +1664,27 @@ describe("Core - Diagrams", () => {
     }
 
     const failing = "flowchrt LR\n  A --> B";
+    // A real dark page also changes the issue colors (measured with the W3C
+    // dark stylesheet), so the error card is set up the same way here.
     const pages = [
-      { name: "light", text: "#1f1f1f", bg: "#ffffff" },
-      { name: "dark", text: "#eeeeee", bg: "#111111" },
+      {
+        name: "light",
+        text: "#1f1f1f",
+        bg: "#ffffff",
+        issueBg: "#fbe9e9",
+        issueText: "#831616",
+      },
+      {
+        name: "dark",
+        text: "#eeeeee",
+        bg: "#111111",
+        issueBg: "rgba(255, 255, 255, 0.05)",
+        issueText: "#e87d7d",
+      },
     ];
 
-    for (const { name, text, bg } of pages) {
-      const style = `<style>:root:root { --text: ${text}; --bg: ${bg}; }</style>`;
+    for (const { name, text, bg, issueBg, issueText } of pages) {
+      const style = `<style>:root:root { --text: ${text}; --bg: ${bg}; --issue-bg: ${issueBg}; --issueheading-text: ${issueText}; }</style>`;
       const body =
         style +
         wrap(flowchart, { figId: "fig-drawn" }) +
@@ -1768,6 +1782,180 @@ describe("Core - Diagrams", () => {
       expect(checkRect.left).toBeLessThan(copyRect.right);
       expect(copyRect.left).toBeLessThan(checkRect.right);
     }
+  });
+
+  it("matches the measured design colors and bar widths on a light page", async () => {
+    const broken = "flowchart LR\n  A[One --> B\n  B --> C";
+    // Pin the page colors, so the machine's dark or light appearance does not
+    // change what the W3C stylesheet defines.
+    const lightPage =
+      "<style>:root:root { --text: #1f1f1f; --bg: #ffffff; --logo-bg: #1a5e9a; --issue-border: #e05252; --issue-bg: #fbe9e9; --issueheading-text: #831616; }</style>";
+    const doc = await makeRSDoc(
+      makeStandardOps(null, `${lightPage}${wrap(flowchart)}\n${wrap(broken)}`),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+
+    const drawnCard = doc.querySelector(
+      ".diagram-container:not(.diagram-container--error)"
+    );
+    const errorCard = doc.querySelector(".diagram-container--error");
+    expect(drawnCard).withContext("drawn card").not.toBeNull();
+    expect(errorCard).withContext("error card").not.toBeNull();
+
+    drawnCard.classList.add("diagram-container--active");
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+
+    const drawnLabel = drawnCard.querySelector(".diagram-label");
+    const drawnToolbar = drawnCard.querySelector(".diagram-toolbar");
+    const errorHeader = errorCard.querySelector(".diagramHeader");
+    const errorLabel = errorCard.querySelector(".diagram-label");
+    const errorMessage = errorCard.querySelector(".diagram-error-message");
+    const errorSource = errorCard.querySelector(".diagram-error-source");
+    const failingRow = errorCard.querySelector(".dg-code--error");
+
+    expect(drawnLabel).withContext("drawn card label").not.toBeNull();
+    expect(drawnToolbar).withContext("drawn card toolbar").not.toBeNull();
+    expect(errorHeader).withContext("error card header").not.toBeNull();
+    expect(errorLabel).withContext("error card label").not.toBeNull();
+    expect(errorMessage).withContext("error card message").not.toBeNull();
+    expect(errorSource).withContext("error card source pane").not.toBeNull();
+    expect(failingRow).withContext("failing row").not.toBeNull();
+
+    const TOLERANCE = 14;
+    const canvas = doc.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    function resolveRgb(cssColor) {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "rgba(0, 0, 0, 0)";
+      ctx.fillStyle = cssColor;
+      ctx.fillRect(0, 0, 1, 1);
+      if (ctx.getImageData(0, 0, 1, 1).data[3] === 0) {
+        return null;
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 1, 1);
+      ctx.fillStyle = cssColor;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b];
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace(/^#/, "");
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+      ];
+    }
+
+    function expectColorNear(
+      actualCssColor,
+      expectedHex,
+      label,
+      tolerance = TOLERANCE
+    ) {
+      const actual = resolveRgb(actualCssColor);
+      expect(actual)
+        .withContext(`${label}: could not resolve "${actualCssColor}"`)
+        .not.toBeNull();
+      if (!actual) return;
+      const expected = hexToRgb(expectedHex);
+      ["red", "green", "blue"].forEach((channel, i) => {
+        expect(Math.abs(actual[i] - expected[i]))
+          .withContext(
+            `${label} (${channel}): expected ${expectedHex} (${expected.join(",")}) ±${tolerance}, got ${actualCssColor} (${actual.join(",")})`
+          )
+          .toBeLessThanOrEqual(tolerance);
+      });
+    }
+
+    const drawnCardStyle = win.getComputedStyle(drawnCard);
+    const drawnLabelStyle = win.getComputedStyle(drawnLabel);
+    const drawnToolbarStyle = win.getComputedStyle(drawnToolbar);
+    const errorCardStyle = win.getComputedStyle(errorCard);
+    const errorLabelStyle = win.getComputedStyle(errorLabel);
+    const errorMessageStyle = win.getComputedStyle(errorMessage);
+    const errorSourceStyle = win.getComputedStyle(errorSource);
+    const failingRowStyle = win.getComputedStyle(failingRow);
+
+    expectColorNear(
+      drawnCardStyle.borderLeftColor,
+      "#497fb9",
+      "drawn card border-left"
+    );
+    expectColorNear(
+      drawnCardStyle.borderTopColor,
+      "#497fb9",
+      "drawn card border-top"
+    );
+    expectColorNear(
+      drawnCardStyle.backgroundColor,
+      "#f1f6fd",
+      "drawn card background",
+      6
+    );
+    expectColorNear(drawnLabelStyle.color, "#1e4e86", "drawn card label color");
+    expectColorNear(
+      drawnToolbarStyle.borderTopColor,
+      "#b9cde3",
+      "drawn toolbar border"
+    );
+
+    expect(parseFloat(drawnCardStyle.borderLeftWidth))
+      .withContext("drawn card border-left-width")
+      .toBeGreaterThanOrEqual(8);
+    expect(drawnCardStyle.borderTopWidth)
+      .withContext("drawn card border-top-width")
+      .toBe("1px");
+
+    expectColorNear(
+      errorCardStyle.borderLeftColor,
+      "#e05252",
+      "error card border-left"
+    );
+    expect(parseFloat(errorCardStyle.borderLeftWidth))
+      .withContext("error card border-left-width")
+      .toBeGreaterThanOrEqual(8);
+    expect(errorCardStyle.borderTopWidth)
+      .withContext("error card border-top-width")
+      .toBe("1px");
+
+    expectColorNear(
+      errorCardStyle.backgroundColor,
+      "#fbe8e9",
+      "error header band (the card background behind the header)"
+    );
+    // Sid's label is his page's near-black text; here the page text is the
+    // pinned #1f1f1f, so the label must be that color, not Sid's exact tint.
+    expectColorNear(
+      errorLabelStyle.color,
+      "#1f1f1f",
+      'error label ("Mermaid") color is the page text color'
+    );
+    // Sid's message is #9b1c1c; the page's issue heading color (pinned to
+    // #831616 above, which Sid's failing-line number also uses) is a close dark red.
+    expectColorNear(
+      errorMessageStyle.color,
+      "#831616",
+      "error message color is the page's issue heading color"
+    );
+    expectColorNear(
+      errorSourceStyle.backgroundColor,
+      "#fafafa",
+      "error source pane background",
+      6
+    );
+    expectColorNear(
+      failingRowStyle.backgroundColor,
+      "#f8d9d9",
+      "failing row background"
+    );
   });
 
   it("wraps a long error message instead of clipping it", async () => {
