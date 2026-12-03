@@ -264,6 +264,21 @@ function noticeBoxDraft() {
 }
 
 /**
+ * @param {Conf} conf
+ * @param {"editors" | "formerEditors" | "authors"} propName
+ * @param {string} singular
+ * @param {string} plural
+ */
+function peopleList(conf, propName, singular, plural) {
+  const people = conf[propName] ?? [];
+  if (!people.length) return "";
+  return html`<dl class="grid">
+    <dt>${people.length > 1 ? plural : singular}</dt>
+    ${showPeople(conf, propName)}
+  </dl>`;
+}
+
+/**
  * The notice depending on the type of CG spec
  *
  * @param {Conf} conf
@@ -407,40 +422,9 @@ export default (conf, _options) => {
         : ""
     }
     ${whereToLook(conf)}
-    ${
-      (conf.editors ?? []).length
-        ? html`<dl class="grid">
-            <dt class="editor">
-              ${(conf.editors ?? []).length > 1 ? l10n.editors : l10n.editor}
-            </dt>
-            ${showPeople(conf, "editors")}
-          </dl>`
-        : ""
-    }
-    ${
-      (conf.formerEditors ?? []).length
-        ? html`<dl class="grid">
-            <dt>
-              ${
-                (conf.formerEditors ?? []).length > 1
-                  ? l10n.former_editors
-                  : l10n.former_editor
-              }
-            </dt>
-            ${showPeople(conf, "formerEditors")}
-          </dl>`
-        : ""
-    }
-    ${
-      (conf.authors ?? []).length
-        ? html`<dl class="grid">
-            <dt>
-              ${(conf.authors ?? []).length > 1 ? l10n.authors : l10n.author}
-            </dt>
-            ${showPeople(conf, "authors")}
-          </dl>`
-        : ""
-    }
+    ${peopleList(conf, "editors", l10n.editor, l10n.editors)}
+    ${peopleList(conf, "formerEditors", l10n.former_editor, l10n.former_editors)}
+    ${peopleList(conf, "authors", l10n.author, l10n.authors)}
     ${
       existingCopyright
         ? existingCopyright
