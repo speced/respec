@@ -57,6 +57,9 @@ const l10n = getIntlData({
 
 const PHONE_LAYOUT_WIDTH = 320;
 const LOAD_TIMEOUT_MS = 6000;
+// The elements whose text is the diagram source: the drawn card's <code>, and
+// the error card's source lines (without the message row).
+const SOURCE_SELECTOR = ".diagram-source, .dg-code:not(.dg-code--hint)";
 
 let diagramCount = 0;
 
@@ -292,13 +295,9 @@ function buildDiagramBlock(source, svgs, captionId) {
   const copyButton = createCopyButton(
     ".diagramHeader",
     l10n.copy_aria,
-    ".diagram-container"
+    SOURCE_SELECTOR
   );
-  const card = html`<div
-    class="diagram-container"
-    role="group"
-    data-diagram-source="${source}"
-  >
+  const card = html`<div class="diagram-container" role="group">
     <header class="diagramHeader">
       <span class="diagram-label">Mermaid</span>
       <button
@@ -314,7 +313,9 @@ function buildDiagramBlock(source, svgs, captionId) {
     <div class="diagram-flip">
       <div class="diagram-face diagram-face--front">${svgs}</div>
       <div class="diagram-face diagram-face--back">
-        <pre class="nohighlight"><code>${source}</code></pre>
+        <pre
+          class="nohighlight"
+        ><code class="diagram-source">${source}</code></pre>
       </div>
     </div>
   </div>`;
@@ -356,12 +357,11 @@ function buildErrorBlock(source, { line, description }, captionId) {
   const copyButton = createCopyButton(
     ".diagramHeader",
     l10n.copy_aria,
-    ".diagram-container"
+    SOURCE_SELECTOR
   );
   const card = html`<div
     class="diagram-container diagram-container--error"
     role="group"
-    data-diagram-source="${source}"
   >
     <header class="diagramHeader">
       <span class="diagram-label diagram-label--error">Mermaid</span>

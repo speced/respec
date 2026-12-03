@@ -84,14 +84,15 @@ const createButtonIcons = () =>
  * @param {string} ignoreSelector - Selector for the part of the code block that is not copied, such as its header
  * @param {string} [title] - Accessible label and tooltip, "Copy to clipboard" in the
  *   document's language by default
- * @param {string} [containerSelector] - Ancestor whose `data-diagram-source`
- *   is copied instead of the code block around the button
+ * @param {string} [sourceSelector] - Selects the elements, in the nearest
+ *   ancestor that has any, whose text is copied (one per line) instead of the
+ *   code block around the button
  * @returns {HTMLButtonElement}
  */
 export function createCopyButton(
   ignoreSelector,
   title = l10n.copy,
-  containerSelector
+  sourceSelector
 ) {
   /** @type {HTMLButtonElement} */
   const button = html`<button
@@ -100,7 +101,7 @@ export function createCopyButton(
     title="${title}"
     aria-label="${title}"
     data-copy-ignore="${ignoreSelector}"
-    data-copy-container="${containerSelector}"
+    data-copy-source="${sourceSelector}"
     data-copied-label="${l10n.copied}"
     data-failed-label="${l10n.failed}"
   >

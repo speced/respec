@@ -102,18 +102,24 @@ function setupClipboard() {
   }
 
   /**
-   * The text a button copies: the source stored on its container when it has
-   * one, otherwise its code block minus the part it says to ignore.
+   * The text a button copies: the text of the source elements it names, one
+   * per line, otherwise its code block minus the part it says to ignore.
    * @param {HTMLElement} button
    * @returns {string | null}
    */
   function getCopyText(button) {
-    const containerSelector = button.dataset.copyContainer;
-    const container = containerSelector
-      ? button.closest(containerSelector)
-      : null;
-    if (container instanceof HTMLElement && container.dataset.diagramSource) {
-      return container.dataset.diagramSource;
+    const sourceSelector = button.dataset.copySource;
+    if (sourceSelector) {
+      for (
+        let scope = button.parentElement;
+        scope;
+        scope = scope.parentElement
+      ) {
+        const sources = scope.querySelectorAll(sourceSelector);
+        if (sources.length) {
+          return Array.from(sources, source => source.textContent).join("\n");
+        }
+      }
     }
     const pre = button.closest("pre");
     if (!pre) return null;

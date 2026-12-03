@@ -67,6 +67,32 @@ describe("Core - Diagrams", () => {
     expect(bubbleRule.style.getPropertyValue("top")).toBe("50%");
   });
 
+  it("keeps the source in the source text and not in an attribute", async () => {
+    const failing = "flowchrt LR\n  A --> B";
+    const body = `
+      ${wrap(flowchart, { preId: "drawn-card" })}
+      ${wrap(failing, { preId: "error-card" })}
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+
+    const drawnCard = doc.getElementById("drawn-card");
+    const errorCard = doc.getElementById("error-card");
+
+    expect(drawnCard.hasAttribute("data-diagram-source")).toBeFalse();
+    expect(errorCard.hasAttribute("data-diagram-source")).toBeFalse();
+
+    expect(drawnCard.querySelector(".diagram-source").textContent).toBe(
+      flowchart
+    );
+
+    const errorSource = Array.from(
+      errorCard.querySelectorAll(".dg-code:not(.dg-code--hint)")
+    )
+      .map(el => el.textContent)
+      .join("\n");
+    expect(errorSource).toBe(failing);
+  });
+
   it("keeps script payloads in labels as text", async () => {
     const body = wrap(
       `graph TD\n  A["&lt;img src=x onerror=window.__xss=1&gt;"] --> B`
@@ -75,7 +101,9 @@ describe("Core - Diagrams", () => {
     expect(doc.defaultView.__xss).toBeUndefined();
 
     const card = doc.querySelector(".diagram-container");
-    expect(card.getAttribute("data-diagram-source")).toContain("onerror=");
+    expect(card.querySelector(".diagram-source").textContent).toContain(
+      "onerror="
+    );
 
     const svg = doc.querySelector("svg.pele");
     expect(svg.querySelector("script")).toBeNull();
@@ -693,6 +721,31 @@ describe("Core - Diagrams", () => {
       doc.querySelector(".respec-button-copy-paste").click();
       await new Promise(r => setTimeout(r, 0));
       expect(copied).toEqual([flowchart]);
+    });
+
+    it("copies a multi-line source exactly from a drawn card", async () => {
+      const source = "flowchart LR\n  A[One] --> B[Two]\n  B --> C[Three]";
+      const rsDoc = await makeRSDoc(makeStandardOps(null, wrap(source)));
+
+      const copied = stubClipboard(rsDoc.defaultView);
+      rsDoc.querySelector(".respec-button-copy-paste").click();
+      await new Promise(r => setTimeout(r, 0));
+
+      expect(copied).toEqual([source]);
+    });
+
+    it("copies a multi-line source exactly from an error card, without line numbers or the message", async () => {
+      const source = "flowchart LR\n  A[One --> B\n  B --> C";
+      const rsDoc = await makeRSDoc(makeStandardOps(null, wrap(source)));
+
+      expect(rsDoc.querySelector(".diagram-container--error")).not.toBeNull();
+
+      const copied = stubClipboard(rsDoc.defaultView);
+      rsDoc.querySelector(".respec-button-copy-paste").click();
+      await new Promise(r => setTimeout(r, 0));
+
+      expect(copied).toEqual([source]);
+      expect(copied[0]).not.toContain("Parse error");
     });
   });
 
@@ -1776,14 +1829,14 @@ describe("Core - Diagrams", () => {
     expect(failedCard.getAttribute("aria-label")).toBe("Diagram label");
   });
 
-  it("preserves card role, data-diagram-source, and aria-labelledby over pre attributes on drawn and error cards", async () => {
+  it("preserves card role and aria-labelledby over pre attributes on drawn and error cards", async () => {
     const body = `
       <figure>
-        <pre id="drawn-card" class="mermaid" role="region" data-diagram-source="custom-source" aria-labelledby="custom-label">${flowchart}</pre>
+        <pre id="drawn-card" class="mermaid" role="region" aria-labelledby="custom-label">${flowchart}</pre>
         <figcaption>Caption</figcaption>
       </figure>
       <figure>
-        <pre id="failed-card" class="mermaid" role="region" data-diagram-source="custom-source" aria-labelledby="custom-label">invalid diagram</pre>
+        <pre id="failed-card" class="mermaid" role="region" aria-labelledby="custom-label">invalid diagram</pre>
         <figcaption>Caption</figcaption>
       </figure>
     `;
@@ -1804,7 +1857,6 @@ describe("Core - Diagrams", () => {
       .querySelector("figcaption");
     expect(drawnCaption.id).toBeTruthy();
     expect(drawnCard.getAttribute("role")).toBe("group");
-    expect(drawnCard.getAttribute("data-diagram-source")).toBe(flowchart);
     expect(drawnCard.getAttribute("aria-labelledby")).toBe(drawnCaption.id);
 
     const failedCaption = failedCard
@@ -1812,9 +1864,6 @@ describe("Core - Diagrams", () => {
       .querySelector("figcaption");
     expect(failedCaption.id).toBeTruthy();
     expect(failedCard.getAttribute("role")).toBe("group");
-    expect(failedCard.getAttribute("data-diagram-source")).toBe(
-      "invalid diagram"
-    );
     expect(failedCard.getAttribute("aria-labelledby")).toBe(failedCaption.id);
   });
 
