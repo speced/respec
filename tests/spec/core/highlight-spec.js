@@ -193,4 +193,33 @@ describe("Core — Highlight", () => {
     expect(details.open).toBeFalse();
     expect(details.querySelector("pre span[class*=hljs-]")).toBeTruthy();
   });
+
+  it("highlights pre.mermaid when diagrams is false", async () => {
+    const body = `
+      <section>
+        <pre class="mermaid">const a = 1;</pre>
+      </section>
+    `;
+    const ops = makeStandardOps({ diagrams: false }, body);
+    const doc = await makeRSDoc(ops);
+
+    const pre = doc.querySelector("pre.mermaid");
+    expect(pre).not.toBeNull();
+    expect(pre.querySelector("code.hljs")).not.toBeNull();
+  });
+
+  it("does not highlight a diagram source by default when diagrams is not set", async () => {
+    const body = `
+      <section>
+        <pre class="mermaid">flowchart LR\n  A[Start] --> B[End]</pre>
+      </section>
+    `;
+    const ops = makeStandardOps({}, body);
+    const doc = await makeRSDoc(ops);
+
+    const source = doc.querySelector(".diagram-source");
+    expect(source).not.toBeNull();
+    expect(source.classList.contains("hljs")).toBe(false);
+    expect(source.querySelector("span[class*=hljs]")).toBeNull();
+  });
 });

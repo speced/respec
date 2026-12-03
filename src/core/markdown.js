@@ -13,8 +13,18 @@
 
 import { getElementIndentation, xmlEscape } from "./utils.js";
 import { marked } from "./import-maps.js";
+import { sub } from "./pubsubhub.js";
 
 export const name = "core/markdown";
+
+// Profiles without core/diagrams (AOM, DiNI) never set conf.diagrams, so a mermaid
+// fence there stays a plain code block. Read it when a fence renders, because
+// core/data-include renders markdown before this module's run().
+/** @type {Conf | undefined} */
+let runConf;
+sub("start-all", (/** @type {Conf} */ conf) => (runConf = conf), {
+  once: true,
+});
 
 const gtEntity = /&gt;/gm;
 const ampEntity = /&amp;/gm;
@@ -39,7 +49,7 @@ class Renderer extends marked.Renderer {
     // HTML-escaped when the Markdown comes from the document's innerHTML (only
     // & < > are) and raw when it comes from an include, so undo those escapes
     // and escape once.
-    if (/^mermaid$/i.test(language)) {
+    if (runConf?.diagrams && /^mermaid$/i.test(language)) {
       const escapeOnce = (/** @type {string} */ text) =>
         xmlEscape(
           text

@@ -369,6 +369,8 @@ interface Conf {
     removeOnSave?: boolean;
     [key: string]: unknown;
   };
+  /** Whether Mermaid fences and `pre.mermaid` blocks become diagram cards. The W3C profile turns this on. */
+  diagrams?: boolean;
   /** External cross-reference configuration */
   xref?: boolean | string | string[] | { url?: string; specs?: string[]; profile?: string; headingApiUrl?: string };
   /** Whether to include JSON-LD metadata */

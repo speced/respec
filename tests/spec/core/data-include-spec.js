@@ -239,6 +239,33 @@ describe("Core — Data Include", () => {
     expect(source.textContent).toBe(diagramSource);
   });
 
+  it("renders an included mermaid fence as an ordinary code block when diagrams is false", async () => {
+    const diagramSource = ["flowchart LR", "  A[Start] --> B[End]"].join("\n");
+    const include = `## Diagram\n\n\`\`\`mermaid\n${diagramSource}\n\`\`\``;
+    const ops = makeStandardOps(
+      { format: "markdown", diagrams: false },
+      `
+        <section id="abstract"></section>
+
+        <section id="included" data-include="${generateDataUrl(
+          include
+        )}" data-include-format="markdown"></section>
+      `
+    );
+    ops.abstract = null;
+
+    const doc = await makeRSDoc(ops);
+    const section = doc.querySelector("#included");
+    expect(section).toBeTruthy();
+
+    const code = section.querySelector("pre > code");
+    expect(code).not.toBeNull();
+    expect(code.textContent).toContain("flowchart LR");
+    expect(code.textContent).toContain("A[Start] --> B[End]");
+    expect(section.querySelector("figure")).toBeNull();
+    expect(section.querySelector("pre.mermaid")).toBeNull();
+  });
+
   describe("multiline markdown text", () => {
     const include = generateDataUrl(`# R
 

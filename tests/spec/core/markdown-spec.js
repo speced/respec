@@ -794,4 +794,41 @@ function getAnswer() {
       expect(title).toContain(headingTitles.shift());
     }
   });
+
+  it("renders a mermaid fence as an ordinary code block when diagrams is false", async () => {
+    const body = `## Diagram
+
+\`\`\`mermaid
+flowchart LR
+  A[Start] --> B[End]
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown", diagrams: false }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    const code = doc.querySelector("pre > code");
+    expect(code).not.toBeNull();
+    expect(code.textContent).toContain("flowchart LR");
+    expect(code.textContent).toContain("A[Start] --> B[End]");
+    expect(doc.querySelector("figure")).toBeNull();
+    expect(doc.querySelector("pre.mermaid")).toBeNull();
+  });
+
+  it("turns a mermaid fence into a figure by default when diagrams is not set", async () => {
+    const body = `## Diagram
+
+\`\`\`mermaid
+flowchart LR
+  A[Start] --> B[End]
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown" }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    expect(doc.querySelectorAll("figure").length).toBe(1);
+    const figure = doc.querySelector("figure");
+    expect(
+      figure.querySelector(".diagram-container, pre.mermaid")
+    ).not.toBeNull();
+  });
 });

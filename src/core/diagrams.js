@@ -63,7 +63,9 @@ const SOURCE_SELECTOR = ".diagram-source, .dg-code:not(.dg-code--hint)";
 
 let diagramCount = 0;
 
-export async function run() {
+/** @param {Conf} conf */
+export async function run(conf) {
+  if (conf.diagrams === false) return;
   const blocks = /** @type {HTMLElement[]} */ ([
     ...document.querySelectorAll("pre.mermaid"),
   ]);
