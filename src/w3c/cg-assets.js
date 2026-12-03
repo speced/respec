@@ -11,7 +11,6 @@
  * under "How a specification uses these".
  */
 
-import { cgRedesignStatus } from "./headers.js";
 import { createResourceHint } from "../core/utils.js";
 import { disableDarkStyles } from "../core/insert-style.js";
 import { html } from "../core/import-maps.js";
@@ -24,11 +23,6 @@ export const CG_ASSETS_BASE = "https://incubation.w3.org/assets/specs-2026/";
 /** @param {string} path */
 export function cgAssetUrl(path) {
   return new URL(path, CG_ASSETS_BASE).href;
-}
-
-/** @param {Conf} conf */
-export function isCGSpec(conf) {
-  return cgRedesignStatus.includes(conf.specStatus ?? "");
 }
 
 /**

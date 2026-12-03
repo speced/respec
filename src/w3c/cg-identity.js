@@ -12,7 +12,7 @@
 
 import { docLink, showError } from "../core/utils.js";
 import { html } from "../core/import-maps.js";
-import { isCGSpec } from "./cg-assets.js";
+import { isCGSpec } from "./headers.js";
 import { sub } from "../core/pubsubhub.js";
 
 export const name = "w3c/cg-identity";
