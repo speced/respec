@@ -94,9 +94,6 @@ function createStyleLink(path) {
  * @param {boolean} [options.defer]
  */
 function createScript(path, { defer = false } = {}) {
-  const script = html`<script src="${cgAssetUrl(path)}"></script>`;
-  if (defer) script.defer = true;
-  script.async = false;
   return html`<script
     src="${cgAssetUrl(path)}"
     defer=${defer}
