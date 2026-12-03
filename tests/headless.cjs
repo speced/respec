@@ -70,6 +70,27 @@ describe("Headless (examples)", () => {
     const logs = await exe.run();
     expect(logs).toContain("Intercepted");
   });
+
+  it("serves the diagram renderer from the local build with --use-local", async () => {
+    const exe = toExecutable(
+      toCommand(
+        `http://localhost:${port}/tests/data/hosted-respec-with-diagram.html`,
+        {
+          useLocal: true,
+        }
+      )
+    );
+    const logs = await exe.run();
+    const hasInterceptedPele = logs
+      .split(/\r?\n/)
+      .some(
+        line =>
+          line.includes("Intercepted") &&
+          line.includes("respec-pele") &&
+          line.includes("builds/respec-pele.js")
+      );
+    expect(hasInterceptedPele).toBe(true);
+  });
 });
 
 function toCommand(src, { useLocal = false } = {}) {

@@ -170,7 +170,11 @@ async function useLocalReSpec(page, log) {
 
 /** @param {import("puppeteer").HTTPRequest} req */
 function isRespecScript(req) {
-  if (req.method() !== "GET" || req.resourceType() !== "script") {
+  // ReSpec loads its diagram renderer with fetch, not a script element.
+  if (
+    req.method() !== "GET" ||
+    !["script", "fetch"].includes(req.resourceType())
+  ) {
     return false;
   }
 
