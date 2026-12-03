@@ -99,7 +99,6 @@ import cgbgHeadersTmpl from "./templates/cgbg-headers.js";
 import cgbgSotdTmpl from "./templates/cgbg-sotd.js";
 import headersTmpl from "./templates/headers.js";
 import { html } from "../core/import-maps.js";
-import { isCGSpec } from "./cg-assets.js";
 import { pub } from "../core/pubsubhub.js";
 import sotdTmpl from "./templates/sotd.js";
 
@@ -219,6 +218,16 @@ export const noTrackStatus = [
   "MO",
   "unofficial",
 ];
+
+/**
+ * Whether the document is a CG-SNAPSHOT or CG-LIVING specification.
+ *
+ * @param {Conf} conf
+ */
+export function isCGSpec(conf) {
+  return cgRedesignStatus.includes(conf.specStatus ?? "");
+}
+
 /** @type {Map<string, LicenseInfo>} */
 export const licenses = new Map([
   [

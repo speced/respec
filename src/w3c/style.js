@@ -4,11 +4,16 @@
  * Inserts a link to the appropriate W3C style for the specification's maturity level.
  * */
 
-import { W3CNotes, recTrackStatus, registryTrackStatus } from "./headers.js";
-import { insertCGAssets, isCGSpec } from "./cg-assets.js";
+import {
+  W3CNotes,
+  isCGSpec,
+  recTrackStatus,
+  registryTrackStatus,
+} from "./headers.js";
 import { createResourceHint } from "../core/utils.js";
 import { disableDarkStyles } from "../core/insert-style.js";
 import { html } from "../core/import-maps.js";
+import { insertCGAssets } from "./cg-assets.js";
 import { sub } from "../core/pubsubhub.js";
 
 export const name = "w3c/style";

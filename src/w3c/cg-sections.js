@@ -16,7 +16,7 @@ import {
   repeatedNotice,
 } from "./templates/cg-headers.js";
 import { html } from "../core/import-maps.js";
-import { isCGSpec } from "./cg-assets.js";
+import { isCGSpec } from "./headers.js";
 
 export const name = "w3c/cg-sections";
 
