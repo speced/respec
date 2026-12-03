@@ -246,16 +246,210 @@ describe("Core - Diagrams", () => {
     expect(doc.defaultView.pele).toBeUndefined();
   });
 
-  it("warns and leaves the pre untouched if the renderer fails to load", async () => {
+  it("asks for the renderer with a fetch that carries a 6 second timeout signal", async () => {
     const interceptScript = `<script>
-      const desc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
-      Object.defineProperty(HTMLScriptElement.prototype, "src", {
-        ...desc,
-        set(val) {
-          if (val && val.includes("respec-pele")) val = "does-not-exist.js";
-          return desc.set.call(this, val);
+      window.__timeoutCalls = [];
+      const realTimeout = AbortSignal.timeout;
+      AbortSignal.timeout = function(ms) {
+        window.__timeoutCalls.push(ms);
+        return realTimeout.call(AbortSignal, ms);
+      };
+
+      window.__peleFetchCalls = [];
+      const realFetch = window.fetch;
+      window.fetch = function(input, init) {
+        const url = typeof input === "string" ? input : (input && input.url) || String(input);
+        if (!url.includes("respec-pele")) {
+          return realFetch.apply(window, arguments);
         }
+        window.__peleFetchCalls.push({ input, init });
+        return realFetch.apply(window, arguments);
+      };
+    </script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, interceptScript + wrap(flowchart))
+    );
+
+    expect(doc.defaultView.__timeoutCalls).toContain(6000);
+    expect(doc.defaultView.__peleFetchCalls).not.toHaveSize(0);
+    const firstCall = doc.defaultView.__peleFetchCalls[0];
+    expect(firstCall.init && firstCall.init.signal).toBeDefined();
+    expect(
+      firstCall.init.signal instanceof doc.defaultView.AbortSignal
+    ).toBeTrue();
+    expect(doc.querySelector(".diagram-container")).toBeTruthy();
+  });
+
+  it("moves on to the w3.org URL when the local file is slower than the timeout, and the slow file never runs", async () => {
+    const interceptScript = `<script>
+      let peleValue;
+      window.__peleAssignments = [];
+      Object.defineProperty(window, "pele", {
+        configurable: true,
+        get() {
+          return peleValue;
+        },
+        set(val) {
+          window.__peleAssignments.push(Date.now());
+          peleValue = val;
+        },
       });
+
+      const realTimeout = AbortSignal.timeout;
+      AbortSignal.timeout = function(ms) {
+        if (ms === 6000) {
+          return realTimeout.call(AbortSignal, 300);
+        }
+        return realTimeout.call(AbortSignal, ms);
+      };
+
+      const realFetch = window.fetch;
+      let localUrl = null;
+      window.__localRequests = [];
+      window.__w3Requests = [];
+
+      window.fetch = function(input, init) {
+        const url = typeof input === "string" ? input : (input && input.url) || String(input);
+        if (!url.includes("respec-pele")) {
+          return realFetch.apply(window, arguments);
+        }
+        if (url.includes("w3.org")) {
+          window.__w3Requests.push(url);
+          return realFetch(localUrl)
+            .then(res => res.text())
+            .then(text => new Response(text, { status: 200 }));
+        }
+
+        localUrl = url;
+        window.__localRequests.push(url);
+        const signal = init && init.signal;
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          const timer = setTimeout(async () => {
+            if (settled) return;
+            settled = true;
+            try {
+              const res = await realFetch(localUrl);
+              resolve(res);
+            } catch (err) {
+              reject(err);
+            }
+          }, 1500);
+
+          if (signal) {
+            if (signal.aborted) {
+              clearTimeout(timer);
+              settled = true;
+              reject(signal.reason || new DOMException("The operation was aborted", "AbortError"));
+            } else {
+              signal.addEventListener(
+                "abort",
+                () => {
+                  if (settled) return;
+                  clearTimeout(timer);
+                  settled = true;
+                  reject(signal.reason || new DOMException("The operation was aborted", "AbortError"));
+                },
+                { once: true }
+              );
+            }
+          }
+        });
+      };
+    </script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, interceptScript + wrap(flowchart))
+    );
+    await new Promise(resolve => setTimeout(resolve, 2500));
+
+    expect(doc.defaultView.__w3Requests).toHaveSize(1);
+    expect(doc.defaultView.__localRequests).toHaveSize(1);
+    expect(doc.defaultView.__peleAssignments).toHaveSize(1);
+    expect(doc.querySelector(".diagram-container")).toBeTruthy();
+  });
+
+  it("does not request the w3.org URL when the local file answers", async () => {
+    const interceptScript = `<script>
+      window.__peleRequests = [];
+      const realFetch = window.fetch;
+      window.fetch = function(input, init) {
+        const url = typeof input === "string" ? input : (input && input.url) || String(input);
+        if (!url.includes("respec-pele")) {
+          return realFetch.apply(window, arguments);
+        }
+        window.__peleRequests.push(url);
+        return realFetch.apply(window, arguments);
+      };
+    </script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, interceptScript + wrap(flowchart))
+    );
+
+    expect(doc.defaultView.__peleRequests).toHaveSize(1);
+    expect(
+      doc.defaultView.__peleRequests[0].endsWith("respec-pele.js")
+    ).toBeTrue();
+    expect(doc.querySelector(".diagram-container")).toBeTruthy();
+  });
+
+  it("tries the w3.org URL when the local file answers with an error status", async () => {
+    const interceptScript = `<script>
+      let peleValue;
+      window.__peleAssignments = [];
+      Object.defineProperty(window, "pele", {
+        configurable: true,
+        get() {
+          return peleValue;
+        },
+        set(val) {
+          window.__peleAssignments.push(Date.now());
+          peleValue = val;
+        },
+      });
+
+      let localUrl = null;
+      window.__peleRequests = [];
+      const realFetch = window.fetch;
+      window.fetch = function(input, init) {
+        const url = typeof input === "string" ? input : (input && input.url) || String(input);
+        if (!url.includes("respec-pele")) {
+          return realFetch.apply(window, arguments);
+        }
+        window.__peleRequests.push(url);
+        if (url.includes("w3.org")) {
+          return realFetch(localUrl)
+            .then(res => res.text())
+            .then(text => new Response(text, { status: 200 }));
+        }
+        localUrl = url;
+        return Promise.resolve(new Response("", { status: 500 }));
+      };
+    </script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, interceptScript + wrap(flowchart))
+    );
+
+    expect(doc.defaultView.__peleRequests).toHaveSize(2);
+    expect(
+      doc.defaultView.__peleRequests[0].endsWith("respec-pele.js")
+    ).toBeTrue();
+    expect(doc.defaultView.__peleRequests[1]).toBe(
+      "https://www.w3.org/Tools/respec/respec-pele"
+    );
+    expect(doc.defaultView.__peleAssignments).toHaveSize(1);
+    expect(doc.querySelector(".diagram-container")).toBeTruthy();
+  });
+
+  it("warns once and leaves the pre untouched when both URLs fail", async () => {
+    const interceptScript = `<script>
+      const realFetch = window.fetch;
+      window.fetch = function(input, init) {
+        const url = typeof input === "string" ? input : (input && input.url) || String(input);
+        if (!url.includes("respec-pele")) {
+          return realFetch.apply(window, arguments);
+        }
+        return Promise.resolve(new Response("", { status: 404 }));
+      };
     </script>`;
     const doc = await makeRSDoc(
       makeStandardOps(null, interceptScript + wrap(flowchart))
@@ -266,6 +460,44 @@ describe("Core - Diagrams", () => {
     expect(pre.querySelector(".hljs")).toBeNull();
     expect(doc.querySelector(".diagram-container")).toBeNull();
     expect(warningFilters.filter("core/diagrams")(doc)).toHaveSize(1);
+  });
+
+  it("does not run the body of a response with an error status", async () => {
+    const interceptScript = `<script>
+      let localUrl = null;
+      const realFetch = window.fetch;
+      window.fetch = function(input, init) {
+        const url = typeof input === "string" ? input : (input && input.url) || String(input);
+        if (!url.includes("respec-pele")) {
+          return realFetch.apply(window, arguments);
+        }
+        if (url.includes("w3.org")) {
+          return realFetch(localUrl)
+            .then(res => res.text())
+            .then(text => new Response(text, { status: 200 }));
+        }
+        localUrl = url;
+        return Promise.resolve(
+          new Response("window.__errorBodyRan = true;", { status: 404 })
+        );
+      };
+    </script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, interceptScript + wrap(flowchart))
+    );
+
+    expect(doc.defaultView.__errorBodyRan).toBeUndefined();
+    expect(doc.querySelector(".diagram-container")).toBeTruthy();
+  });
+
+  it("leaves no renderer text in the document after it loads", async () => {
+    const doc = await makeRSDoc(makeStandardOps(null, wrap(flowchart)));
+
+    for (const script of doc.querySelectorAll("script")) {
+      expect(script.textContent).not.toContain("var pele=");
+    }
+    expect(doc.documentElement.outerHTML).not.toContain("var pele=");
+    expect(doc.querySelector(".diagram-container")).toBeTruthy();
   });
 
   it("warns about missing figures, but not missing figcaptions", async () => {

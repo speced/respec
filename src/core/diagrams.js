@@ -65,6 +65,7 @@ const l10n = getIntlData({
 });
 
 const PHONE_LAYOUT_WIDTH = 320;
+const LOAD_TIMEOUT_MS = 6000;
 
 let diagramCount = 0;
 
@@ -144,29 +145,19 @@ async function loadPele() {
 }
 
 /**
+ * Keep this a fetch. A `<script src>` still runs after the timeout and after
+ * `script.remove()`, so a slow file would define `pele` after ReSpec gave up.
  * @param {string} url
- * @returns {Promise<void>}
  */
-function loadScript(url) {
-  const { promise, resolve, reject } =
-    /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
+async function loadScript(url) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`Could not load ${url}`);
   const script = document.createElement("script");
-  const timer = setTimeout(
-    () => finish(new Error(`Timed out loading ${url}`)),
-    6000
-  );
-  /** @param {Error} [error] */
-  function finish(error) {
-    clearTimeout(timer);
-    script.remove();
-    if (error) reject(error);
-    else resolve();
-  }
-  script.onload = () => finish();
-  script.onerror = () => finish(new Error(`Could not load ${url}`));
-  script.src = url;
+  script.textContent = await response.text();
   document.head.append(script);
-  return promise;
+  script.remove();
 }
 
 /**
