@@ -328,6 +328,96 @@ describe("Core - Markdown", () => {
     expect(normalBlock.querySelector("code.hljs span")).toBeNull();
   });
 
+  it("turns a mermaid fence into a figure with a drawn diagram", async () => {
+    const body = `## Diagram
+
+\`\`\`mermaid
+flowchart LR
+  A[Start] --> B[End]
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown" }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    expect(doc.querySelectorAll("figure").length).toBe(1);
+    const figure = doc.querySelector("figure");
+    expect(figure.querySelectorAll(".diagram-container").length).toBe(1);
+    const container = figure.querySelector(".diagram-container");
+    expect(container.querySelector("svg.pele")).not.toBeNull();
+    expect(doc.querySelector("pre.mermaid")).toBeNull();
+  });
+
+  it("uses the fence title as the figure caption", async () => {
+    const body = `## Diagram
+
+\`\`\`mermaid "title": "Release flow"
+flowchart LR
+  A[Start] --> B[End]
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown" }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    const figure = doc.querySelector("figure");
+    expect(figure).not.toBeNull();
+    const figcaption = figure.querySelector("figcaption");
+    expect(figcaption).not.toBeNull();
+    expect(figcaption.querySelector(".fig-title").textContent.trim()).toBe(
+      "Release flow"
+    );
+
+    const card = figure.querySelector(".diagram-container");
+    expect(card).not.toBeNull();
+    expect(card.getAttribute("aria-labelledby")).toBe(figcaption.id);
+    expect(figcaption.id).toBeTruthy();
+  });
+
+  it("adds no caption when the fence has no title", async () => {
+    const body = `## Diagram
+
+\`\`\`mermaid
+flowchart LR
+  A[Start] --> B[End]
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown" }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    const figure = doc.querySelector("figure");
+    expect(figure).not.toBeNull();
+    expect(figure.querySelector("figcaption")).toBeNull();
+  });
+
+  it("keeps < > and & in a mermaid fence as text", async () => {
+    const diagramText = 'flowchart LR\n  A["a < b & c"] --> B';
+    const body = `## Diagram
+
+\`\`\`mermaid
+${diagramText}
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown" }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    const source = doc.querySelector(".diagram-container .diagram-source");
+    expect(source).not.toBeNull();
+    expect(source.textContent).toBe(diagramText);
+  });
+
+  it("matches the mermaid language case-insensitively", async () => {
+    const body = `## Diagram
+
+\`\`\`Mermaid
+flowchart LR
+  A[Start] --> B[End]
+\`\`\``;
+    const ops = makeStandardOps({ format: "markdown" }, body);
+    ops.abstract = null;
+    const doc = await makeRSDoc(ops);
+
+    expect(doc.querySelector(".diagram-container")).not.toBeNull();
+  });
+
   it("is case insensitive for webidl language tags", async () => {
     const body = `
       ## test
