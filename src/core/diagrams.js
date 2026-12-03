@@ -93,12 +93,23 @@ export async function run() {
   // Pele measures labels, so the fonts must be ready before it draws.
   await document.fonts?.ready;
   const fontFamily = getComputedStyle(document.body).fontFamily;
-  const switchRules = drawable
-    .map(pre => drawDiagram(pre, fontFamily))
-    .filter(Boolean)
-    .join("\n");
-  if (switchRules) {
-    insertStyle(switchRules, {
+  const switchRules = [];
+  for (const pre of drawable) {
+    try {
+      switchRules.push(drawDiagram(pre, fontFamily));
+    } catch (error) {
+      // Not a mistake in the diagram: report it on this diagram and go on.
+      console.error(error);
+      showError("Could not draw a diagram.", name, {
+        hint: "This is a bug in ReSpec or the renderer, not in the diagram. The diagram stays as text.",
+        elements: [pre],
+        cause: /** @type {Error} */ (error),
+      });
+    }
+  }
+  const switchRule = switchRules.filter(Boolean).join("\n");
+  if (switchRule) {
+    insertStyle(switchRule, {
       before: document.querySelector("head link, head > *:last-child"),
     });
   }
@@ -195,6 +206,11 @@ function drawDiagram(pre, fontFamily) {
     }
     card = buildDiagramBlock(source, svgs, caption?.id);
   } catch (error) {
+    // Only the renderer's own diagram errors become an error card.
+    const { PeleError } = pele;
+    if (typeof PeleError !== "function" || !(error instanceof PeleError)) {
+      throw error;
+    }
     const { line, code, description, message } = describeError(error);
     const shownLine = Math.min(line, source.split("\n").length);
     card = buildErrorBlock(

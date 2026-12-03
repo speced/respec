@@ -935,16 +935,40 @@ describe("Core - Diagrams", () => {
     expect(card.getAttribute("aria-labelledby")).toBe("my-caption");
   });
 
-  it("shows an error card when the renderer returns something that is not an SVG", async () => {
+  it("reports an unexpected error on that diagram and still draws the others", async () => {
+    const script = `<script>window.pele = { render(source) { if (source.includes("BROKEN")) { throw new Error("boom"); } return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>', width: 10 }; } };</script>`;
+    const body = script + wrap("BROKEN") + wrap(flowchart);
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+
+    const containers = doc.querySelectorAll(".diagram-container");
+    expect(containers.length).toBe(1);
+
+    const pre = doc.querySelector("pre.mermaid");
+    expect(pre).not.toBeNull();
+    expect(pre.textContent).toBe("BROKEN");
+
+    const errors = errorFilters.filter("core/diagrams")(doc);
+    expect(errors.length).toBe(1);
+    expect(errors[0].message).toMatch(/^Could not draw a diagram/);
+    expect(errors[0].elements[0]).toBe(pre);
+    expect(errors[0].cause.name).toBe("Error");
+    expect(errors[0].cause.message).toBe("boom");
+  });
+
+  it("reports an error and leaves the pre when the renderer returns something that is not an SVG", async () => {
     const script = `<script>window.pele = { render() { return { svg: "not svg", width: 400 }; } };</script>`;
     const body = script + wrap(flowchart);
     const doc = await makeRSDoc(makeStandardOps(null, body));
-    const card = doc.querySelector(".diagram-container");
-    expect(card.classList.contains("diagram-container--error")).toBeTrue();
-    expect(card.querySelector(".diagram-face--front svg")).toBeNull();
+
+    expect(doc.querySelector(".diagram-container")).toBeNull();
+    const pre = doc.querySelector("pre.mermaid");
+    expect(pre).not.toBeNull();
+
     const errors = errorFilters.filter("core/diagrams")(doc);
     expect(errors.length).toBe(1);
-    expect(errors[0].message).toContain("did not return valid SVG");
+    expect(errors[0].message).toMatch(/^Could not draw a diagram/);
+    expect(errors[0].elements[0]).toBe(pre);
+    expect(errors[0].cause.message).toContain("did not return valid SVG");
   });
 
   it("keeps a single layout when the phone layout is not narrower", async () => {
@@ -1046,7 +1070,7 @@ describe("Core - Diagrams", () => {
     expect(errors2[0].hint).toContain("flowchart");
     expect(errors2[0].hint).not.toMatch(/flip/i);
 
-    const script = `<script>window.pele = { render() { return { svg: "not svg", width: 400 }; } };</script>`;
+    const script = `<script>class PeleError extends Error {} window.pele = { PeleError, render() { const e = new PeleError("too big"); e.code = "limit"; e.line = 0; throw e; } };</script>`;
     const doc3 = await makeRSDoc(
       makeStandardOps(null, script + wrap(flowchart))
     );
@@ -1581,7 +1605,7 @@ describe("Core - Diagrams", () => {
     expect(svg.querySelector("g.keep")).not.toBeNull();
   });
 
-  it("shows an error card when the renderer's SVG is malformed after a correct start", async () => {
+  it("reports an error and leaves the pre when the renderer's SVG is malformed after a correct start", async () => {
     const svgStr = `<svg xmlns="http://www.w3.org/2000/svg"><text>a & b</text></svg>`;
     const safeStr = JSON.stringify(svgStr).replace(/</g, "\\u003c");
     const stub = `<script>window.pele = { render() { return { svg: ${safeStr}, width: 200 }; } };</script>`;
@@ -1591,18 +1615,20 @@ describe("Core - Diagrams", () => {
       "display: block; width: 800px"
     );
 
-    const card = doc.querySelector(".diagram-container");
-    expect(card.classList).toContain("diagram-container--error");
-    expect(card.querySelector(".diagram-face--front svg.pele")).toBeNull();
+    expect(doc.querySelector(".diagram-container")).toBeNull();
+    const pre = doc.querySelector("pre.mermaid");
+    expect(pre).not.toBeNull();
 
     const errors = errorFilters.filter("core/diagrams")(doc);
     expect(errors.length).toBe(1);
-    expect(errors[0].message).toContain("did not return valid SVG");
+    expect(errors[0].message).toMatch(/^Could not draw a diagram/);
+    expect(errors[0].elements[0]).toBe(pre);
+    expect(errors[0].cause.message).toContain("did not return valid SVG");
   });
 
   it("marks the last source line when the renderer reports a line past the end", async () => {
     const source = `graph TD\n  A --> B`;
-    const stub = `<script>window.pele = { render() { const e = new Error("boom"); e.line = 9; e.code = "syntax"; throw e; } };</script>`;
+    const stub = `<script>class PeleError extends Error {} window.pele = { PeleError, render() { const e = new PeleError("boom"); e.line = 9; e.code = "syntax"; throw e; } };</script>`;
     const doc = await makeRSDoc(
       makeStandardOps(null, stub + wrap(source)),
       null,
