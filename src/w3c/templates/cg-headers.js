@@ -27,8 +27,9 @@ const INCUBATION = "https://incubation.w3.org/";
  * @param {"div" | "li"} elementName
  */
 export function createRegion(name, noScriptText, elementName = "div") {
-  const fallback = document.createElement("noscript");
-  fallback.append(html`<p class="cg-metadata-unavailable">${noScriptText}</p>`);
+  const fallback = html`<noscript>
+    <p class="cg-metadata-unavailable">${noScriptText}</p>
+  </noscript>`;
   switch (elementName) {
     case "li":
       return html`<li data-cg-region="${name}">${fallback}</li>`;
