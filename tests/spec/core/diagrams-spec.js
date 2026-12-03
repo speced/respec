@@ -44,7 +44,7 @@ describe("Core - Diagrams", () => {
     });
   });
 
-  it("keeps the toolbar's copy bubble beside the button on a narrow page", async () => {
+  it("defines a max-width: 30em stylesheet rule positioning the toolbar's copy bubble at inset-inline-start: 100% and top: 50%", async () => {
     const doc = await makeRSDoc(makeStandardOps(null, wrap(flowchart)));
     const narrowRules = [];
     for (const style of doc.querySelectorAll("style")) {
@@ -81,6 +81,17 @@ describe("Core - Diagrams", () => {
     expect(drawnCard.hasAttribute("data-diagram-source")).toBeFalse();
     expect(errorCard.hasAttribute("data-diagram-source")).toBeFalse();
 
+    for (const [card, source] of [
+      [drawnCard, flowchart],
+      [errorCard, failing],
+    ]) {
+      const root = card.closest("figure") ?? card;
+      const hasSourceAttr = [root, ...root.querySelectorAll("*")].some(el =>
+        Array.from(el.attributes).some(attr => attr.value.includes(source))
+      );
+      expect(hasSourceAttr).toBeFalse();
+    }
+
     expect(drawnCard.querySelector(".diagram-source").textContent).toBe(
       flowchart
     );
@@ -93,7 +104,7 @@ describe("Core - Diagrams", () => {
     expect(errorSource).toBe(failing);
   });
 
-  it("keeps script payloads in labels as text", async () => {
+  it("neither runs nor draws a script payload in a label, and keeps it in the source", async () => {
     const body = wrap(
       `graph TD\n  A["&lt;img src=x onerror=window.__xss=1&gt;"] --> B`
     );
@@ -107,10 +118,18 @@ describe("Core - Diagrams", () => {
 
     const svg = doc.querySelector("svg.pele");
     expect(svg.querySelector("script")).toBeNull();
+    expect(svg.querySelector("img")).toBeNull();
     const hasOnAttr = Array.from(svg.querySelectorAll("*")).some(el =>
       Array.from(el.attributes).some(attr => attr.name.startsWith("on"))
     );
     expect(hasOnAttr).toBeFalse();
+
+    const labelText = Array.from(
+      svg.querySelectorAll("text, foreignObject"),
+      el => el.textContent
+    ).join(" ");
+    expect(labelText).not.toContain("onerror");
+    expect(labelText).not.toContain("<img");
   });
 
   it("marks the failing line for invalid diagrams with a line number", async () => {
@@ -241,18 +260,28 @@ describe("Core - Diagrams", () => {
     expect(back.hasAttribute("inert")).toBeTrue();
     expect(front.hasAttribute("inert")).toBeFalse();
 
+    flipBtn.focus();
     flipBtn.click();
     expect(card.classList).toContain("diagram-container--flipped");
     expect(flipBtn.getAttribute("aria-expanded")).toBe("true");
     expect(flipBtn.getAttribute("aria-label")).toBe(initialLabel);
     expect(back.hasAttribute("inert")).toBeFalse();
     expect(front.hasAttribute("inert")).toBeTrue();
+    expect(doc.activeElement).toBe(flipBtn);
 
+    copyBtn.focus();
+    expect(doc.activeElement).toBe(copyBtn);
+
+    flipBtn.focus();
     flipBtn.click();
     expect(card.classList).not.toContain("diagram-container--flipped");
     expect(flipBtn.getAttribute("aria-expanded")).toBe("false");
     expect(back.hasAttribute("inert")).toBeTrue();
     expect(front.hasAttribute("inert")).toBeFalse();
+    expect(doc.activeElement).toBe(flipBtn);
+
+    copyBtn.focus();
+    expect(doc.activeElement).toBe(copyBtn);
   });
 
   it("ignores whitespace-only diagrams without warnings or errors", async () => {
@@ -783,10 +812,12 @@ describe("Core - Diagrams", () => {
 
     const fronts = [];
     let hasAbove = false;
+    let hasJustAbove = false;
     let hasBelow = false;
 
     for (const width of [
       Math.min(W + 100, frontMax - 10) + pad,
+      Math.floor(W * 0.75) + 20 + pad,
       Math.floor(W * 0.75) - 20 + pad,
       Math.max(300, Math.floor(W * 0.75) - 100) + pad,
     ]) {
@@ -804,6 +835,7 @@ describe("Core - Diagrams", () => {
 
       fronts.push(front);
       if (front > switchPoint + 30) hasAbove = true;
+      if (front > switchPoint && front < W * 0.9) hasJustAbove = true;
       if (front < switchPoint - 30) hasBelow = true;
 
       const desktopDisplay =
@@ -830,6 +862,11 @@ describe("Core - Diagrams", () => {
     expect(hasAbove)
       .withContext(
         `above the switch point: W ${W}, switch ${switchPoint}, fronts ${fronts}`
+      )
+      .toBeTrue();
+    expect(hasJustAbove)
+      .withContext(
+        `just above the switch point: W ${W}, switch ${switchPoint}, fronts ${fronts}`
       )
       .toBeTrue();
     expect(hasBelow)
@@ -1591,7 +1628,7 @@ describe("Core - Diagrams", () => {
     expect(cardA.classList).toContain("diagram-container--active");
   });
 
-  it("treats a pen like a touch", async () => {
+  it("activates a card on pen pointerdown", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(null, wrap(flowchart)),
       null,
