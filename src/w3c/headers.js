@@ -343,6 +343,17 @@ function deriveLicenseInfo(conf) {
   return licenseInfo;
 }
 
+/**
+ * Select the appropriate header and SoTD templates.
+ *
+ * @param {Conf} conf
+ */
+function templatesFor(conf) {
+  if (isCGSpec(conf)) return { header: cgHeadersTmpl, sotd: cgSotdTmpl };
+  if (conf.isCGBG) return { header: cgbgHeadersTmpl, sotd: cgbgSotdTmpl };
+  return { header: headersTmpl, sotd: sotdTmpl };
+}
+
 /** @param {Conf} conf */
 export async function run(conf) {
   // specStatus is always set by defaults before this module runs
@@ -549,12 +560,7 @@ export async function run(conf) {
   };
 
   // insert into document
-  const headerTmpl = isCGSpec(conf)
-    ? cgHeadersTmpl
-    : conf.isCGBG
-      ? cgbgHeadersTmpl
-      : headersTmpl;
-  const header = headerTmpl(conf, options);
+  const header = templatesFor(conf).header(conf, options);
   document.body.prepend(header);
   document.body.classList.add("h-entry");
 
@@ -860,12 +866,7 @@ function populateSoTD(conf, sotd) {
       return `mailto:${conf.wgPublicList}-request@w3.org?subject=subscribe`;
     },
   };
-  const template = isCGSpec(conf)
-    ? cgSotdTmpl
-    : conf.isCGBG
-      ? cgbgSotdTmpl
-      : sotdTmpl;
-  return template(conf, options);
+  return templatesFor(conf).sotd(conf, options);
 }
 
 /**
