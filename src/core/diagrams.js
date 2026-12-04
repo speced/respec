@@ -57,6 +57,9 @@ const l10n = getIntlData({
 
 const PHONE_LAYOUT_WIDTH = 320;
 const LOAD_TIMEOUT_MS = 6000;
+// Loading the renderer and the fonts share this budget. It stays under the
+// runner's 15 second limit, after which the page is considered ready.
+const DEADLINE_MS = 12000;
 // The elements whose text is the diagram source: the drawn card's <code>, and
 // the error card's source lines (without the message row).
 const SOURCE_SELECTOR = ".diagram-source, .dg-code:not(.dg-code--hint)";
@@ -66,6 +69,7 @@ let diagramCount = 0;
 /** @param {Conf} conf */
 export async function run(conf) {
   if (conf.diagrams === false) return;
+  const startedAt = performance.now();
   const blocks = /** @type {HTMLElement[]} */ ([
     ...document.querySelectorAll("pre.mermaid"),
   ]);
@@ -93,7 +97,22 @@ export async function run(conf) {
     return;
   }
   // Pele measures labels, so the fonts must be ready before it draws.
-  await document.fonts?.ready;
+  const msLeft = Math.max(0, DEADLINE_MS - (performance.now() - startedAt));
+  const fontsReady = await Promise.race([
+    document.fonts ? document.fonts.ready.then(() => true) : true,
+    new Promise(resolve => setTimeout(() => resolve(false), msLeft)),
+  ]);
+  if (!fontsReady) {
+    showWarning(
+      "Could not draw the diagrams: the fonts were still loading.",
+      name,
+      {
+        hint: "The diagrams stay as text. Check that the page's fonts load.",
+        elements: drawable,
+      }
+    );
+    return;
+  }
   const fontFamily = getComputedStyle(document.body).fontFamily;
   const switchRules = [];
   for (const pre of drawable) {

@@ -430,6 +430,39 @@ describe("Core - Diagrams", () => {
     expect(doc.querySelector(".diagram-container")).toBeTruthy();
   });
 
+  it("gives up on a diagram when the fonts never finish loading", async () => {
+    const interceptScript = `<script>
+      Object.defineProperty(document, "fonts", {
+        configurable: true,
+        value: {
+          ready: new Promise(() => {}),
+          status: "loading",
+        },
+      });
+
+      const realSetTimeout = window.setTimeout;
+      window.setTimeout = function(fn, delay, ...args) {
+        if (typeof delay === "number" && delay >= 5000 && delay < 15000) {
+          return realSetTimeout.call(window, fn, 200, ...args);
+        }
+        return realSetTimeout.apply(window, arguments);
+      };
+    </script>`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, interceptScript + wrap(flowchart))
+    );
+
+    const warnings = warningFilters.filter("core/diagrams")(doc);
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toMatch(/font/i);
+
+    const pre = doc.querySelector("pre.mermaid");
+    expect(pre).toBeTruthy();
+    expect(pre.textContent.trim()).toBe(flowchart.trim());
+    expect(doc.querySelectorAll(".diagram-container")).toHaveSize(0);
+    expect(doc.querySelectorAll("svg")).toHaveSize(0);
+  });
+
   it("does not request the w3.org URL when the local file answers", async () => {
     const interceptScript = `<script>
       window.__peleRequests = [];
