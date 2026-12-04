@@ -1210,9 +1210,11 @@ describe("possible linking syntaxes", () => {
       const style = matchingRules[0].style;
 
       if (c.value !== undefined) {
-        expect(style.getPropertyValue(c.property))
-          .withContext(c.name)
-          .toBe(c.value);
+        // Older Safari keeps only the prefixed form of user-select in the rule.
+        const actual =
+          style.getPropertyValue(c.property) ||
+          style.getPropertyValue(`-webkit-${c.property}`);
+        expect(actual).withContext(c.name).toBe(c.value);
       } else if (c.notValue !== undefined) {
         expect(style.getPropertyValue(c.property))
           .withContext(c.name)

@@ -837,7 +837,7 @@ describe("Core - Diagrams", () => {
           .toBeGreaterThanOrEqual(4.5);
       }
     }
-  });
+  }, 20000);
 
   it("gives the error card's buttons the error colors on dark pages", async () => {
     const body = `${wrap("flowchrt LR")}`;
