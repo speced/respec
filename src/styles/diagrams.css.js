@@ -32,10 +32,15 @@ export default css`
 
 .diagram-container {
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg));
+  border: 1px solid transparent;
   border-radius: 4px;
-  background: var(--diagram-bg);
   position: relative;
+}
+
+.diagram-container:not(.diagram-container--error):hover,
+.diagram-container:not(.diagram-container--error):focus-within {
+  border-color: color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg));
+  background: var(--diagram-bg);
 }
 
 .diagram-flip {
@@ -165,9 +170,9 @@ export default css`
 /* The source face reads like the error card in blue: a thick left bar, a tinted
    band across the top that holds the label and buttons, and roomier padding.
    The bar is a background stripe on a card-sized pseudo-element, so the card's
-   own rounded corners clip it. It grows from 1px to 8px with the fade, and the
-   header slides with it, so the layout never jumps. */
-.diagram-container:not(.diagram-container--error)::before {
+   own rounded corners clip it. The header is inset by the same width, so the
+   layout never jumps. */
+.diagram-container--flipped:not(.diagram-container--error)::before {
   content: "";
   position: absolute;
   inset: -1px;
@@ -178,12 +183,7 @@ export default css`
       color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg)),
       color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg))
     )
-    no-repeat left / 1px 100%;
-  transition: background-size 0.3s ease-in-out;
-}
-
-.diagram-container--flipped:not(.diagram-container--error)::before {
-  background-size: 8px 100%;
+    no-repeat left / 8px 100%;
 }
 
 .diagram-container--flipped:not(.diagram-container--error) .diagramHeader {
@@ -323,11 +323,6 @@ export default css`
   background: var(--diagram-error-bg);
 }
 
-.diagram-container--error:hover,
-.diagram-container--error:focus-within {
-  border-color: var(--diagram-error-border);
-}
-
 .diagram-container--error .diagramHeader {
   opacity: 1;
   pointer-events: auto;
@@ -409,7 +404,6 @@ export default css`
 
 @media (prefers-reduced-motion: reduce) {
   .diagram-container,
-  .diagram-container::before,
   .diagramHeader,
   .diagram-toolbar,
   .diagram-face {
