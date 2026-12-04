@@ -31,8 +31,11 @@ class TestRunner {
    */
   constructor(browser, filter = "") {
     // The suite configs read this when they load.
-    if (browser) process.env.BROWSERS = browser;
-    this._filter = filter || undefined;
+    // sade passes `true` for a flag given without a value.
+    if (browser && typeof browser === "string") {
+      process.env.BROWSERS = browser;
+    }
+    this._filter = filter && typeof filter === "string" ? filter : undefined;
     this._isActive = false;
   }
 

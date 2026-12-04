@@ -15,6 +15,9 @@ function createReporter() {
       print("group", "Failed tests");
       failures.forEach(printFailure);
       print("endgroup");
+      // dev-server.cjs runs several suites with one reporter; do not print
+      // an earlier suite's failures again.
+      failures.length = 0;
     },
   };
 }

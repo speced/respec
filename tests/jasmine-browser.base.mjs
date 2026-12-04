@@ -26,8 +26,16 @@ const noCache = {
  * @param {string} type
  */
 const file = (relative, type) => async (_req, res) => {
+  let body;
+  try {
+    body = await readFile(at(relative));
+  } catch {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
   res.writeHead(200, { "Content-Type": type, ...noCache });
-  res.end(await readFile(at(relative)));
+  res.end(body);
 };
 
 /**
@@ -84,7 +92,9 @@ const browserNames = {
   Safari: "safari",
 };
 const requested = process.env.BROWSERS || "headlessChrome";
-const browser = browserNames[requested] ?? requested;
+const browser = Object.hasOwn(browserNames, requested)
+  ? browserNames[requested]
+  : requested;
 
 /** @type {import("jasmine-browser-runner").Reporter[]} */
 const reporters = [];

@@ -37,7 +37,9 @@ export function isCacheable(request) {
 function freshnessOf(headers) {
   const cacheControl = (headers.get("Cache-Control") ?? "").toLowerCase();
   if (/\b(?:no-store|no-cache|private)\b/.test(cacheControl)) return 0;
-  const maxAge = /\bmax-age=(\d+)/.exec(cacheControl);
+  // A directive starts the header or follows a comma, so `x-max-age=5` is not
+  // `max-age`. A value that is not plain digits counts as no max-age.
+  const maxAge = /(?:^|,)\s*max-age="?(\d+)"?\s*(?:,|$)/.exec(cacheControl);
   return maxAge ? Number(maxAge[1]) * 1000 : 0;
 }
 

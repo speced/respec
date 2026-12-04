@@ -287,7 +287,9 @@ describe("Core - Clipboard", () => {
         const isSafari =
           view.navigator.vendor === "Apple Computer, Inc." &&
           !view.navigator.userAgent.includes("Chrome");
-        if (isSafari && afterStyle.positionTryFallbacks !== "none") {
+        const hasFallbacks =
+          (afterStyle.positionTryFallbacks ?? "none") !== "none";
+        if (isSafari && hasFallbacks) {
           // WebKit bug 334418: a transition on an anchor-positioned ::after
           // with position-try-fallbacks never starts. This branch fails once
           // WebKit fixes it; delete the branch then.

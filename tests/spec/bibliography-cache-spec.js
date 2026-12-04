@@ -376,6 +376,39 @@ describe("createBibliographyCache", () => {
     expect(calls).toBe(2);
   });
 
+  const maxAgeCases = [
+    ["x-max-age=3600, max-age=0", 2],
+    ["max-age=10abc", 2],
+    ["max-age=0.5", 2],
+    ['max-age="3600"', 1],
+    ["public, max-age=3600, immutable", 1],
+    ["PUBLIC, MAX-AGE=3600", 1],
+  ];
+  for (const [cacheControl, expectedCalls] of maxAgeCases) {
+    it(`fetches ${expectedCalls} time(s) for two requests under Cache-Control: ${cacheControl}`, async () => {
+      let calls = 0;
+      const cache = createBibliographyCache({
+        now: () => 1_000,
+        fetchFn: async () => {
+          calls += 1;
+          return makeJsonResponse(
+            { call: calls },
+            {
+              headers: {
+                "Content-Type": "application/json",
+                "Cache-Control": cacheControl,
+              },
+            }
+          );
+        },
+      });
+
+      await cache.respond(new Request(SPECREF_URL));
+      await cache.respond(new Request(SPECREF_URL));
+      expect(calls).toBe(expectedCalls);
+    });
+  }
+
   it("reuses a 200 response while elapsed time is under max-age and refetches at or after max-age", async () => {
     let currentTime = 10_000;
     let calls = 0;
