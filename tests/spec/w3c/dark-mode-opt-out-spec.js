@@ -6,7 +6,7 @@ const DARK_CSS = "https://www.w3.org/StyleSheets/TR/2021/dark.css";
 // Filter by `rel`, or the module's `rel="preload"` hint for the same URL satisfies the
 // assertion on its own.
 const DARK_SHEET = `link[rel~="stylesheet"][href='${DARK_CSS}']`;
-// Whitespace-tolerant: karma loads the minified bundle, where the space in
+// Whitespace-tolerant: the test runner loads the minified bundle, where the space in
 // `(prefers-color-scheme: dark)` is gone.
 const MEDIA_DARK = /@media\s*\([^)]*prefers-color-scheme\s*:\s*dark/;
 // Assert on ReSpec's own sheet, not the joined total of `head style`. The strip skips the

@@ -1,25 +1,21 @@
 /**
- * Custom Karma reporter that creates failure annotations in GitHub PR.
+ * Jasmine reporter that creates failure annotations in GitHub PR.
+ * jasmine-browser-runner calls it from Node with each spec's result.
  */
 
-module.exports = {
-  "reporter:respec-github-action": ["type", GithubActionReporter],
-};
+module.exports = { createReporter };
 
-function GithubActionReporter(config) {
-  const browserFailures = [];
-  const locationPrefix = `:${config.port}/base/`;
-  this.onSpecComplete = (_browser, result) => {
-    if (!result.success) {
-      const failure = parseFailure(result, locationPrefix);
-      browserFailures.push(failure);
-    }
-  };
-
-  this.onRunComplete = () => {
-    print("group", "Failed tests");
-    browserFailures.forEach(printFailure);
-    print("endgroup");
+function createReporter() {
+  const failures = [];
+  return {
+    specDone(result) {
+      if (result.status === "failed") failures.push(parseFailure(result));
+    },
+    jasmineDone() {
+      print("group", "Failed tests");
+      failures.forEach(printFailure);
+      print("endgroup");
+    },
   };
 }
 
@@ -27,29 +23,32 @@ function GithubActionReporter(config) {
  * @typedef {{ test: string[], file: string, line: string, col: string, message: string }} Failure
  * @returns {Failure}
  */
-function parseFailure(result, locationPrefix) {
-  // convert newlines into array and flatten
-  const log = result.log.flatMap(message => message.split("\n"));
-  const { suite, description } = result;
-  const { message, file, line, col } = parseLog(log, locationPrefix);
-  const test = suite.concat(description);
+function parseFailure(result) {
+  const [first] = result.failedExpectations;
+  const message = first?.message ?? "";
+  const { file, line, col } = parseLocation(first?.stack ?? "");
+  // fullName is "Suite nested suite spec"; description is only the last part.
+  const prefix = result.fullName.slice(
+    0,
+    result.fullName.length - result.description.length
+  );
+  const test = prefix.trim()
+    ? [prefix.trim(), result.description]
+    : [result.description];
   return { test, file, line, col, message };
 }
 
 /**
- * @param {string[]} log
- * @param {string} locationPrefix
+ * Chrome writes `at fn (http://host/__spec__/tests/x-spec.js:1:2)` and Firefox
+ * writes `fn@http://host/__spec__/tests/x-spec.js:1:2`. Both contain the
+ * repository-relative path after `/__spec__/`.
+ * @param {string} stack
  */
-function parseLog(log, locationPrefix) {
-  const locLineIndex = log.findIndex(line => line.includes(locationPrefix));
-  if (locLineIndex === -1) {
-    return { message: log[0] };
-  }
-  const message = log.slice(0, locLineIndex - 1).join("\n");
-  const locLine = log[locLineIndex];
-  const location = locLine.split(locationPrefix, 2)[1].replace(/\)$/, "");
-  const [file, line, col] = location.split(":");
-  return { message, file, line, col };
+function parseLocation(stack) {
+  const match = stack.match(/\/__spec__\/([^\s:)]+):(\d+):(\d+)/);
+  if (!match) return {};
+  const [, file, line, col] = match;
+  return { file, line, col };
 }
 
 /** @param {Failure} failure */

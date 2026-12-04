@@ -764,14 +764,16 @@ describe("Core - Diagrams", () => {
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     };
 
+    // The error card's buttons take --issueheading-text on a dark system, so a
+    // page that pins its colors has to pin that one too.
     const themes = [
-      { name: "light", text: "#222222", bg: "#ffffff" },
-      { name: "dark", text: "#dddddd", bg: "#000000" },
+      { name: "light", text: "#222222", bg: "#ffffff", issueText: "#86181d" },
+      { name: "dark", text: "#dddddd", bg: "#000000", issueText: "#e87d7d" },
     ];
 
-    for (const { name, text, bg } of themes) {
+    for (const { name, text, bg, issueText } of themes) {
       const body = `
-        <style>:root:root{--text:${text};--bg:${bg}}body{background:${bg};color:${text}}</style>
+        <style>:root:root{--text:${text};--bg:${bg};--issueheading-text:${issueText}}body{background:${bg};color:${text}}</style>
         ${wrap(flowchart)}
         ${wrap("flowchrt LR")}
       `;

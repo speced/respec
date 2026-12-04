@@ -51,6 +51,8 @@ jobs:
   test-karma:
     name: Karma Unit Tests (Chrome)
     runs-on: ubuntu-latest
+    # The runner has no inactivity timeout, so a hung browser would run for hours.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

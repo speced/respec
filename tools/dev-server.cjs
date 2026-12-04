@@ -11,77 +11,67 @@
 const path = require("path");
 const { createServer } = require("http");
 const chokidar = require("chokidar");
-const karma = require("karma");
 const serve = require("serve-handler");
 const { styleText } = require("node:util");
+const { pathToFileURL } = require("node:url");
 const sade = require("sade");
 const serveConfig = require("../serve.json");
 const { Builder } = require("./builder.cjs");
 
-const KARMA_PORT = 9876;
 const SERVE_PORT = 8000;
 
-class KarmaServer {
+/**
+ * Runs the unit and integration suites with jasmine-browser-runner. Each run
+ * starts its own server and browser, so a run costs more than a warm browser.
+ */
+class TestRunner {
   /**
-   * @param {number} port
    * @param {string} [browser]
+   * @param {string} [filter] only run specs whose full name contains this text
    */
-  constructor(port, browser, grep = "") {
-    const browsers = browser ? [browser] : undefined;
-
-    const files = [
-      ...require("../tests/karma.conf.base.cjs").files,
-      ...require("../tests/unit/karma.conf.cjs").additionalFiles,
-      ...require("../tests/spec/karma.conf.cjs").additionalFiles,
-    ];
-    const configFile = require.resolve("../tests/karma.conf.base.cjs");
-
-    this._karmaConfig = karma.config.parseConfig(configFile, {
-      browsers,
-      port,
-      files,
-      basePath: path.join(__dirname, ".."),
-      autoWatch: false,
-      logLevel: karma.constants.LOG_WARN,
-      client: {
-        args: ["--grep", grep],
-      },
-      mochaReporter: { ignoreSkipped: true },
-    });
-    this._isActive = null;
+  constructor(browser, filter = "") {
+    // The suite configs read this when they load.
+    if (browser) process.env.BROWSERS = browser;
+    this._filter = filter || undefined;
+    this._isActive = false;
   }
 
-  start() {
-    this.karmaServer = new karma.Server(this._karmaConfig);
-    this.karmaServer.start();
-    return new Promise(resolve =>
-      this.karmaServer.once("browsers_ready", resolve)
-    );
-  }
-
-  stop() {
-    return new Promise(resolve =>
-      karma.stopper.stop(this._karmaConfig, resolve)
-    );
-  }
+  async stop() {}
 
   async run() {
     if (this._isActive) return;
 
     this._isActive = true;
-    karma.runner.run(this._karmaConfig, () => {});
-    await new Promise(resolve =>
-      this.karmaServer.once("run_complete", resolve)
-    );
-    this._isActive = false;
+    try {
+      const { runSpecs } = require("jasmine-browser-runner");
+      for (const suite of ["unit", "spec"]) {
+        const configPath = path.join(
+          __dirname,
+          "..",
+          "tests",
+          suite,
+          "jasmine-browser.mjs"
+        );
+        const { default: config } = await import(
+          pathToFileURL(configPath).href
+        );
+        // A failing suite must not end the watcher, so keep the exit code.
+        await runSpecs(
+          { ...config, filter: this._filter },
+          { setExitCode: () => {} }
+        );
+      }
+    } finally {
+      this._isActive = false;
+    }
   }
 }
 
 sade("./tools/dev-server.js", true)
   .option("-p, --profile", "Name of profile to build.", "w3c")
   .option("-i, --interactive", "Run in interactive mode.", false)
-  .option("--browser", 'Browser for Karma unit tests (e.g., "Chrome").')
-  .option("--grep", "Run specific tests using karma --grep")
+  .option("--browser", 'Browser to run the tests in (e.g., "headlessChrome").')
+  .option("--grep", "Only run specs whose full name contains this text")
   .action(opts => run(opts))
   .parse(process.argv, {
     unknown: flag => console.error(`Unknown option: ${flag}`),
@@ -89,7 +79,7 @@ sade("./tools/dev-server.js", true)
 
 async function run(args) {
   let isActive = false;
-  const karmaServer = new KarmaServer(KARMA_PORT, args.browser, args.grep);
+  const testRunner = new TestRunner(args.browser, args.grep);
   const devServer = createServer((req, res) => serve(req, res, serveConfig));
   devServer.on("error", onError);
 
@@ -105,7 +95,6 @@ async function run(args) {
   devServer.listen(SERVE_PORT);
   await printWelcomeMessage(args);
 
-  await karmaServer.start();
   if (!args.interactive) {
     await buildAndTest();
   }
@@ -126,7 +115,7 @@ async function run(args) {
       switch (key) {
         case "\u0003": //  ctrl-c (end of text)
         case "q":
-          await karmaServer.stop();
+          await testRunner.stop();
           return process.exit(0);
         case "t":
           return await buildAndTest();
@@ -147,7 +136,7 @@ async function run(args) {
       if (!preventBuild) {
         await Builder.build({ name: args.profile, debug: true });
       }
-      await karmaServer.run();
+      await testRunner.run();
     } catch (err) {
       console.error(styleText("red", err.stack));
     } finally {
@@ -157,7 +146,7 @@ async function run(args) {
 
   async function onError(err) {
     console.error(styleText("red", err.stack));
-    await karmaServer.stop();
+    await testRunner.stop();
     process.exit(1);
   }
 
@@ -170,7 +159,6 @@ async function run(args) {
 async function printWelcomeMessage(args) {
   const messages = [
     ["dev server", `http://localhost:${SERVE_PORT}/examples/`],
-    ["karma server", `http://localhost:${KARMA_PORT}`],
     [
       "file watcher",
       `${args.interactive ? "NOT " : ""}watching for changes...`,
