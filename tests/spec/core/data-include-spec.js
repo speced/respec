@@ -239,6 +239,44 @@ describe("Core — Data Include", () => {
     expect(source.textContent).toBe(diagramSource);
   });
 
+  it("keeps literal entity text in an included mermaid fence unchanged", async () => {
+    const diagramSource = [
+      "flowchart LR",
+      '  A["&lt;b&gt; &amp; &quot;x&quot;"] --> B',
+    ].join("\n");
+    const include = `## Diagram\n\n\`\`\`mermaid\n${diagramSource}\n\`\`\``;
+    const ops = {
+      config: {
+        ...makeBasicConfig(),
+        format: "markdown",
+      },
+      body: `
+        <section id="abstract"></section>
+
+        <section id="included" data-include="${generateDataUrl(
+          include
+        )}" data-include-format="markdown"></section>
+      `,
+    };
+    ops.abstract = null;
+
+    const doc = await makeRSDoc(ops);
+
+    const section = doc.getElementById("included");
+    expect(section).toBeTruthy();
+    expect(section.querySelector("b")).toBeNull();
+    expect(section.querySelector("img")).toBeNull();
+
+    const containers = doc.querySelectorAll(".diagram-container");
+    expect(containers.length).toBe(1);
+
+    const source = containers[0].querySelector(".diagram-source");
+    expect(source).toBeTruthy();
+    expect(source.textContent).toBe(diagramSource);
+    expect(source.textContent).toContain("&lt;b&gt; &amp; &quot;x&quot;");
+    expect(source.textContent).not.toContain('<b> & "x"');
+  });
+
   it("renders an included mermaid fence as an ordinary code block when diagrams is false", async () => {
     const diagramSource = ["flowchart LR", "  A[Start] --> B[End]"].join("\n");
     const include = `## Diagram\n\n\`\`\`mermaid\n${diagramSource}\n\`\`\``;
