@@ -25,6 +25,19 @@ function wrap(text, attrs = {}) {
 }
 
 describe("Core - Diagrams", () => {
+  /**
+   * Gives the card's flip button focus, so the card is `:focus-within`.
+   * @param {Element} card
+   */
+  function focusInside(card) {
+    card.ownerDocument.defaultView.focus();
+    /** @type {HTMLElement} */ (
+      card.querySelector(".diagram-flip-btn")
+    ).focus();
+    expect(card.matches(":focus-within"))
+      .withContext("the card has focus inside")
+      .toBeTrue();
+  }
   afterAll(flushIframes);
 
   it("renders all five diagram types", async () => {
@@ -1816,7 +1829,7 @@ describe("Core - Diagrams", () => {
     expect(card.classList.contains("diagram-container--error")).toBeFalse();
 
     // The outline and tint show on hover or focus, not at rest.
-    card.querySelector(".diagram-flip-btn").focus();
+    focusInside(card);
 
     const style = win.getComputedStyle(card);
     expect(style.borderLeftWidth).toBe("1px");
@@ -2645,7 +2658,8 @@ describe("Core - Diagrams", () => {
     expect(drawnCard).withContext("drawn card").not.toBeNull();
     expect(errorCard).withContext("error card").not.toBeNull();
 
-    drawnCard.classList.add("diagram-container--active");
+    // The outline and tint show on hover or focus. A test cannot hover, so focus.
+    focusInside(drawnCard);
     // Safari never calls a frame callback in an iframe that is scrolled out of
     // view, and the iframes pile up below the fold, so wait on a timer instead.
     await new Promise(resolve => setTimeout(resolve, 50));
