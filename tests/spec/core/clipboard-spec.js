@@ -283,11 +283,22 @@ describe("Core - Clipboard", () => {
 
         clock.expire(0);
 
-        expect(view.getComputedStyle(button, "::after").visibility).toBe(
-          "visible"
-        );
-        const animations = button.getAnimations({ subtree: true });
-        expect(animations.length).toBeGreaterThan(0);
+        const afterStyle = view.getComputedStyle(button, "::after");
+        const isSafari =
+          view.navigator.vendor === "Apple Computer, Inc." &&
+          !view.navigator.userAgent.includes("Chrome");
+        if (isSafari && afterStyle.positionTryFallbacks !== "none") {
+          // WebKit bug 334418: a transition on an anchor-positioned ::after
+          // with position-try-fallbacks never starts. This branch fails once
+          // WebKit fixes it; delete the branch then.
+          expect(afterStyle.visibility).toBe("hidden");
+          expect(button.getAnimations({ subtree: true })).toHaveSize(0);
+        } else {
+          expect(afterStyle.visibility).toBe("visible");
+          expect(
+            button.getAnimations({ subtree: true }).length
+          ).toBeGreaterThan(0);
+        }
 
         skipFade(button);
 
