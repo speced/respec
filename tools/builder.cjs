@@ -53,7 +53,9 @@ function minifyCss() {
     async transform(_code, id) {
       if (!id.endsWith(".css.js")) return;
       const { transform } = require("lightningcss");
-      const { default: css } = await import(pathToFileURL(id).href);
+      const { default: css } = await import(
+        `${pathToFileURL(id).href}?v=${Date.now()}`
+      );
       const { code } = transform({
         filename: id,
         code: Buffer.from(css),
@@ -126,6 +128,7 @@ const Builder = {
       platform: "browser",
       transform: { define: { "import.meta.url": "_respecScriptUrl" } },
       onLog(level, log, defaultHandler) {
+        if (log.code === "UNRESOLVED_IMPORT") throw new Error(log.message);
         if (log.code !== "CIRCULAR_DEPENDENCY") {
           defaultHandler(level, log);
         }
