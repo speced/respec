@@ -126,6 +126,36 @@ describe("Core - Figures", () => {
     expect(tofItems).toHaveSize(1);
   });
 
+  it("drops link-only attributes from caption links in the list of figures", async () => {
+    const ops = makeStandardOps(
+      {},
+      `<figure id="fig">
+        <img src="img" alt="" />
+        <figcaption>
+          <a
+            id="caption-link"
+            class="keep"
+            lang="en"
+            href="https://example.com/"
+            target="_blank"
+            download="file"
+            ping="https://example.com/ping"
+            rel="noopener"
+            hreflang="en"
+            type="text/html"
+            referrerpolicy="no-referrer"
+            >link</a
+          >
+        </figcaption>
+      </figure>
+      <section id="tof"></section>`
+    );
+    const doc = await makeRSDoc(ops);
+    const span = doc.querySelector("#tof .tocxref span.keep");
+    expect(span.getAttributeNames().sort()).toEqual(["class", "id", "lang"]);
+    expect(doc.getElementById("caption-link").target).toBe("_blank");
+  });
+
   it("localizes list of figures", async () => {
     const ops = {
       config: makeBasicConfig(),

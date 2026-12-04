@@ -53,6 +53,17 @@ const localizationStrings = {
 
 const l10n = getIntlData(localizationStrings);
 
+const linkAttributes = [
+  "download",
+  "href",
+  "hreflang",
+  "ping",
+  "referrerpolicy",
+  "rel",
+  "target",
+  "type",
+];
+
 export function run() {
   const tof = collectFigures();
 
@@ -115,7 +126,8 @@ function decorateFigure(figure, caption, i) {
 function getTableOfFiguresListItem(figureId, caption) {
   const tofCaption = caption.cloneNode(true);
   tofCaption.querySelectorAll("a").forEach(anchor => {
-    renameElement(anchor, "span").removeAttribute("href");
+    const span = renameElement(anchor, "span");
+    linkAttributes.forEach(attr => span.removeAttribute(attr));
   });
   return html`<li class="tofline">
     <a class="tocxref" href="${`#${figureId}`}">${tofCaption.childNodes}</a>
