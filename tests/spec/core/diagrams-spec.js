@@ -1813,6 +1813,9 @@ describe("Core - Diagrams", () => {
     expect(card).not.toBeNull();
     expect(card.classList.contains("diagram-container--error")).toBeFalse();
 
+    // The outline and tint show on hover or focus, not at rest.
+    card.querySelector(".diagram-flip-btn").focus();
+
     const style = win.getComputedStyle(card);
     expect(style.borderLeftWidth).toBe("1px");
     expect(style.borderLeftStyle).toBe("solid");
@@ -2709,6 +2712,9 @@ describe("Core - Diagrams", () => {
           .toBeLessThanOrEqual(tolerance);
       });
     }
+
+    // The outline and tint show on hover or focus, not at rest.
+    drawnCard.querySelector(".diagram-flip-btn").focus();
 
     const drawnCardStyle = win.getComputedStyle(drawnCard);
     const drawnLabelStyle = win.getComputedStyle(drawnLabel);
