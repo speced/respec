@@ -463,6 +463,159 @@ describe("Core - Diagrams", () => {
     expect(doc.querySelectorAll("svg")).toHaveSize(0);
   });
 
+  it("shows a 7px colored bar on the card's left edge via ::before only after flipping", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap(flowchart)}`
+      ),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = card.querySelector(".diagram-flip-btn");
+
+    expect(win.getComputedStyle(card, "::before").content).toBe("none");
+
+    flipBtn.click();
+
+    const beforeAfter = win.getComputedStyle(card, "::before");
+    expect(beforeAfter.content).not.toBe("none");
+    expect(beforeAfter.position).toBe("absolute");
+    expect(beforeAfter.width).toBe("7px");
+    expect(beforeAfter.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(beforeAfter.backgroundColor).not.toBe("transparent");
+  });
+
+  it("styles the flipped card header as a tinted top band aligned near the left edge", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap(flowchart)}`
+      ),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = card.querySelector(".diagram-flip-btn");
+
+    flipBtn.click();
+
+    const header = card.querySelector(".diagramHeader, .diagram-header");
+    expect(header).not.toBeNull();
+
+    const headerStyle = win.getComputedStyle(header);
+    expect(headerStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(headerStyle.backgroundColor).not.toBe("transparent");
+    expect(headerStyle.borderBottomWidth).toBe("1px");
+    expect(parseFloat(headerStyle.paddingTop)).toBeGreaterThanOrEqual(10);
+
+    const cardRect = card.getBoundingClientRect();
+    const headerRect = header.getBoundingClientRect();
+    const leftOffset = headerRect.left - cardRect.left;
+    expect(leftOffset).toBeGreaterThanOrEqual(7);
+    expect(leftOffset).toBeLessThanOrEqual(9);
+  });
+
+  it("gives the flipped card label a transparent background and body text color", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap(flowchart)}`
+      ),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = card.querySelector(".diagram-flip-btn");
+
+    flipBtn.click();
+
+    const label = card.querySelector(".diagram-label");
+    expect(label).not.toBeNull();
+
+    const labelStyle = win.getComputedStyle(label);
+    const bodyColor = win.getComputedStyle(doc.body).color;
+    expect(["rgba(0, 0, 0, 0)", "transparent"]).toContain(
+      labelStyle.backgroundColor
+    );
+    expect(labelStyle.color).toBe(bodyColor);
+  });
+
+  it("leaves at least 8px of space between the header band and the source text", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap(flowchart)}`
+      ),
+      null,
+      "display: block; width: 900px"
+    );
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = card.querySelector(".diagram-flip-btn");
+
+    flipBtn.click();
+
+    const header = card.querySelector(".diagramHeader, .diagram-header");
+    const source = card.querySelector(".diagram-source");
+    expect(header).not.toBeNull();
+    expect(source).not.toBeNull();
+
+    const headerRect = header.getBoundingClientRect();
+    const sourceRect = source.getBoundingClientRect();
+    expect(sourceRect.top - headerRect.bottom).toBeGreaterThanOrEqual(8);
+  });
+
+  it("does not shift the card width or .diagram-flip left edge when flipping", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap(flowchart)}`
+      ),
+      null,
+      "display: block; width: 900px"
+    );
+    const card = doc.querySelector(".diagram-container");
+    const flip = card.querySelector(".diagram-flip");
+    const flipBtn = card.querySelector(".diagram-flip-btn");
+    expect(flip).not.toBeNull();
+
+    const cardWidthBefore = card.getBoundingClientRect().width;
+    const flipLeftBefore = flip.getBoundingClientRect().left;
+
+    flipBtn.click();
+
+    const cardWidthAfter = card.getBoundingClientRect().width;
+    const flipLeftAfter = flip.getBoundingClientRect().left;
+    expect(cardWidthAfter).toBe(cardWidthBefore);
+    expect(flipLeftAfter).toBe(flipLeftBefore);
+  });
+
+  it("never displays the ::before bar on an error card", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap("invalid mermaid syntax %%%")}`
+      ),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const errorCard = doc.querySelector(".diagram-container--error");
+    expect(errorCard).not.toBeNull();
+
+    expect(win.getComputedStyle(errorCard, "::before").content).toBe("none");
+
+    const flipBtn = errorCard.querySelector(".diagram-flip-btn");
+    if (flipBtn) {
+      flipBtn.click();
+      expect(win.getComputedStyle(errorCard, "::before").content).toBe("none");
+    }
+  });
+
   it("does not request the w3.org URL when the local file answers", async () => {
     const interceptScript = `<script>
       window.__peleRequests = [];

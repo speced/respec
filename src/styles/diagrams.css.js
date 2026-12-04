@@ -91,7 +91,7 @@ export default css`
 .diagram-face--back pre,
 .diagram-error-source pre {
   margin: 0;
-  padding: 2.75em 1em 1em;
+  padding: 1em;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
@@ -143,6 +143,11 @@ export default css`
   opacity: 1;
 }
 
+/* Leave room for the header band that floats over the top of the source. */
+.diagram-face--back pre {
+  padding: 5.25em 1.25em 1.25em;
+}
+
 /* The "Mermaid" label names the source, so it shows only on the source face.
    Opacity, not display, keeps it available as the accessible name of the figure. */
 .diagram-container:not(.diagram-container--error) .diagram-label {
@@ -152,6 +157,36 @@ export default css`
 
 .diagram-container--flipped:not(.diagram-container--error) .diagram-label {
   opacity: 1;
+}
+
+/* The source face reads like the error card in blue: a thick left bar, a tinted
+   band across the top that holds the label and buttons, and roomier padding.
+   A pseudo-element draws the bar over the faces, so flipping never shifts the
+   card's layout. */
+.diagram-container--flipped:not(.diagram-container--error)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7px;
+  z-index: 2;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg));
+  border-start-start-radius: 3px;
+  border-end-start-radius: 3px;
+}
+
+.diagram-container--flipped:not(.diagram-container--error) .diagramHeader {
+  inset: 0 0 auto 7px;
+  padding: 0.75em 1em;
+  background: color-mix(in srgb, var(--diagram-accent) 12%, var(--pele-bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--diagram-accent) 35%, transparent);
+  border-top-right-radius: 3px;
+}
+
+.diagram-container--flipped:not(.diagram-container--error) .diagram-label {
+  background: transparent;
+  color: var(--pele-fg);
+  padding: 0;
 }
 
 /* Hidden with opacity, not visibility: a visibility:hidden toolbar cannot take
