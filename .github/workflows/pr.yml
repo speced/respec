@@ -46,8 +46,8 @@ jobs:
       - run: pnpm build:w3c
       - run: pnpm test:headless
 
-  test-karma:
-    name: Karma Unit Tests (${{ matrix.browser }})
+  test-browsers:
+    name: Browser Tests (${{ matrix.browser }})
     strategy:
       matrix:
         include:
