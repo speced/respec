@@ -50,8 +50,11 @@ jobs:
     name: Karma Unit Tests (${{ matrix.browser }})
     strategy:
       matrix:
-        browser: [ChromeHeadless, FirefoxHeadless]
-    runs-on: ubuntu-latest
+        include:
+          - { browser: ChromeHeadless, os: ubuntu-latest }
+          - { browser: FirefoxHeadless, os: ubuntu-latest }
+          - { browser: Safari, os: macos-latest }
+    runs-on: ${{ matrix.os }}
     needs: lint
     # The runner has no inactivity timeout, so a hung browser would run for hours.
     timeout-minutes: 30
@@ -60,6 +63,9 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with: { node-version-file: '.nvmrc', cache: pnpm }
+      - name: Enable Safari WebDriver
+        if: matrix.browser == 'Safari'
+        run: sudo safaridriver --enable
       - run: pnpm i --frozen-lockfile
       - run: pnpm build:w3c && pnpm build:aom && pnpm build:dini
       - run: pnpm test:unit
