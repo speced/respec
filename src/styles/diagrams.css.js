@@ -72,6 +72,8 @@ export default css`
   pointer-events: none;
   overflow: auto;
   background: var(--diagram-back-bg);
+  /* The card's rounded 1px border leaves a 3px curve inside, so round the face to match. */
+  border-radius: 3px;
 }
 
 .diagram-container--flipped .diagram-face--front {
@@ -86,6 +88,7 @@ export default css`
 .diagram-error-source {
   overflow: auto;
   background: var(--diagram-back-bg);
+  border-end-end-radius: 3px;
 }
 
 .diagram-face--back pre,
@@ -128,11 +131,11 @@ export default css`
    its header in the flow because the message must always be readable. */
 .diagram-container:not(.diagram-container--error) .diagramHeader {
   position: absolute;
-  inset: 0.4em 0.4em auto;
+  inset: 0 0 auto;
   z-index: 1;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s;
+  transition: opacity 0.3s, left 0.3s ease-in-out;
 }
 
 .diagram-container:not(.diagram-container--error):hover .diagramHeader,
@@ -145,7 +148,7 @@ export default css`
 
 /* Leave room for the header band that floats over the top of the source. */
 .diagram-face--back pre {
-  padding: 5.25em 1.25em 1.25em;
+  padding: 4.5em 1.25em 1.25em;
 }
 
 /* The "Mermaid" label names the source, so it shows only on the source face.
@@ -161,23 +164,30 @@ export default css`
 
 /* The source face reads like the error card in blue: a thick left bar, a tinted
    band across the top that holds the label and buttons, and roomier padding.
-   A pseudo-element draws the bar over the faces, so flipping never shifts the
-   card's layout. */
-.diagram-container--flipped:not(.diagram-container--error)::before {
+   The bar is a background stripe on a card-sized pseudo-element, so the card's
+   own rounded corners clip it. It grows from 1px to 8px with the fade, and the
+   header slides with it, so the layout never jumps. */
+.diagram-container:not(.diagram-container--error)::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 7px;
+  inset: -1px;
   z-index: 2;
   pointer-events: none;
-  background: color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg));
-  border-start-start-radius: 3px;
-  border-end-start-radius: 3px;
+  border-radius: 4px;
+  background: linear-gradient(
+      color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg)),
+      color-mix(in srgb, var(--diagram-accent) 80%, var(--pele-bg))
+    )
+    no-repeat left / 1px 100%;
+  transition: background-size 0.3s ease-in-out;
+}
+
+.diagram-container--flipped:not(.diagram-container--error)::before {
+  background-size: 8px 100%;
 }
 
 .diagram-container--flipped:not(.diagram-container--error) .diagramHeader {
   inset: 0 0 auto 7px;
-  padding: 0.75em 1em;
   background: color-mix(in srgb, var(--diagram-accent) 12%, var(--pele-bg));
   border-bottom: 1px solid color-mix(in srgb, var(--diagram-accent) 35%, transparent);
   border-top-right-radius: 3px;
@@ -201,7 +211,7 @@ export default css`
   border: 1px solid var(--diagram-btn-border);
   border-radius: 4px;
   background: var(--pele-bg);
-  height: 1.75em;
+  height: 1.75rem;
   box-sizing: border-box;
 }
 
@@ -260,7 +270,7 @@ export default css`
   border: 1px solid var(--diagram-btn-border);
   border-radius: 4px;
   background: var(--pele-bg);
-  height: 1.75em;
+  height: 1.75rem;
   flex-shrink: 0;
 }
 
@@ -388,8 +398,18 @@ export default css`
   background: color-mix(in srgb, var(--diagram-error-border) 20%, var(--pele-bg));
 }
 
+/* On a dark page the error card's buttons take the error colors, not the blue
+   of drawn cards. The state rules read these variables, so hover stays red. */
+@media (prefers-color-scheme: dark) {
+  .diagram-container--error {
+    --diagram-btn-border: color-mix(in srgb, var(--diagram-error-border) 60%, var(--pele-bg));
+    --diagram-btn-color: var(--diagram-error-color);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .diagram-container,
+  .diagram-container::before,
   .diagramHeader,
   .diagram-toolbar,
   .diagram-face {
@@ -398,7 +418,8 @@ export default css`
 }
 
 @media print {
-  .diagramHeader {
+  .diagramHeader,
+  .diagram-container::before {
     display: none;
   }
   .diagram-container {

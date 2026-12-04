@@ -463,12 +463,9 @@ describe("Core - Diagrams", () => {
     expect(doc.querySelectorAll("svg")).toHaveSize(0);
   });
 
-  it("shows a 7px colored bar on the card's left edge via ::before only after flipping", async () => {
+  it("grows the left bar from 1px to 8px when flipping and back again", async () => {
     const doc = await makeRSDoc(
-      makeStandardOps(
-        null,
-        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap(flowchart)}`
-      ),
+      makeStandardOps(null, wrap(flowchart)),
       null,
       "display: block; width: 900px"
     );
@@ -476,16 +473,128 @@ describe("Core - Diagrams", () => {
     const card = doc.querySelector(".diagram-container");
     const flipBtn = card.querySelector(".diagram-flip-btn");
 
-    expect(win.getComputedStyle(card, "::before").content).toBe("none");
+    const beforeAtRest = win.getComputedStyle(card, "::before");
+    expect(beforeAtRest.content).not.toBe("none");
+    expect(beforeAtRest.position).toBe("absolute");
+    expect(parseFloat(beforeAtRest.backgroundSize)).toBe(1);
+    expect(beforeAtRest.backgroundImage).not.toBe("none");
 
     flipBtn.click();
+    await new Promise(r => setTimeout(r, 500));
 
-    const beforeAfter = win.getComputedStyle(card, "::before");
-    expect(beforeAfter.content).not.toBe("none");
-    expect(beforeAfter.position).toBe("absolute");
-    expect(beforeAfter.width).toBe("7px");
-    expect(beforeAfter.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-    expect(beforeAfter.backgroundColor).not.toBe("transparent");
+    expect(
+      parseFloat(win.getComputedStyle(card, "::before").backgroundSize)
+    ).toBe(8);
+
+    flipBtn.click();
+    await new Promise(r => setTimeout(r, 500));
+
+    expect(
+      parseFloat(win.getComputedStyle(card, "::before").backgroundSize)
+    ).toBe(1);
+  });
+
+  it("slides the label with the bar while the card flips", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const flipBtn = card.querySelector(".diagram-flip-btn");
+    const label = card.querySelector(".diagram-label");
+
+    const labelLeftRelative = () =>
+      label.getBoundingClientRect().left - card.getBoundingClientRect().left;
+
+    const restLabelLeft = labelLeftRelative();
+
+    flipBtn.click();
+    await new Promise(r => setTimeout(r, 120));
+
+    const midWidth = parseFloat(
+      win.getComputedStyle(card, "::before").backgroundSize
+    );
+    const midLabelLeft = labelLeftRelative();
+
+    await new Promise(r => setTimeout(r, 500));
+
+    const endLabelLeft = labelLeftRelative();
+
+    expect(midWidth).toBeGreaterThan(1);
+    expect(midWidth).toBeLessThan(8);
+    expect(midLabelLeft).toBeGreaterThan(restLabelLeft);
+    expect(midLabelLeft).toBeLessThan(endLabelLeft);
+  });
+
+  it("rounds the bar's corners with the card", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+    const card = doc.querySelector(".diagram-container");
+    const before = win.getComputedStyle(card, "::before");
+
+    expect(before.borderTopLeftRadius).toBe("4px");
+    expect(before.borderBottomLeftRadius).toBe("4px");
+
+    const errDoc = await makeRSDoc(
+      makeStandardOps(null, wrap("flowchrt LR")),
+      null,
+      "display: block; width: 900px"
+    );
+    const errWin = errDoc.defaultView;
+    const errSource = errDoc.querySelector(".diagram-error-source");
+
+    expect(errWin.getComputedStyle(errSource).borderBottomRightRadius).toBe(
+      "3px"
+    );
+  });
+
+  it("turns the bar animation off for reduced motion", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 900px"
+    );
+    const win = doc.defaultView;
+
+    let matchingRule = null;
+    for (const sheet of doc.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of rules) {
+        if (
+          rule.type !== win.CSSRule.MEDIA_RULE ||
+          !rule.conditionText.includes("prefers-reduced-motion") ||
+          !rule.conditionText.includes("reduce")
+        ) {
+          continue;
+        }
+        for (const inner of rule.cssRules) {
+          if (
+            inner.selectorText
+              ?.split(",")
+              .some(s => s.trim() === ".diagram-container::before")
+          ) {
+            matchingRule = inner;
+            if (inner.style.transition === "none") break;
+          }
+        }
+        if (matchingRule?.style.transition === "none") break;
+      }
+      if (matchingRule?.style.transition === "none") break;
+    }
+
+    expect(matchingRule).not.toBeNull();
+    expect(matchingRule.style.transition).toBe("none");
   });
 
   it("styles the flipped card header as a tinted top band aligned near the left edge", async () => {
@@ -510,7 +619,7 @@ describe("Core - Diagrams", () => {
     expect(headerStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
     expect(headerStyle.backgroundColor).not.toBe("transparent");
     expect(headerStyle.borderBottomWidth).toBe("1px");
-    expect(parseFloat(headerStyle.paddingTop)).toBeGreaterThanOrEqual(10);
+    expect(parseFloat(headerStyle.paddingTop)).toBeGreaterThanOrEqual(6);
 
     const cardRect = card.getBoundingClientRect();
     const headerRect = header.getBoundingClientRect();
@@ -523,7 +632,7 @@ describe("Core - Diagrams", () => {
     const doc = await makeRSDoc(
       makeStandardOps(
         null,
-        `<style>*{transition:none !important}*::before,*::after{transition:none !important}</style>${wrap(flowchart)}`
+        `<style>*{transition:none !important}*::before,*::after{transition:none !important}:root:root{--text:#222;--bg:#fff}body{color:#222}</style>${wrap(flowchart)}`
       ),
       null,
       "display: block; width: 900px"
@@ -614,6 +723,303 @@ describe("Core - Diagrams", () => {
       flipBtn.click();
       expect(win.getComputedStyle(errorCard, "::before").content).toBe("none");
     }
+  });
+
+  it("gives the source face header and the error header the same height", async () => {
+    const body = `
+      <style>*{transition:none !important}</style>
+      ${wrap(flowchart)}
+      ${wrap("flowchrt LR")}
+    `;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, body),
+      null,
+      "display: block; width: 1100px"
+    );
+
+    const flipBtn = doc.querySelector(".diagram-flip-btn");
+    expect(flipBtn).not.toBeNull();
+    flipBtn.click();
+
+    const headers = [...doc.querySelectorAll(".diagramHeader")].filter(header =>
+      header.querySelector(".respec-button-copy-paste")
+    );
+    expect(headers.length).toBe(2);
+
+    const [sourceHeader, errorHeader] = headers;
+    const sourceHeaderHeight = sourceHeader.getBoundingClientRect().height;
+    const errorHeaderHeight = errorHeader.getBoundingClientRect().height;
+    expect(sourceHeaderHeight).toBeGreaterThan(0);
+    expect(errorHeaderHeight).toBeGreaterThan(0);
+    expect(
+      Math.abs(sourceHeaderHeight - errorHeaderHeight)
+    ).toBeLessThanOrEqual(0.5);
+
+    // The drawn card's buttons sit inside the bordered toolbar box.
+    const sourceCopyBtn = sourceHeader.querySelector(".diagram-toolbar");
+    const errorCopyBtn = errorHeader.querySelector(".respec-button-copy-paste");
+    expect(sourceCopyBtn).not.toBeNull();
+    expect(errorCopyBtn).not.toBeNull();
+
+    const sourceCopyHeight = sourceCopyBtn.getBoundingClientRect().height;
+    const errorCopyHeight = errorCopyBtn.getBoundingClientRect().height;
+    expect(sourceCopyHeight).toBeGreaterThan(0);
+    expect(errorCopyHeight).toBeGreaterThan(0);
+    expect(Math.abs(sourceCopyHeight - errorCopyHeight)).toBeLessThanOrEqual(
+      0.5
+    );
+  });
+
+  it("keeps the toolbar in the same place when flipping to the source", async () => {
+    const body = `
+      <style>*{transition:none !important}</style>
+      ${wrap(flowchart)}
+    `;
+
+    for (const display of [
+      "display: block; width: 1100px",
+      "display: block; width: 400px",
+    ]) {
+      const doc = await makeRSDoc(makeStandardOps(null, body), null, display);
+
+      const container = doc.querySelector(".diagram-container");
+      const toolbar = doc.querySelector(".diagram-toolbar");
+      const flipBtn = doc.querySelector(".diagram-flip-btn");
+      expect(container).not.toBeNull();
+      expect(toolbar).not.toBeNull();
+      expect(flipBtn).not.toBeNull();
+
+      const measure = () => {
+        const cardRect = container.getBoundingClientRect();
+        const toolbarRect = doc
+          .querySelector(".diagram-toolbar")
+          .getBoundingClientRect();
+        return {
+          top: toolbarRect.top - cardRect.top,
+          right: cardRect.right - toolbarRect.right,
+        };
+      };
+
+      const before = measure();
+      flipBtn.click();
+      const after = measure();
+
+      expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(after.right - before.right)).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it("rounds the source face to fit inside the card's rounded outline", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, wrap(flowchart)),
+      null,
+      "display: block; width: 1100px"
+    );
+
+    const container = doc.querySelector(".diagram-container");
+    const back = doc.querySelector(".diagram-face--back");
+    expect(container).toBeTruthy();
+    expect(back).toBeTruthy();
+
+    const containerStyle = doc.defaultView.getComputedStyle(container);
+    const backStyle = doc.defaultView.getComputedStyle(back);
+
+    const corners = [
+      ["borderTopLeftRadius", "borderTopWidth", "borderLeftWidth"],
+      ["borderTopRightRadius", "borderTopWidth", "borderRightWidth"],
+      ["borderBottomRightRadius", "borderBottomWidth", "borderRightWidth"],
+      ["borderBottomLeftRadius", "borderBottomWidth", "borderLeftWidth"],
+    ];
+
+    for (const [radiusProp, sideA, sideB] of corners) {
+      const containerRadius = parseFloat(containerStyle[radiusProp]);
+      const borderA = parseFloat(containerStyle[sideA]);
+      const borderB = parseFloat(containerStyle[sideB]);
+      const backRadius = parseFloat(backStyle[radiusProp]);
+
+      expect(containerRadius)
+        .withContext(`${radiusProp} on .diagram-container`)
+        .toBeGreaterThan(0);
+      expect(borderA)
+        .withContext(`${sideA} on .diagram-container`)
+        .toBeGreaterThan(0);
+      expect(borderB)
+        .withContext(`${sideB} on .diagram-container`)
+        .toBeGreaterThan(0);
+
+      for (const borderWidth of [borderA, borderB]) {
+        const expected = containerRadius - borderWidth;
+        expect(Math.abs(backRadius - expected))
+          .withContext(
+            `${radiusProp}: back=${backRadius}px, expected=${expected}px`
+          )
+          .toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  it("keeps the toolbar and copy button icons readable on light and dark pages", async () => {
+    const linearize = channel => {
+      const c = channel / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([r, g, b]) =>
+      0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
+    const contrastRatio = (fg, bg) => {
+      const l1 = luminance(fg);
+      const l2 = luminance(bg);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    const themes = [
+      { name: "light", text: "#222222", bg: "#ffffff" },
+      { name: "dark", text: "#dddddd", bg: "#000000" },
+    ];
+
+    for (const { name, text, bg } of themes) {
+      const body = `
+        <style>:root:root{--text:${text};--bg:${bg}}body{background:${bg};color:${text}}</style>
+        ${wrap(flowchart)}
+        ${wrap("flowchrt LR")}
+      `;
+      const doc = await makeRSDoc(
+        makeStandardOps(null, body),
+        null,
+        "display: block; width: 1100px"
+      );
+
+      const toRgb = (color, baseBg) => {
+        const canvas = doc.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const ctx = canvas.getContext("2d");
+        if (baseBg) {
+          ctx.fillStyle = baseBg;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        return [r, g, b];
+      };
+
+      const errorCard = doc.querySelector(".diagram-container--error");
+      expect(errorCard).withContext(`${name} page: error card`).not.toBeNull();
+
+      const errorCopyBtn = errorCard.querySelector(".respec-button-copy-paste");
+      const drawnCopyBtn =
+        [...doc.querySelectorAll(".respec-button-copy-paste")].find(
+          btn => !errorCard.contains(btn)
+        ) ?? null;
+      const flipBtn = doc.querySelector(".diagram-flip-btn");
+
+      const bgRgb = toRgb(bg);
+      const targets = [
+        { label: "drawn card copy button", el: drawnCopyBtn },
+        { label: "error card copy button", el: errorCopyBtn },
+        { label: "flip button", el: flipBtn },
+      ];
+
+      for (const { label, el } of targets) {
+        expect(el).withContext(`${name} page: ${label}`).not.toBeNull();
+        const color = doc.defaultView.getComputedStyle(el).color;
+        const ratio = contrastRatio(toRgb(color, bg), bgRgb);
+        expect(ratio)
+          .withContext(`${name} page: ${label} (${color} on ${bg})`)
+          .toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("gives the error card's buttons the error colors on dark pages", async () => {
+    const body = `${wrap("flowchrt LR")}`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, body),
+      null,
+      "display: block; width: 1100px"
+    );
+
+    let matchingRule = null;
+    const walkRules = (rules, inDarkMedia = false) => {
+      for (const rule of rules) {
+        const isDarkMedia =
+          inDarkMedia ||
+          (typeof rule.conditionText === "string" &&
+            rule.conditionText.includes("prefers-color-scheme: dark"));
+
+        if (
+          inDarkMedia &&
+          rule.selectorText === ".diagram-container--error" &&
+          rule.style
+        ) {
+          const btnColor = rule.style
+            .getPropertyValue("--diagram-btn-color")
+            .trim();
+          const btnBorder = rule.style
+            .getPropertyValue("--diagram-btn-border")
+            .trim();
+          if (btnColor && btnBorder) {
+            matchingRule = rule;
+            return;
+          }
+        }
+
+        if (rule.cssRules) {
+          walkRules(rule.cssRules, isDarkMedia);
+          if (matchingRule) return;
+        }
+      }
+    };
+
+    for (const sheet of doc.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      walkRules(rules);
+      if (matchingRule) break;
+    }
+
+    expect(matchingRule).not.toBeNull();
+    if (!matchingRule) return;
+
+    expect(
+      matchingRule.style.getPropertyValue("--diagram-btn-color")
+    ).toContain("--diagram-error-color");
+    expect(
+      matchingRule.style.getPropertyValue("--diagram-btn-border")
+    ).toContain("--diagram-error-border");
+  });
+
+  it("shows a red copy icon on the error card when the page is dark", async () => {
+    const body = `${wrap("flowchrt LR")}`;
+    const doc = await makeRSDoc(
+      makeStandardOps(null, body),
+      null,
+      "display: block; width: 1100px"
+    );
+    const win = doc.defaultView;
+
+    const copyBtn = doc.querySelector(
+      ".diagram-container--error .respec-button-copy-paste"
+    );
+    expect(copyBtn).not.toBeNull();
+
+    if (!win.matchMedia("(prefers-color-scheme: dark)").matches) {
+      return;
+    }
+
+    const color = win.getComputedStyle(copyBtn).color;
+    const canvas = doc.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, , b] = ctx.getImageData(0, 0, 1, 1).data;
+    expect(r).toBeGreaterThan(b);
   });
 
   it("does not request the w3.org URL when the local file answers", async () => {
