@@ -11,10 +11,10 @@ Contributions written with AI are welcome and have a policy: read `AI_POLICY.md`
 - **`src/core/`** — profile-agnostic modules (markdown, xref, dfn, biblio, etc.)
 - **`src/w3c/`** — W3C-specific modules (headers, SoTD, conformance, SEO)
 - **`profiles/w3c.js`** — entry point that wires modules together
-- **`worker/respec-worker.js`** — Web Worker for syntax highlighting (built to `builds/`); inlined as a string in the bundle via Rollup's `text!` plugin — not loaded as a separate module at runtime
+- **`worker/respec-worker.js`** — Web Worker for syntax highlighting (built to `builds/`); inlined as a string in the bundle via the builder's `text!` alias — not loaded as a separate module at runtime
 - **`src/core/base-runner.js`** — sequential module pipeline (`run()` called on each module)
 
-The build output is an IIFE (`builds/respec-w3c.js`). Rollup captures `document.currentScript` at bundle time for `import.meta.url` resolution.
+The build output is an IIFE (`builds/respec-w3c.js`). Rolldown captures `document.currentScript` at bundle time for `import.meta.url` resolution.
 
 ## Key modules
 

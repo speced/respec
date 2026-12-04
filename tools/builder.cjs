@@ -1,48 +1,71 @@
 #!/usr/bin/env node
 "use strict";
-const sade = require("sade");
 const { styleText } = require("node:util");
-const { readFileSync } = require("fs");
-const path = require("path");
-const rollup = require("rollup");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const sade = require("sade");
+const rolldown = require("rolldown");
 
-/** @param {{ entries: Array<{ find: string | RegExp, replacement: string }> }} opts */
-function alias({ entries }) {
-  return {
-    name: "alias",
-    resolveId(source, importer) {
-      for (const { find, replacement } of entries) {
-        if (find instanceof RegExp ? find.test(source) : source === find) {
-          const resolved = source.replace(find, replacement);
-          if (importer && resolved.startsWith(".")) {
-            return path.resolve(path.dirname(importer), resolved);
-          }
-          return resolved;
-        }
-      }
-      return null;
-    },
-  };
-}
-
+const rootPath = p => path.join(__dirname, "..", p);
 const rel = p => path.relative(process.cwd(), p);
 
 /**
  * @param {object} opts
  * @param {RegExp[]} opts.include
+ * @param {boolean} [opts.minify] Minify JS modules before embedding them.
+ * @returns {import('rolldown').Plugin}
  */
 function string(opts) {
   return {
+    name: "string",
     transform(code, id) {
       if (!opts.include.some(re => re.test(id))) return;
 
       if (id.endsWith(".runtime.js")) {
         code = `(() => {\n${code}})()`;
       }
+      if (opts.minify && id.endsWith(".js")) {
+        const { minifySync } = require("rolldown/utils");
+        const min = minifySync(id, code);
+        if (min.errors.length) throw new Error(min.errors[0].message);
+        code = min.code;
+      }
 
       return {
         code: `export default ${JSON.stringify(code)};`,
         map: { mappings: "" },
+        moduleType: "js",
+      };
+    },
+  };
+}
+
+/**
+ * Minifies the CSS in `*.css.js` modules. Each module is a plain string once
+ * its `${}` values are resolved, so import it and minify the result, rather
+ * than parse the template literal.
+ * @returns {import('rolldown').Plugin}
+ */
+function minifyCss() {
+  return {
+    name: "minify-css",
+    async transform(_code, id) {
+      if (!id.endsWith(".css.js")) return;
+      const { transform } = require("lightningcss");
+      const { default: css } = await import(pathToFileURL(id).href);
+      const { code } = transform({
+        filename: id,
+        code: Buffer.from(css),
+        minify: true,
+        // Without targets, media queries become range syntax (`width >= 30em`),
+        // which older browsers do not read.
+        targets: { chrome: 90 << 16, firefox: 90 << 16, safari: 15 << 16 },
+      });
+      return {
+        code: `export default ${JSON.stringify(code.toString())};`,
+        map: { mappings: "" },
+        moduleType: "js",
       };
     },
   };
@@ -69,44 +92,56 @@ const Builder = {
     const outPath = path.join(buildPath, outFile);
     const version = this.getRespecVersion();
 
-    /** @type {import("rollup").InputOptions} */
+    /** @type {import("rolldown").InputOptions} */
     const inputOptions = {
       input: require.resolve(`../profiles/${name}.js`),
       plugins: [
-        !debug && require("@rollup/plugin-terser").default(),
-        alias({
-          entries: [{ find: /^text!(.*)/, replacement: "./$1" }],
-        }),
         string({
-          include: [/\.runtime\.js$/, /\.svg$/, /respec-worker\.js$/],
+          minify: !debug,
+          include: [/\.runtime\.js$/, /respec-worker\.js$/],
         }),
-        !debug &&
-          require("rollup-plugin-minify-html-literals").default({
-            include: [/\.css\.js$/],
-            options: {
-              minifyOptions: {
-                minifyCSS: { format: "keep-breaks" },
-              },
-              // disable html`` minification
-              shouldMinify: () => false,
-              shouldMinifyCSS: ({ tag }) => !debug && tag === "css",
-            },
-          }),
+        !debug && minifyCss(),
       ],
-      onwarn(warning, warn) {
-        if (warning.code !== "CIRCULAR_DEPENDENCY") {
-          warn(warning);
+      resolve: {
+        // `text!` imports fail in the browser, so source builds fall back to
+        // fetching the file. The bundle swaps them for the file's contents.
+        alias: {
+          "text!./clipboard.runtime.js": rootPath(
+            "src/core/clipboard.runtime.js"
+          ),
+          "text!./diagrams.runtime.js": rootPath(
+            "src/core/diagrams.runtime.js"
+          ),
+          "text!./dfn-panel.runtime.js": rootPath(
+            "src/core/dfn-panel.runtime.js"
+          ),
+          "text!./highlight-vars.runtime.js": rootPath(
+            "src/core/highlight-vars.runtime.js"
+          ),
+          "text!../../worker/respec-worker.js": rootPath(
+            "worker/respec-worker.js"
+          ),
+        },
+      },
+      platform: "browser",
+      transform: { define: { "import.meta.url": "_respecScriptUrl" } },
+      onLog(level, log, defaultHandler) {
+        if (log.code !== "CIRCULAR_DEPENDENCY") {
+          defaultHandler(level, log);
         }
       },
     };
 
-    /** @type {import("rollup").OutputOptions} */
+    /** @type {import("rolldown").OutputOptions} */
     const outputOptions = {
       file: outPath,
-      inlineDynamicImports: true,
+      codeSplitting: false,
       format: "iife",
+      minify: !debug,
       sourcemap: true,
       banner: `window.respecVersion = "${version}";\n`,
+      intro: `const _respecScriptUrl = (s => (s && s.tagName === 'SCRIPT' && s.src)
+       || new URL(${JSON.stringify(outFile)}, document.baseURI).href)(document.currentScript);`,
     };
 
     return { inputOptions, outputOptions };
@@ -120,18 +155,18 @@ const Builder = {
   async build({ name, debug = false }) {
     const { inputOptions, outputOptions } = this._getOptions(name, { debug });
     console.log(`Building ${rel(inputOptions.input)}. Please wait...`);
-    const bundle = await rollup.rollup(inputOptions);
+    const bundle = await rolldown.rolldown(inputOptions);
     await bundle.write(outputOptions);
     console.log(`  Wrote ${rel(outputOptions.file)}.`);
   },
 
   watch({ name, debug }) {
     const { inputOptions, outputOptions } = this._getOptions(name, { debug });
-    const watcher = rollup.watch({ ...inputOptions, output: outputOptions });
+    const watcher = rolldown.watch({ ...inputOptions, output: outputOptions });
     watcher.on("event", async ev => {
       switch (ev.code) {
         case "BUNDLE_START":
-          console.log(`Building ${rel(ev.input)}. Please wait...`);
+          console.log(`Building ${rel(inputOptions.input)}. Please wait...`);
           break;
         case "BUNDLE_END":
           console.log(
