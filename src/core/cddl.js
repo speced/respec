@@ -731,8 +731,17 @@ export async function run() {
   // Step 3: Resolve pending references (forward references across blocks)
   resolvePendingRefs(document.body, state.definitions);
 
-  // Warn about any still-unresolved pending refs (likely typos)
+  // xref looks names up as concepts and ignores case, so only hand over names
+  // where the author cited a spec. Elsewhere, warn about the likely typo.
   document.querySelectorAll("[data-cddl-pending]").forEach(span => {
+    if (span.closest("[data-cite]")) {
+      const link = document.createElement("a");
+      link.className = "cddl-name";
+      link.dataset.linkType = "dfn";
+      link.textContent = span.textContent;
+      span.replaceWith(link);
+      return;
+    }
     const typeName = span.getAttribute("data-cddl-pending");
     showWarning(`No CDDL definition found for \`${typeName}\`.`, name, {
       elements: [/** @type {HTMLElement} */ (span)],
