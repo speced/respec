@@ -2590,14 +2590,15 @@ describe("Core - Diagrams", () => {
       null,
       "display: block; width: 900px"
     );
-    const win = doc.defaultView;
     const drawnCard = doc.querySelector(
       ".diagram-container:not(.diagram-container--error)"
     );
     const errorCard = doc.querySelector(".diagram-container--error");
 
     drawnCard.classList.add("diagram-container--active");
-    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    // Safari never calls a frame callback in an iframe that is scrolled out of
+    // view, and the iframes pile up below the fold, so wait on a timer instead.
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     const buttons = [
       drawnCard.querySelector(".diagram-toolbar .respec-button-copy-paste"),
@@ -2645,7 +2646,9 @@ describe("Core - Diagrams", () => {
     expect(errorCard).withContext("error card").not.toBeNull();
 
     drawnCard.classList.add("diagram-container--active");
-    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    // Safari never calls a frame callback in an iframe that is scrolled out of
+    // view, and the iframes pile up below the fold, so wait on a timer instead.
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     const drawnLabel = drawnCard.querySelector(".diagram-label");
     const drawnToolbar = drawnCard.querySelector(".diagram-toolbar");
