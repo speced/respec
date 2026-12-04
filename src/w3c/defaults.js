@@ -44,6 +44,7 @@ const w3cDefaults = {
   doJsonLd: false,
   logos: [],
   xref: true,
+  diagrams: true,
   wgId: "",
   otherLinks: [],
   excludeGithubLinks: true,

@@ -102,11 +102,22 @@ function setupClipboard() {
   }
 
   /**
-   * The text a button copies: its code block, minus the part it says to ignore.
+   * The text a button copies: the text of the source elements it names, one
+   * per line, otherwise its code block minus the part it says to ignore.
    * @param {HTMLElement} button
    * @returns {string | null}
    */
   function getCopyText(button) {
+    const sourceSelector = button.dataset.copySource;
+    const container = button.dataset.copyContainer
+      ? button.closest(button.dataset.copyContainer)
+      : null;
+    if (sourceSelector && container) {
+      const sources = container.querySelectorAll(sourceSelector);
+      if (sources.length) {
+        return Array.from(sources, source => source.textContent).join("\n");
+      }
+    }
     const pre = button.closest("pre");
     if (!pre) return null;
     const clone = /** @type {HTMLElement} */ (pre.cloneNode(true));

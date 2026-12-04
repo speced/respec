@@ -11,10 +11,22 @@
  *
  */
 
-import { getElementIndentation } from "./utils.js";
+import { getElementIndentation, xmlEscape } from "./utils.js";
 import { marked } from "./import-maps.js";
+import { sub } from "./pubsubhub.js";
 
 export const name = "core/markdown";
+
+// Profiles without core/diagrams (AOM, DiNI) never set conf.diagrams, so a mermaid
+// fence there stays a plain code block. Read it when a fence renders, because
+// core/data-include renders markdown before this module's run().
+/** @type {Conf | undefined} */
+let runConf;
+// True while markdownToHtml parses text that never went through innerHTML.
+let parsingRawText = false;
+sub("start-all", (/** @type {Conf} */ conf) => (runConf = conf), {
+  once: true,
+});
 
 const gtEntity = /&gt;/gm;
 const ampEntity = /&amp;/gm;
@@ -34,6 +46,26 @@ class Renderer extends marked.Renderer {
       return `<pre class="idl">${code}</pre>`;
     }
 
+    // A mermaid fence is a figure, so core/figures numbers and lists it. An
+    // optional "title" in the info string becomes the figcaption. The text is
+    // HTML-escaped when the Markdown comes from the document's innerHTML (only
+    // & < > are) and raw when it comes from an include. Undo the escapes for
+    // the first kind only, so literal entity text in an include survives.
+    if (runConf?.diagrams && /^mermaid$/i.test(language)) {
+      const escapeOnce = (/** @type {string} */ text) =>
+        xmlEscape(
+          parsingRawText
+            ? text
+            : text
+                .replace(/&lt;/g, "<")
+                .replace(/&gt;/g, ">")
+                .replace(/&amp;/g, "&")
+        );
+      const caption = metaData.title
+        ? `<figcaption>${escapeOnce(metaData.title)}</figcaption>`
+        : "";
+      return `<figure><pre class="mermaid">${escapeOnce(code)}</pre>${caption}</figure>`;
+    }
     const html = super
       .code(/** @type {any} */ ({ ...token, lang: language }))
       .replace(`class="language-`, `class="`);
@@ -135,19 +167,24 @@ function normalizeIndent(text) {
  * @param {string} text
  * @param {object} options
  * @param {boolean} options.inline
+ * @param {boolean} [options.raw] the text is a file's contents, not innerHTML
  */
 export function markdownToHtml(text, options = { inline: false }) {
   const normalizedLeftPad = normalizeIndent(text);
   // As markdown is pulled from HTML, > and & are already escaped and
   // so blockquotes aren't picked up by the parser. This fixes it.
-  const potentialMarkdown = normalizedLeftPad
-    .replace(gtEntity, ">")
-    .replace(ampEntity, "&");
+  const potentialMarkdown = options.raw
+    ? normalizedLeftPad
+    : normalizedLeftPad.replace(gtEntity, ">").replace(ampEntity, "&");
 
-  const result = options.inline
-    ? marked.parseInline(potentialMarkdown, config)
-    : marked.parse(potentialMarkdown, config);
-  return result;
+  parsingRawText = !!options.raw;
+  try {
+    return options.inline
+      ? marked.parseInline(potentialMarkdown, config)
+      : marked.parse(potentialMarkdown, config);
+  } finally {
+    parsingRawText = false;
+  }
 }
 
 /**
@@ -171,7 +208,21 @@ function convertElement(element) {
     // which breaks reindentation algorithm
     pre.prepend("\n");
   }
+  // markdownToHtml decodes entities in innerHTML, which would turn the literal
+  // text `&lt;` in a diagram into `<`. Take diagram text out and put it back.
+  /** @type {string[]} */
+  const diagramTexts = [];
+  for (const pre of element.querySelectorAll("pre.mermaid")) {
+    pre.setAttribute("data-diagram-text", String(diagramTexts.length));
+    diagramTexts.push(pre.textContent ?? "");
+    pre.textContent = "";
+  }
   element.innerHTML = markdownToHtml(element.innerHTML);
+  for (const pre of element.querySelectorAll("pre[data-diagram-text]")) {
+    const index = Number(pre.getAttribute("data-diagram-text"));
+    pre.removeAttribute("data-diagram-text");
+    pre.textContent = diagramTexts[index];
+  }
 }
 
 /**

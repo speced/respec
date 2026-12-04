@@ -88,11 +88,15 @@ async function sendHighlightRequest(code, languages) {
 export async function run(conf) {
   // Nothing to highlight
   if (conf.noHighlightCSS) return;
+  // core/diagrams draws pre.mermaid only where conf.diagrams is on.
+  const skipped = conf.diagrams
+    ? ".idl, .cddl, .mermaid, .nohighlight"
+    : ".idl, .cddl, .nohighlight";
   const highlightables = [
     .../** @type {NodeListOf<HTMLElement>} */ (
       document.querySelectorAll(`
-    pre:not(.idl):not(.cddl):not(.nohighlight) > code:not(.nohighlight),
-    pre:not(.idl):not(.cddl):not(.nohighlight),
+    pre:not(${skipped}) > code:not(.nohighlight),
+    pre:not(${skipped}),
     code.highlight
   `)
     ),
