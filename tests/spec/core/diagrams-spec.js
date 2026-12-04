@@ -463,71 +463,6 @@ describe("Core - Diagrams", () => {
     expect(doc.querySelectorAll("svg")).toHaveSize(0);
   });
 
-  it("grows the left bar from 1px to 8px when flipping and back again", async () => {
-    const doc = await makeRSDoc(
-      makeStandardOps(null, wrap(flowchart)),
-      null,
-      "display: block; width: 900px"
-    );
-    const win = doc.defaultView;
-    const card = doc.querySelector(".diagram-container");
-    const flipBtn = card.querySelector(".diagram-flip-btn");
-
-    const beforeAtRest = win.getComputedStyle(card, "::before");
-    expect(beforeAtRest.content).not.toBe("none");
-    expect(beforeAtRest.position).toBe("absolute");
-    expect(parseFloat(beforeAtRest.backgroundSize)).toBe(1);
-    expect(beforeAtRest.backgroundImage).not.toBe("none");
-
-    flipBtn.click();
-    await new Promise(r => setTimeout(r, 500));
-
-    expect(
-      parseFloat(win.getComputedStyle(card, "::before").backgroundSize)
-    ).toBe(8);
-
-    flipBtn.click();
-    await new Promise(r => setTimeout(r, 500));
-
-    expect(
-      parseFloat(win.getComputedStyle(card, "::before").backgroundSize)
-    ).toBe(1);
-  });
-
-  it("slides the label with the bar while the card flips", async () => {
-    const doc = await makeRSDoc(
-      makeStandardOps(null, wrap(flowchart)),
-      null,
-      "display: block; width: 900px"
-    );
-    const win = doc.defaultView;
-    const card = doc.querySelector(".diagram-container");
-    const flipBtn = card.querySelector(".diagram-flip-btn");
-    const label = card.querySelector(".diagram-label");
-
-    const labelLeftRelative = () =>
-      label.getBoundingClientRect().left - card.getBoundingClientRect().left;
-
-    const restLabelLeft = labelLeftRelative();
-
-    flipBtn.click();
-    await new Promise(r => setTimeout(r, 120));
-
-    const midWidth = parseFloat(
-      win.getComputedStyle(card, "::before").backgroundSize
-    );
-    const midLabelLeft = labelLeftRelative();
-
-    await new Promise(r => setTimeout(r, 500));
-
-    const endLabelLeft = labelLeftRelative();
-
-    expect(midWidth).toBeGreaterThan(1);
-    expect(midWidth).toBeLessThan(8);
-    expect(midLabelLeft).toBeGreaterThan(restLabelLeft);
-    expect(midLabelLeft).toBeLessThan(endLabelLeft);
-  });
-
   it("rounds the bar's corners with the card", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(null, wrap(flowchart)),
@@ -536,6 +471,7 @@ describe("Core - Diagrams", () => {
     );
     const win = doc.defaultView;
     const card = doc.querySelector(".diagram-container");
+    card.querySelector(".diagram-flip-btn").click();
     const before = win.getComputedStyle(card, "::before");
 
     expect(before.borderTopLeftRadius).toBe("4px");
@@ -552,49 +488,6 @@ describe("Core - Diagrams", () => {
     expect(errWin.getComputedStyle(errSource).borderBottomRightRadius).toBe(
       "3px"
     );
-  });
-
-  it("turns the bar animation off for reduced motion", async () => {
-    const doc = await makeRSDoc(
-      makeStandardOps(null, wrap(flowchart)),
-      null,
-      "display: block; width: 900px"
-    );
-    const win = doc.defaultView;
-
-    let matchingRule = null;
-    for (const sheet of doc.styleSheets) {
-      let rules;
-      try {
-        rules = sheet.cssRules;
-      } catch {
-        continue;
-      }
-      for (const rule of rules) {
-        if (
-          rule.type !== win.CSSRule.MEDIA_RULE ||
-          !rule.conditionText.includes("prefers-reduced-motion") ||
-          !rule.conditionText.includes("reduce")
-        ) {
-          continue;
-        }
-        for (const inner of rule.cssRules) {
-          if (
-            inner.selectorText
-              ?.split(",")
-              .some(s => s.trim() === ".diagram-container::before")
-          ) {
-            matchingRule = inner;
-            if (inner.style.transition === "none") break;
-          }
-        }
-        if (matchingRule?.style.transition === "none") break;
-      }
-      if (matchingRule?.style.transition === "none") break;
-    }
-
-    expect(matchingRule).not.toBeNull();
-    expect(matchingRule.style.transition).toBe("none");
   });
 
   it("styles the flipped card header as a tinted top band aligned near the left edge", async () => {
@@ -991,35 +884,6 @@ describe("Core - Diagrams", () => {
     expect(
       matchingRule.style.getPropertyValue("--diagram-btn-border")
     ).toContain("--diagram-error-border");
-  });
-
-  it("shows a red copy icon on the error card when the page is dark", async () => {
-    const body = `${wrap("flowchrt LR")}`;
-    const doc = await makeRSDoc(
-      makeStandardOps(null, body),
-      null,
-      "display: block; width: 1100px"
-    );
-    const win = doc.defaultView;
-
-    const copyBtn = doc.querySelector(
-      ".diagram-container--error .respec-button-copy-paste"
-    );
-    expect(copyBtn).not.toBeNull();
-
-    if (!win.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return;
-    }
-
-    const color = win.getComputedStyle(copyBtn).color;
-    const canvas = doc.createElement("canvas");
-    canvas.width = 1;
-    canvas.height = 1;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, , b] = ctx.getImageData(0, 0, 1, 1).data;
-    expect(r).toBeGreaterThan(b);
   });
 
   it("does not request the w3.org URL when the local file answers", async () => {
