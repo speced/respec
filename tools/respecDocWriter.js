@@ -163,6 +163,8 @@ async function useLocalReSpec(page, log) {
     log(`Intercepted ${url} to respond with ${relPath}`);
     await request.respond({
       contentType: "text/javascript; charset=utf-8",
+      // ReSpec fetches the diagram renderer, and a cross-origin fetch needs this header.
+      headers: { "Access-Control-Allow-Origin": "*" },
       body: await readFile(localPath),
     });
   });
@@ -179,12 +181,14 @@ function isRespecScript(req) {
   }
 
   const { host, pathname: path } = new URL(req.url());
+  // useLocalReSpec needs a bundle name in the path, so reject other files here.
+  const isBundle = /\/respec-[\w-]+(?:\.js)?$/.test(path);
   switch (host) {
     case "www.w3.org":
-      return path.startsWith("/Tools/respec/");
+      return isBundle && path.startsWith("/Tools/respec/");
     case "w3c.github.io":
     case "speced.github.io":
-      return path.startsWith("/respec/builds/");
+      return isBundle && path.startsWith("/respec/builds/");
     default:
       // localhost, file://, and everything else
       return /\/builds\/respec-[\w-]+\.js$/.test(path);

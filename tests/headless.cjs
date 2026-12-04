@@ -91,30 +91,72 @@ describe("Headless (examples)", () => {
       );
     expect(hasInterceptedPele).toBe(true);
   });
+
+  it("renders the diagram into the generated HTML with --use-local", async () => {
+    const exe = toExecutable(
+      toCommand(
+        `http://localhost:${port}/tests/data/hosted-respec-with-diagram.html`,
+        {
+          useLocal: true,
+          stdout: true,
+        }
+      )
+    );
+    const html = await exe.runForHtml();
+    expect(html).toContain("<svg");
+    expect(html).toContain("diagram-container");
+  });
+
+  it("does not intercept unrelated requests to the hosted ReSpec folder with --use-local", async () => {
+    const exe = toExecutable(
+      toCommand(
+        `http://localhost:${port}/tests/data/hosted-respec-with-unrelated-fetch.html`,
+        {
+          useLocal: true,
+        }
+      )
+    );
+    const logs = await exe.run();
+    const hasInterceptedConfig = logs
+      .split(/\r?\n/)
+      .some(
+        line => line.includes("Intercepted") && line.includes("config.json")
+      );
+    expect(hasInterceptedConfig).toBe(false);
+  });
 });
 
-function toCommand(src, { useLocal = false } = {}) {
-  const command = `node ./tools/respec2html.js ${src}`;
+function toCommand(src, { useLocal = false, stdout = false } = {}) {
+  const output = stdout ? " stdout" : "";
+  const command = `node ./tools/respec2html.js ${src}${output}`;
   const options = ["-e", `--timeout ${processingTimeout}`, "--verbose"];
   if (useLocal) options.push("--use-local");
   return `${command} ${options.join(" ")}`;
 }
 
 function toExecutable(cmd) {
+  const execCmd = () => {
+    const env = { ...process.env, FORCE_COLOR: "0" };
+    return new Promise((resolve, reject) => {
+      exec(cmd, { env }, (err, stdout, stderr) => {
+        if (err) {
+          return reject(err);
+        }
+        resolve({ stdout, stderr });
+      });
+    });
+  };
   return {
     get cmd() {
       return cmd;
     },
-    run() {
-      const env = { ...process.env, FORCE_COLOR: "0" };
-      return new Promise((resolve, reject) => {
-        exec(cmd, { env }, (err, _stdout, stderr) => {
-          if (err) {
-            return reject(err);
-          }
-          resolve(stderr);
-        });
-      });
+    async run() {
+      const { stderr } = await execCmd();
+      return stderr;
+    },
+    async runForHtml() {
+      const { stdout } = await execCmd();
+      return stdout;
     },
   };
 }
