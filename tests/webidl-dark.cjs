@@ -180,7 +180,7 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
       os: "dark",
       params: {
         ...OPT_IN,
-        style: ":root{--def-border:rgb(1,2,3);--defrow-border:rgb(250,250,250)}",
+        style: ":root{--def-border:rgb(1,2,3)!important;--defrow-border:rgb(250,250,250)!important}",
       },
     });
     const m = await measure(page, [".idlHeader"]);
