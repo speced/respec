@@ -1647,6 +1647,37 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     expect(warnings).toHaveSize(0);
   });
 
+  it("warns when a partial interface Navigator has a local dfn, as in mediacapture-main", async () => {
+    const body = `
+      <section>
+        <h3><dfn>Navigator</dfn> Interface Extensions</h3>
+        <div>
+          <pre class="idl"
+>partial interface Navigator {
+  [SameObject, SecureContext] readonly attribute MediaDevices mediaDevices;
+};</pre>
+        </div>
+      </section>
+      <section>
+        <div>
+          <pre class="idl"
+>partial interface Navigator {
+  [SecureContext] undefined getUserMedia(MediaStreamConstraints constraints);
+};</pre>
+        </div>
+      </section>
+    `;
+    const ops = makeStandardOps(null, body);
+    const doc = await makeRSDoc(ops);
+    const warnings = doc.respec.warnings.filter(
+      w => w.plugin === "core/webidl" && w.message.includes("partial")
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("Navigator");
+    expect(warnings[0].elements).toEqual([doc.querySelector("h3 > dfn")]);
+    expect(warnings[0].hint).toContain("data-cite");
+  });
+
   it("autolinks partial definitions", async () => {
     const body = `
       <section data-dfn-for="EventInit">
