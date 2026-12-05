@@ -1,7 +1,8 @@
 // @ts-check
-import { createCopyButton, injectCopyScript } from "./clipboard.js";
 import { addHashId } from "./utils.js";
+import { createCopyButton } from "./clipboard.js";
 import css from "../styles/grammar.css.js";
+import { insertStyle } from "./insert-style.js";
 
 export const name = "core/grammar-boxes";
 
@@ -58,20 +59,11 @@ export async function run() {
 
   if (!blocks.length) return;
 
-  // Inject CSS once.
-  const style = document.createElement("style");
-  style.textContent = css;
-  const anchor = document.querySelector("head link, head > *:last-child");
-  if (anchor) {
-    anchor.before(style);
-  } else {
-    document.head.append(style);
-  }
+  insertStyle(css, {
+    before: document.querySelector("head link, head > *:last-child"),
+  });
 
   blocks.forEach(({ pre, label, lang }) =>
     processGrammarBlock(pre, label, lang)
   );
-
-  // Inject the runtime copy-paste script (survives document export).
-  injectCopyScript();
 }
