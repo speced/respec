@@ -68,7 +68,10 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
         resolve();
       })
     );
-    browser = await puppeteer.launch({ headless: true, timeout: LAUNCH_TIMEOUT });
+    browser = await puppeteer.launch({
+      headless: true,
+      timeout: LAUNCH_TIMEOUT,
+    });
   });
 
   afterAll(async () => {
@@ -122,7 +125,10 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
       };
       const out = {};
       for (const sel of sels) {
-        const target = sel === ".idlHeader" ? document.querySelector(".idlHeader") : document.querySelector(`pre.idl ${sel}`);
+        const target =
+          sel === ".idlHeader"
+            ? document.querySelector(".idlHeader")
+            : document.querySelector(`pre.idl ${sel}`);
         if (!target) {
           out[sel] = null;
           continue;
@@ -180,7 +186,8 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
       os: "dark",
       params: {
         ...OPT_IN,
-        style: ":root{--def-border:rgb(1,2,3)!important;--defrow-border:rgb(250,250,250)!important}",
+        style:
+          ":root{--def-border:rgb(1,2,3)!important;--defrow-border:rgb(250,250,250)!important}",
       },
     });
     const m = await measure(page, [".idlHeader"]);
