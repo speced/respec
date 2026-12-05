@@ -830,6 +830,9 @@ describe("Core - Diagrams", () => {
 
       for (const { label, el } of targets) {
         expect(el).withContext(`${name} page: ${label}`).not.toBeNull();
+        // getComputedStyle(null) throws a TypeError from the iframe's realm,
+        // which Jasmine cannot format, so the failed expectation above is lost.
+        if (!el) continue;
         const color = doc.defaultView.getComputedStyle(el).color;
         const ratio = contrastRatio(toRgb(color, bg), bgRgb);
         expect(ratio)
