@@ -1,17 +1,10 @@
 // A module worker, so the rewriting rule lives in one file rather than a copy
 // here: a classic worker's `importScripts` would resolve against this script's
 // root path and 404, which fails installation.
-import {
-  createBibliographyCache,
-  isCacheable,
-} from "/spec/bibliography-cache.js";
 import { rewriteServiceUrl } from "/spec/service-origin-rewrite.js";
 
 /** @type {Map<string, string>} origin -> replacement origin */
 let origins = new Map();
-let originsKey = "[]";
-
-const bibliography = createBibliographyCache();
 
 /** @type {string[]} */
 const redirects = [];
@@ -27,17 +20,11 @@ self.addEventListener("activate", event =>
 self.addEventListener("message", event => {
   const [port] = event.ports;
   switch (event.data?.type) {
-    case "configure": {
+    case "configure":
       origins = new Map(event.data.origins);
-      // Every document sends the same origins, so a changed set is the only
-      // sign that a spec changed where services live.
-      const key = JSON.stringify([...origins].sort());
-      if (key !== originsKey) bibliography.clear();
-      originsKey = key;
       redirects.length = 0;
       port?.postMessage({ ok: true });
       break;
-    }
     case "report":
       port?.postMessage({ redirects: [...redirects] });
       break;
@@ -47,13 +34,8 @@ self.addEventListener("message", event => {
 self.addEventListener("fetch", event => {
   const target = rewriteServiceUrl(event.request.url, origins);
   // Everything the suite loads comes through here, so anything unmapped must
-  // fall through to the browser untouched, except a plain bibliography read.
-  if (target === event.request.url) {
-    if (isCacheable(event.request)) {
-      event.respondWith(bibliography.respond(event.request));
-    }
-    return;
-  }
+  // fall through to the browser untouched.
+  if (target === event.request.url) return;
   redirects.push(target);
   event.respondWith(forward(event.request, target));
 });
