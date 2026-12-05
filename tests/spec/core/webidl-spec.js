@@ -1674,7 +1674,10 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     );
     expect(warnings).toHaveSize(1);
     expect(warnings[0].message).toContain("Navigator");
-    expect(warnings[0].elements).toEqual([doc.querySelector("h3 > dfn")]);
+    expect(warnings[0].elements).toHaveSize(1);
+    expect(warnings[0].elements[0].localName).toBe("dfn");
+    expect(warnings[0].elements[0].textContent).toBe("Navigator");
+    expect(warnings[0].elements[0].parentElement.localName).toBe("h2");
     expect(warnings[0].hint).toContain("data-cite");
   });
 
