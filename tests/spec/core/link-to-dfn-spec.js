@@ -430,4 +430,57 @@ describe("Core — Link to definitions", () => {
     expect(a.classList).toContain("internalDFN");
     expect(a.classList).not.toContain("respec-offending-element");
   });
+
+  describe("issue 4133: scoped element-attr links", () => {
+    // Made-up names keep these tests off the xref network path.
+    it("links [^ el/attr ^] to a dfn that uses data-dfn-for", async () => {
+      const body = `
+        <section>
+          <p><dfn id="d1" data-dfn-for="fakeel" data-dfn-type="element-attr">fakeattr</dfn></p>
+          <p id="link-test">[^ fakeel/fakeattr ^]</p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const a = doc.querySelector("#link-test a");
+      expect(a.hash).toBe("#d1");
+    });
+
+    it("links <a data-lt='el/attr'> to a dfn that uses data-dfn-for", async () => {
+      const body = `
+        <section>
+          <p><dfn id="d1" data-dfn-for="fakeel" data-dfn-type="element-attr">fakeattr</dfn></p>
+          <p><a id="reporter-link" data-lt="fakeel/fakeattr" data-link-type="element-attr"></a></p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const a = doc.getElementById("reporter-link");
+      expect(a.hash).toBe("#d1");
+      expect(a.classList).not.toContain("respec-offending-element");
+    });
+
+    it("links [^ el/attr ^] to <dfn data-lt='el/attr'> with made-up names", async () => {
+      const body = `
+        <section>
+          <p><dfn id="d1" data-lt="fakeel/fakeattr" data-dfn-type="element-attr">The fakeattr attribute</dfn></p>
+          <p id="link-test">[^ fakeel/fakeattr ^]</p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const a = doc.querySelector("#link-test a");
+      expect(a.hash).toBe("#d1");
+    });
+
+    it("keeps the el/attr link when a plain dfn named attr is defined later", async () => {
+      const body = `
+        <section>
+          <p><dfn id="d1" data-lt="fakeel/fakeattr" data-dfn-type="element-attr">The fakeattr attribute</dfn></p>
+          <p><dfn id="d2" data-dfn-type="element-attr">fakeattr</dfn></p>
+          <p id="link-test">[^ fakeel/fakeattr ^]</p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const a = doc.querySelector("#link-test a");
+      expect(a.hash).toBe("#d1");
+    });
+  });
 });
