@@ -33,29 +33,20 @@ const isProbablySlotRegex = /\[\[.+\]\]/;
 
 /** Valid types for the `!!type` disambiguation suffix in `{{ }}` inline IDL syntax */
 const validTypeHints = new Set([
-  "abstract-op",
-  "attr-value",
   "attribute",
   "callback",
   "const",
   "dict-member",
-  "dfn",
   "dictionary",
-  "element",
-  "element-attr",
-  "element-state",
   "enum",
   "enum-value",
   "event",
   "exception",
   "extended-attribute",
-  "http-header",
   "interface",
   "interface-mixin",
   "method",
   "namespace",
-  "permission",
-  "scheme",
   "typedef",
 ]);
 
