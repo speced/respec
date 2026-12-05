@@ -1,6 +1,7 @@
 // @ts-check
 // Shared jasmine-browser-runner settings for the unit and integration suites.
 // Run a suite with: npx jasmine-browser-runner runSpecs --config=tests/<suite>/jasmine-browser.mjs
+import { LiveSpecReporter } from "./live-spec-reporter.mjs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -142,6 +143,9 @@ export function createConfig(specFiles) {
     esmFilenameExtension: ".js",
     browser,
     middleware,
-    reporters,
+    // LiveSpecReporter replaces the built-in console reporter; it is created
+    // here because the reporter keeps failures between runs.
+    useConsoleReporter: false,
+    reporters: [new LiveSpecReporter(), ...reporters],
   };
 }
