@@ -47,23 +47,21 @@ function processGrammarBlock(pre, label, lang) {
 }
 
 export async function run() {
-  /** @type {Array<{pre: HTMLPreElement, label: string, lang: string}>} */
-  const blocks = [];
-  GRAMMARS.forEach((label, lang) => {
-    document
-      .querySelectorAll(`pre.${lang}:not([data-no-grammar])`)
-      .forEach(pre => {
-        blocks.push({ pre: /** @type {HTMLPreElement} */ (pre), label, lang });
-      });
-  });
-
-  if (!blocks.length) return;
+  /** @type {NodeListOf<HTMLPreElement>} */
+  const pres = document.querySelectorAll(
+    "pre:is(.abnf, .ebnf, .bnf):not([data-no-grammar])"
+  );
+  if (!pres.length) return;
 
   insertStyle(css, {
     before: document.querySelector("head link, head > *:last-child"),
   });
 
-  blocks.forEach(({ pre, label, lang }) =>
-    processGrammarBlock(pre, label, lang)
-  );
+  // A pre with several grammar classes is boxed once, as the first one listed in GRAMMARS.
+  pres.forEach(pre => {
+    const [lang, label] = /** @type {[string, string]} */ (
+      [...GRAMMARS].find(([cls]) => pre.classList.contains(cls))
+    );
+    processGrammarBlock(pre, label, lang);
+  });
 }
