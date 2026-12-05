@@ -7,95 +7,72 @@ import {
   makeStandardOps,
 } from "../SpecHelper.js";
 
-describe("Core — Title", () => {
+describe("Core - Title", () => {
   afterAll(flushIframes);
 
-  it("uses id='document-title' when another element already uses id='title'", async () => {
-    const body = `
-      <span id="title">not the title</span>
-      <h1>My Spec Title</h1>
-      ${makeDefaultBody()}
-    `;
-    const ops = makeStandardOps(null, body);
-    const doc = await makeRSDoc(ops);
+  const fromTitlePlugin = item => item.plugin === "core/title";
 
-    // The h1 should fall back to id="document-title"
-    const h1 = doc.querySelector("h1.title");
-    expect(h1).toBeTruthy();
-    expect(h1.id).toBe("document-title");
-
-    // The original id="title" element should still exist
-    const original = doc.getElementById("title");
-    expect(original).toBeTruthy();
-    expect(original.localName).toBe("span");
-
-    // An error should have been shown
-    const errors = doc.respec.errors.filter(err => err.plugin === "core/title");
-    expect(errors).toHaveSize(1);
-    expect(errors[0].message).toContain('id="title"');
-  });
-
-  it("uses id='title' normally when there is no collision", async () => {
-    const body = `
-      <h1 id="title">My Spec Title</h1>
-      ${makeDefaultBody()}
-    `;
-    const ops = makeStandardOps(null, body);
-    const doc = await makeRSDoc(ops);
-
-    const h1 = doc.querySelector("h1#title");
-    expect(h1).toBeTruthy();
-    expect(h1.id).toBe("title");
-
-    const errors = doc.respec.errors.filter(err => err.plugin === "core/title");
-    expect(errors).toHaveSize(0);
-  });
-
-  // Markup from https://github.com/speced/respec/issues/4712: the author's own
-  // vocabulary section uses id="title" and no <h1> is written.
-  const reporterBody = `
-    <section id="title"><h4>title</h4><p>A vocabulary term.</p></section>
-    ${makeDefaultBody()}
-  `;
-
-  function titleDiagnostics(doc) {
-    return [...doc.respec.errors, ...doc.respec.warnings].filter(
-      item => item.plugin === "core/title"
+  async function build(markup) {
+    return await makeRSDoc(
+      makeStandardOps(null, `${markup}${makeDefaultBody()}`)
     );
   }
 
-  it("keeps the author's section reachable at #title and reports the clash", async () => {
-    const doc = await makeRSDoc(makeStandardOps(null, reporterBody));
+  it("uses id='title' for the generated heading when nothing else uses it", async () => {
+    const doc = await build("");
+    expect(doc.querySelector("h1.title").id).toBe("title");
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(0);
+    expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(0);
+  });
+
+  it("keeps the author's section at #title, gives the heading another id, and warns", async () => {
+    const doc = await build(
+      `<section id="title"><h4>title</h4><p>A vocabulary term.</p></section>`
+    );
 
     expect(doc.querySelectorAll('[id="title"]')).toHaveSize(1);
     expect(doc.getElementById("title").localName).toBe("section");
 
     const h1 = doc.querySelector("h1.title");
-    expect(h1).toBeTruthy();
-    expect(h1.id).not.toBe("title");
-    expect(h1.textContent.trim()).not.toBe("");
+    expect(h1.id).toBe("document-title");
+    expect(doc.querySelector(".head h1.title")).toBe(h1);
 
-    expect(titleDiagnostics(doc)).toHaveSize(1);
-  });
-
-  it("points back-to-top at the generated heading, not the author's section", async () => {
-    const doc = await makeRSDoc(makeStandardOps(null, reporterBody));
+    const warnings = doc.respec.warnings.filter(fromTitlePlugin);
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain('id="title"');
+    expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(0);
 
     const href = doc.querySelector("#back-to-top a").getAttribute("href");
-    const h1 = doc.querySelector("h1.title");
-    expect(href).toBe(`#${h1.id}`);
-    expect(doc.getElementById(href.slice(1))).toBe(h1);
+    expect(href).toBe("#document-title");
   });
 
-  it("keeps both ids and reports the clash when the author writes h1#title and a section with id='title'", async () => {
-    const body = `
-      <h1 id="title">My Spec Title</h1>
-      <section id="title"><h4>title</h4></section>
-      ${makeDefaultBody()}
-    `;
-    const doc = await makeRSDoc(makeStandardOps(null, body));
+  it("picks a free id when 'document-title' is already taken", async () => {
+    const doc = await build(
+      `<span id="title"></span><span id="document-title"></span>`
+    );
+    const h1 = doc.querySelector("h1.title");
+    expect(h1.id).toBe("document-title-0");
+    expect(doc.querySelectorAll(`[id="${h1.id}"]`)).toHaveSize(1);
+  });
 
-    expect(doc.querySelectorAll('[id="title"]')).toHaveSize(2);
-    expect(titleDiagnostics(doc)).toHaveSize(1);
+  it("uses the generated heading when a bare <h1> sits next to another id='title'", async () => {
+    const doc = await build(
+      `<span id="title">not the title</span><h1>My Spec Title</h1>`
+    );
+    expect(doc.querySelector("h1.title").id).toBe("document-title");
+    expect(doc.getElementById("title").localName).toBe("span");
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
+  });
+
+  it("keeps both ids and warns when the author writes h1#title and a section with id='title'", async () => {
+    const doc = await build(
+      `<h1 id="title">My Spec Title</h1>
+       <section id="title"><h4>title</h4></section>`
+    );
+    const owners = [...doc.querySelectorAll('[id="title"]')].map(
+      elem => elem.localName
+    );
+    expect(owners).toEqual(["h1", "section"]);
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
   });
 });
