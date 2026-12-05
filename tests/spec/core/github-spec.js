@@ -96,7 +96,8 @@ describe("Core - Github", () => {
     it("does not generate edDraftURI when explicitly set to empty string", async () => {
       const opts = {
         config: Object.assign(makeBasicConfig(), {
-          github: "speced/respec",
+          github: "w3c/pointerevents",
+          specStatus: "WD",
           edDraftURI: "",
         }),
         body: makeDefaultBody(),
@@ -104,6 +105,11 @@ describe("Core - Github", () => {
       const doc = await makeRSDoc(opts);
       const { respecConfig: conf } = doc.defaultView;
       expect(conf.edDraftURI).toBe("");
+      const dts = Array.from(doc.querySelectorAll(".head dt")).map(
+        dt => dt.textContent
+      );
+      expect(dts).not.toContain("Latest editor's draft:");
+      expect(dts).toContain("Feedback:");
     });
     it("supports custom newIssuesURL", async () => {
       const opts = {
@@ -116,13 +122,11 @@ describe("Core - Github", () => {
         }),
         body: makeDefaultBody(),
       };
-      delete opts.config.edDraftURI;
       const doc = await makeRSDoc(opts);
       const { respecConfig: conf } = doc.defaultView;
       expect(conf.github.newIssuesURL).toBe(
         "https://github.com/speced/respec/issues/new"
       );
-      // Also verify the rendered feedback link in the DOM uses the custom URL
       const fileABug = Array.from(doc.querySelectorAll("dd")).find(
         elem => elem.textContent.trim() === "File an issue"
       );
@@ -130,58 +134,37 @@ describe("Core - Github", () => {
       expect(fileABug.querySelector("a").href).toBe(
         "https://github.com/speced/respec/issues/new"
       );
-    });
-    it("renders no editor's draft row for edDraftURI '' with github (issue 5103)", async () => {
-      const opts = {
-        config: Object.assign(makeBasicConfig(), {
-          github: "w3c/pointerevents",
-          specStatus: "WD",
-          edDraftURI: "",
-        }),
-        body: makeDefaultBody(),
-      };
-      const doc = await makeRSDoc(opts);
-      const dts = Array.from(doc.querySelectorAll(".head dt")).map(
-        dt => dt.textContent
-      );
-      expect(dts).not.toContain("Latest editor's draft:");
-      expect(doc.querySelector(".head a[href*='w3c.github.io']")).toBeNull();
-      expect(dts).toContain("Feedback:");
-    });
-    it("renders an editor's draft row when edDraftURI is not set, with github (issue 5103 control)", async () => {
-      const opts = {
-        config: Object.assign(makeBasicConfig(), {
-          github: "w3c/pointerevents",
-          specStatus: "WD",
-        }),
-        body: makeDefaultBody(),
-      };
-      delete opts.config.edDraftURI;
-      const doc = await makeRSDoc(opts);
-      const dts = Array.from(doc.querySelectorAll(".head dt")).map(
-        dt => dt.textContent
-      );
-      expect(dts).toContain("Latest editor's draft:");
-    });
-    it("uses custom newIssuesURL in the header new issue link (issue 4317)", async () => {
-      const opts = {
-        config: Object.assign(makeBasicConfig(), {
-          github: {
-            repoURL: "https://github.com/myorg/myrepo/",
-            newIssuesURL: "https://github.com/myorg/myrepo/issues/new",
-          },
-        }),
-        body: makeDefaultBody(),
-      };
-      delete opts.config.edDraftURI;
-      const doc = await makeRSDoc(opts);
-      const links = Array.from(doc.querySelectorAll(".head a")).filter(
+      const headerLinks = Array.from(doc.querySelectorAll(".head a")).filter(
         a => a.textContent.trim() === "new issue"
       );
-      expect(links.length).toBe(1);
-      expect(links[0].href).toBe("https://github.com/myorg/myrepo/issues/new");
+      expect(headerLinks.length).toBe(1);
+      expect(headerLinks[0].href).toBe(
+        "https://github.com/speced/respec/issues/new"
+      );
     });
-    it("normalizes github object with custom pullsURL and commitHistoryURL", async () => {
+    for (const [label, newIssuesURL, message] of [
+      ["is not HTTPS", "http://example.com/new", "must use HTTPS"],
+      ["is not a URL", "not a url", "is not a valid URL"],
+    ]) {
+      it(`reports an error when newIssuesURL ${label}`, async () => {
+        const opts = {
+          config: Object.assign(makeBasicConfig(), {
+            github: {
+              repoURL: "https://github.com/speced/respec/",
+              newIssuesURL,
+            },
+          }),
+          body: makeDefaultBody(),
+        };
+        const doc = await makeRSDoc(opts);
+        const errors = doc.respec.errors.filter(err =>
+          err.message.includes("github.newIssuesURL")
+        );
+        expect(errors).toHaveSize(1);
+        expect(errors[0].message).toContain(message);
+      });
+    }
+    it("keeps custom pullsURL and commitHistoryURL in the normalized github object", async () => {
       const opts = {
         config: Object.assign(makeBasicConfig(), {
           github: {

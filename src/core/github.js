@@ -79,7 +79,7 @@ export async function run(conf) {
     rejectGithubPromise(msg);
     return;
   }
-  /** @type {{ repoURL?: string; branch?: string; pullsURL?: string; commitHistoryURL?: string }} */
+  /** @type {{ repoURL?: string; branch?: string; pullsURL?: string; commitHistoryURL?: string; newIssuesURL?: string }} */
   const ghConf = typeof conf.github === "string" ? {} : conf.github;
   let tempURL = ghConf.repoURL || String(conf.github);
   if (!tempURL.endsWith("/")) tempURL += "/";
@@ -105,26 +105,21 @@ export async function run(conf) {
   }
   const branch = ghConf.branch || "gh-pages";
   const issueBase = new URL("./issues/", ghURL).href;
-  let newIssuesURL;
-  if (
-    typeof conf.github === "object" &&
-    conf.github.hasOwnProperty("newIssuesURL")
-  ) {
+  let newIssuesURL = new URL("./new/choose", issueBase).href;
+  if (ghConf.newIssuesURL !== undefined) {
     try {
-      const url = new URL(String(conf.github.newIssuesURL));
+      const url = new URL(ghConf.newIssuesURL);
       if (url.protocol !== "https:") {
-        const msg = docLink`${"[github.newIssuesURL]"} must use HTTPS. (${String(conf.github.newIssuesURL)}).`;
+        const msg = docLink`${"[github.newIssuesURL]"} must use HTTPS. (${ghConf.newIssuesURL}).`;
         rejectGithubPromise(msg);
         return;
       }
       newIssuesURL = url.href;
     } catch {
-      const msg = docLink`${"[github.newIssuesURL]"} is not a valid URL. (${String(conf.github.newIssuesURL)}).`;
+      const msg = docLink`${"[github.newIssuesURL]"} is not a valid URL. (${ghConf.newIssuesURL}).`;
       rejectGithubPromise(msg);
       return;
     }
-  } else {
-    newIssuesURL = new URL("./new/choose", issueBase).href;
   }
 
   // Allow custom pullsURL and commitHistoryURL for monorepo scenarios
@@ -191,8 +186,8 @@ export async function run(conf) {
     }
   }
 
-  /** @type {Record<string, any>} */
   const newProps = {
+    edDraftURI: `https://${org.toLowerCase()}.github.io/${repo}/`,
     githubToken: undefined,
     githubUser: undefined,
     issueBase,
@@ -201,9 +196,6 @@ export async function run(conf) {
     pullBase: pullsURL,
     shortName: repo,
   };
-  if (!conf.hasOwnProperty("edDraftURI")) {
-    newProps.edDraftURI = `https://${org.toLowerCase()}.github.io/${repo}/`;
-  }
   // Assign new properties, but retain existing ones
   let githubAPI = "https://respec.org/github";
   if (conf.githubAPI) {
