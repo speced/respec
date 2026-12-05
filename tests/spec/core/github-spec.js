@@ -131,6 +131,56 @@ describe("Core - Github", () => {
         "https://github.com/speced/respec/issues/new"
       );
     });
+    it("renders no editor's draft row for edDraftURI '' with github (issue 5103)", async () => {
+      const opts = {
+        config: Object.assign(makeBasicConfig(), {
+          github: "w3c/pointerevents",
+          specStatus: "WD",
+          edDraftURI: "",
+        }),
+        body: makeDefaultBody(),
+      };
+      const doc = await makeRSDoc(opts);
+      const dts = Array.from(doc.querySelectorAll(".head dt")).map(
+        dt => dt.textContent
+      );
+      expect(dts).not.toContain("Latest editor's draft:");
+      expect(doc.querySelector(".head a[href*='w3c.github.io']")).toBeNull();
+      expect(dts).toContain("Feedback:");
+    });
+    it("renders an editor's draft row when edDraftURI is not set, with github (issue 5103 control)", async () => {
+      const opts = {
+        config: Object.assign(makeBasicConfig(), {
+          github: "w3c/pointerevents",
+          specStatus: "WD",
+        }),
+        body: makeDefaultBody(),
+      };
+      delete opts.config.edDraftURI;
+      const doc = await makeRSDoc(opts);
+      const dts = Array.from(doc.querySelectorAll(".head dt")).map(
+        dt => dt.textContent
+      );
+      expect(dts).toContain("Latest editor's draft:");
+    });
+    it("uses custom newIssuesURL in the header new issue link (issue 4317)", async () => {
+      const opts = {
+        config: Object.assign(makeBasicConfig(), {
+          github: {
+            repoURL: "https://github.com/myorg/myrepo/",
+            newIssuesURL: "https://github.com/myorg/myrepo/issues/new",
+          },
+        }),
+        body: makeDefaultBody(),
+      };
+      delete opts.config.edDraftURI;
+      const doc = await makeRSDoc(opts);
+      const links = Array.from(doc.querySelectorAll(".head a")).filter(
+        a => a.textContent.trim() === "new issue"
+      );
+      expect(links.length).toBe(1);
+      expect(links[0].href).toBe("https://github.com/myorg/myrepo/issues/new");
+    });
     it("normalizes github object with custom pullsURL and commitHistoryURL", async () => {
       const opts = {
         config: Object.assign(makeBasicConfig(), {
