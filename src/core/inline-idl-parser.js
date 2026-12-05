@@ -31,24 +31,8 @@ const methodSplitRegex = /\.?(\w+\(.*\)$)/;
 const slotSplitRegex = /\/(.+)/;
 const isProbablySlotRegex = /\[\[.+\]\]/;
 
-/** Valid types for the `!!type` disambiguation suffix in `{{ }}` inline IDL syntax */
-const validTypeHints = new Set([
-  "attribute",
-  "callback",
-  "const",
-  "dict-member",
-  "dictionary",
-  "enum",
-  "enum-value",
-  "event",
-  "exception",
-  "extended-attribute",
-  "interface",
-  "interface-mixin",
-  "method",
-  "namespace",
-  "typedef",
-]);
+/** Types that `renderAttribute` can use as a `!!type` suffix in `{{ }}` */
+const validTypeHints = new Set(["attribute", "const", "dict-member", "event"]);
 
 /**
  * @typedef {object} IdlBase
@@ -105,15 +89,9 @@ const validTypeHints = new Set([
 
 /**
  * @param {string} str
- * @returns {{ tokens: InlineIdl[], typeHint: string }}
+ * @returns {InlineIdl[]}
  */
 function parseInlineIDL(str) {
-  // Extract !!type suffix for type disambiguation (Bikeshed compat)
-  let typeHint = "";
-  if (str.includes("!!")) {
-    [str, typeHint] = str.split("!!", 2).map(s => s.trim());
-  }
-
   // If it's got [[ string ]], then split as an internal slot
   const isSlot = isProbablySlotRegex.test(str);
   const splitter = isSlot ? slotSplitRegex : methodSplitRegex;
@@ -241,7 +219,7 @@ function parseInlineIDL(str) {
     item.parent = list[i + 1] || null;
   });
   // return them in the order we found them...
-  return { tokens: results.reverse(), typeHint };
+  return results.reverse();
 }
 
 /**
@@ -321,18 +299,16 @@ function renderAttribute(details, typeHint) {
 /**
  * Method: .identifier(arg1, arg2, ...), identifier(arg1, arg2, ...)
  * @param {IdlMethod} details
- * @param {string} [typeHint]
  */
-function renderMethod(details, typeHint) {
+function renderMethod(details) {
   const { args, identifier, type, parent, renderParent } = details;
   const { renderText: text, renderArgs: textArgs } = details;
   const { identifier: linkFor } = parent || {};
   const argsText = htmlJoinComma(textArgs || args, htmlArgMapper);
   const searchText = `${identifier}(${args.join(", ")})`;
-  const xrefType = typeHint || type;
   const element = html`${parent && renderParent ? "." : ""}<a
       data-link-type="idl"
-      data-xref-type="${xrefType}"
+      data-xref-type="${type}"
       data-link-for="${linkFor}"
       data-xref-for="${linkFor}"
       data-lt="${searchText}"
@@ -400,9 +376,14 @@ function renderIdlPrimitiveType(details) {
  * @return {Node} html output
  */
 export function idlStringToHtml(str) {
-  let parsed;
+  let idl = str;
+  let typeHint = "";
+  if (str.includes("!!")) {
+    [idl, typeHint] = str.split("!!", 2).map(s => s.trim());
+  }
+  let results;
   try {
-    parsed = parseInlineIDL(str);
+    results = parseInlineIDL(idl);
   } catch (error) {
     const el = html`<span>{{ ${str} }}</span>`;
     const title = "Error: Invalid inline IDL string.";
@@ -412,17 +393,11 @@ export function idlStringToHtml(str) {
     });
     return el;
   }
-  const { tokens: results, typeHint: rawTypeHint } = parsed;
-  let typeHint = rawTypeHint;
   if (typeHint && !validTypeHints.has(typeHint)) {
-    const el = html`<span>{{ ${str} }}</span>`;
     showWarning(
-      `Unknown type hint "!!${typeHint}" in \`{{ ${str} }}\`. Falling back to default type resolution.`,
+      `Unsupported type hint "!!${typeHint}" in \`{{ ${str} }}\`. Falling back to default type resolution.`,
       "core/inlines",
-      {
-        elements: [el],
-        hint: `Common types: attribute, method, event, interface, dict-member, const, enum-value.`,
-      }
+      { hint: `Supported types: ${[...validTypeHints].join(", ")}.` }
     );
     typeHint = "";
   }
@@ -442,7 +417,7 @@ export function idlStringToHtml(str) {
         output.push(renderInternalSlot(details));
         break;
       case "method":
-        output.push(renderMethod(details, typeHint));
+        output.push(renderMethod(details));
         break;
       case "enum":
         output.push(renderEnum(details));

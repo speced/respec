@@ -1048,7 +1048,7 @@ describe("Core - Inlines", () => {
     const body = `
       <section data-dfn-for="ScreenOrientation">
         <h2><dfn>ScreenOrientation</dfn></h2>
-        <dfn data-dfn-type="event" data-dfn-for="ScreenOrientation">change</dfn>
+        <dfn id="so-change" data-dfn-type="event" data-dfn-for="ScreenOrientation">change</dfn>
         <p id="test">{{ ScreenOrientation/change!!event }}</p>
       </section>
     `;
@@ -1059,9 +1059,10 @@ describe("Core - Inlines", () => {
     expect(anchor.dataset.xrefType).toBe("event");
     expect(anchor.dataset.linkFor).toBe("ScreenOrientation");
     expect(anchor.textContent).toBe("change");
+    expect(anchor.getAttribute("href")).toBe("#so-change");
   });
 
-  it("resolves {{ Interface/name!!type }} to the event or the member of the same name", async () => {
+  it("resolves {{ Interface/name!!event }} and !!attribute to the event or the attribute of the same name", async () => {
     const body = `
       <section>
         <h2><dfn data-dfn-type="interface">Foo</dfn></h2>
@@ -1080,46 +1081,32 @@ describe("Core - Inlines", () => {
     `;
     const doc = await makeRSDoc(makeStandardOps(null, body));
     const hrefOf = id => doc.querySelector(`#${id} a`)?.getAttribute("href");
-    const hrefTo = id => `#${doc.getElementById(id).id}`;
     // Without a hint, the later definition wins, so the earlier one is unreachable.
-    expect(hrefOf("fooPlain")).toBe(hrefTo("foo-attr"));
-    expect(hrefOf("barPlain")).toBe(hrefTo("bar-event"));
-    expect(hrefOf("fooEvent")).toBe(hrefTo("foo-event"));
-    expect(hrefOf("fooAttr")).toBe(hrefTo("foo-attr"));
-    expect(hrefOf("barEvent")).toBe(hrefTo("bar-event"));
-    expect(hrefOf("barAttr")).toBe(hrefTo("bar-attr"));
+    expect(hrefOf("fooPlain")).toBe("#foo-attr");
+    expect(hrefOf("barPlain")).toBe("#bar-event");
+    expect(hrefOf("fooEvent")).toBe("#foo-event");
+    expect(hrefOf("fooAttr")).toBe("#foo-attr");
+    expect(hrefOf("barEvent")).toBe("#bar-event");
+    expect(hrefOf("barAttr")).toBe("#bar-attr");
   });
 
-  it("warns on unknown !!type hints and falls back to default", async () => {
+  it("warns on unsupported !!type hints and falls back to default", async () => {
     const body = `
       <section>
         <p id="test">{{ Window/event!!nonsense }}</p>
+        <p>{{ Window/event!!dfn }} {{ Window/event!!element }}</p>
       </section>
     `;
     const doc = await makeRSDoc(makeStandardOps(null, body));
     const para = doc.getElementById("test");
     const anchor = para.querySelector("a");
-    // Falls back to default (no type override), anchor still renders
     expect(anchor).withContext(para.innerHTML).toBeTruthy();
-    // data-xref-type should be the default for an attribute (no typeHint applied)
-    expect(anchor.dataset.xrefType).not.toBe("nonsense");
-    // A warning was emitted for the invalid type hint
+    expect(anchor.dataset.xrefType).toBe("attribute|dict-member|const");
     const warnings = inlinesWarningsFilter(doc);
-    expect(warnings.length).toBeGreaterThanOrEqual(1);
+    expect(warnings).toHaveSize(3);
     expect(warnings[0].message).toContain("!!nonsense");
-  });
-
-  it("warns on !!type hints that are not IDL types", async () => {
-    const body = `
-      <section>
-        <p id="test">{{ Window/event!!dfn }} {{ Window/event!!element }}</p>
-      </section>
-    `;
-    const doc = await makeRSDoc(makeStandardOps(null, body));
-    const warnings = inlinesWarningsFilter(doc);
-    expect(warnings).toHaveSize(2);
-    expect(warnings[0].message).toContain("!!dfn");
-    expect(warnings[1].message).toContain("!!element");
+    expect(warnings[1].message).toContain("!!dfn");
+    expect(warnings[2].message).toContain("!!element");
   });
 
   it("processes {{ forContext/term }} IDL", async () => {
