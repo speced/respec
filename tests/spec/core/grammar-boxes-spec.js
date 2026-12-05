@@ -1,193 +1,145 @@
 "use strict";
 
-import { flushIframes, makeRSDoc, makeStandardOps } from "../SpecHelper.js";
+import {
+  flushIframes,
+  getExportedDoc,
+  makeRSDoc,
+  makeStandardAomOps,
+  makeStandardDiniOps,
+  makeStandardOps,
+} from "../SpecHelper.js";
 
 describe("Core — Grammar Boxes", () => {
   afterAll(flushIframes);
 
-  describe("ABNF blocks", () => {
-    it("wraps ABNF content in a <code> element", async () => {
-      const body = `
-        <pre class="abnf">
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const code = doc.querySelector("pre.abnf > code");
-      expect(code).toBeTruthy();
-      expect(code.textContent).toContain("rulename");
-    });
+  // [markup, text]
+  const rules = {
+    abnf: [`rulename = "value" / %x41-5A`, `rulename = "value" / %x41-5A`],
+    ebnf: [`rule = { digit } ;`, `rule = { digit } ;`],
+    bnf: [`&lt;term&gt; ::= "value"`, `<term> ::= "value"`],
+  };
+  const abnfRule = rules.abnf[0];
 
-    it("adds an ABNF header badge", async () => {
-      const body = `
-        <pre class="abnf">
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const header = doc.querySelector("pre.abnf .grammarHeader");
-      expect(header).toBeTruthy();
-      const link = header.querySelector("a.self-link");
-      expect(link).toBeTruthy();
-      expect(link.textContent).toBe("ABNF");
+  function stubClipboard(win) {
+    const copied = [];
+    Object.defineProperty(win.navigator, "clipboard", {
+      value: {
+        writeText: text => {
+          copied.push(text);
+          return Promise.resolve();
+        },
+      },
+      configurable: true,
     });
+    return copied;
+  }
 
-    it("adds an id to the pre element for self-linking", async () => {
-      const body = `
-        <pre class="abnf">
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const pre = doc.querySelector("pre.abnf");
-      expect(pre.id).toBeTruthy();
-      expect(pre.id).toMatch(/^abnf-block-/);
-    });
+  const hasHighlight = el => el.querySelector("span[class^='hljs-']");
 
-    it("self-link href matches the pre element id", async () => {
-      const body = `
-        <pre class="abnf">
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const pre = doc.querySelector("pre.abnf");
-      const link = doc.querySelector("pre.abnf .grammarHeader a.self-link");
-      expect(link.getAttribute("href")).toBe(`#${pre.id}`);
-    });
+  it("gives <pre class=abnf> a def box with one copy button, a self-link and a code wrapper", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
+    );
+    const pre = doc.querySelector("pre.abnf");
+    expect(pre.classList.contains("def")).toBe(true);
+    expect(pre.querySelectorAll(".respec-button-copy-paste")).toHaveSize(1);
+    expect(pre.querySelectorAll("code")).toHaveSize(1);
+    expect(pre.querySelectorAll("a.self-link")).toHaveSize(1);
+  });
 
-    it("skips blocks with data-no-grammar attribute", async () => {
-      const body = `
-        <pre id="skipped-abnf" class="abnf" data-no-grammar>
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const pre = doc.getElementById("skipped-abnf");
-      expect(pre).toBeTruthy();
-      // grammar-boxes must not have added a header badge
-      expect(pre.querySelector(".grammarHeader")).toBeNull();
-      // grammar-boxes must not have added its own <code class="abnf"> (no hljs class)
-      const code = pre.querySelector("code");
-      if (code) {
-        // If highlight.js ran, the code element has the "hljs" class
-        expect(code.classList.contains("hljs")).toBe(true);
-      }
-    });
-
-    it("adds a copy button inside the header", async () => {
-      const body = `
-        <pre class="abnf">
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const header = doc.querySelector("pre.abnf .grammarHeader");
-      const copyButton = header.querySelector(
-        "button.respec-button-copy-paste"
+  for (const [lang, [markup, text]] of Object.entries(rules)) {
+    it(`boxes and highlights ${lang}: header, id, self-link, code, spans`, async () => {
+      const doc = await makeRSDoc(
+        makeStandardOps(null, `<pre class="${lang}">${markup}</pre>`)
       );
-      expect(copyButton).toBeTruthy();
+      const pre = doc.querySelector(`pre.${lang}`);
+      const link = pre.querySelector(".grammarHeader a.self-link");
+      expect(link.textContent).toBe(lang.toUpperCase());
+      expect(pre.id).toMatch(new RegExp(`^${lang}-block-.`));
+      expect(link.getAttribute("href")).toBe(`#${pre.id}`);
+      const code = pre.querySelector("code");
+      expect(code.classList.contains(lang)).toBe(true);
+      expect(code.textContent.trim()).toBe(text);
+      expect(hasHighlight(code)).not.toBeNull();
     });
+  }
+
+  it("copies the rule text, not the header, in the live document", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
+    );
+    const copied = stubClipboard(doc.defaultView);
+    doc.querySelector("pre.abnf .respec-button-copy-paste").click();
+    expect(copied).toHaveSize(1);
+    expect(copied[0].trim()).toBe(abnfRule);
   });
 
-  describe("EBNF blocks", () => {
-    it("wraps EBNF content in a <code> element", async () => {
-      const body = `
-        <pre class="ebnf">
-          rule = "token" , rule
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const code = doc.querySelector("pre.ebnf > code");
-      expect(code).toBeTruthy();
-      expect(code.textContent).toContain("rule");
-    });
-
-    it("adds an EBNF header badge", async () => {
-      const body = `
-        <pre class="ebnf">
-          rule = "token" , rule
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const link = doc.querySelector("pre.ebnf .grammarHeader a.self-link");
-      expect(link).toBeTruthy();
-      expect(link.textContent).toBe("EBNF");
-    });
+  it("copies the rule text, not the header, in the exported document", async () => {
+    const doc = await getExportedDoc(
+      await makeRSDoc(
+        makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
+      )
+    );
+    const copied = stubClipboard(doc.defaultView);
+    doc.querySelector("pre.abnf .respec-button-copy-paste").click();
+    expect(copied).toHaveSize(1);
+    expect(copied[0].trim()).toBe(abnfRule);
   });
 
-  describe("BNF blocks", () => {
-    it("wraps BNF content in a <code> element", async () => {
-      const body = `
-        <pre class="bnf">
-          &lt;term&gt; ::= "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const code = doc.querySelector("pre.bnf > code");
-      expect(code).toBeTruthy();
-    });
-
-    it("adds a BNF header badge", async () => {
-      const body = `
-        <pre class="bnf">
-          &lt;term&gt; ::= "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const link = doc.querySelector("pre.bnf .grammarHeader a.self-link");
-      expect(link).toBeTruthy();
-      expect(link.textContent).toBe("BNF");
-    });
+  it("keeps the rule text once when a block has two grammar classes", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(null, `<pre class="abnf bnf">${abnfRule}</pre>`)
+    );
+    const pre = doc.querySelector("pre.abnf");
+    expect(pre.querySelectorAll(".grammarHeader")).toHaveSize(1);
+    expect(pre.querySelectorAll("code")).toHaveSize(1);
+    expect(pre.querySelector("code").textContent.trim()).toBe(abnfRule);
   });
 
-  describe("CSS injection", () => {
-    it("injects grammar CSS when at least one grammar block exists", async () => {
-      const body = `
-        <pre class="abnf">
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      // The CSS must define .grammarHeader — check via computed style or
-      // inspect that the style element was injected.
-      const styles = [...doc.querySelectorAll("style")].map(s => s.textContent);
-      const hasGrammarCSS = styles.some(s => s.includes("grammarHeader"));
-      expect(hasGrammarCSS).toBe(true);
-    });
-
-    it("does not inject CSS when no grammar blocks are present", async () => {
-      const body = `<p>No grammar blocks here.</p>`;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const styles = [...doc.querySelectorAll("style")].map(s => s.textContent);
-      const hasGrammarCSS = styles.some(s => s.includes("grammarHeader"));
-      expect(hasGrammarCSS).toBe(false);
-    });
+  it("does not box or copy-enable a block marked data-no-grammar", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<pre id="plain" class="abnf" data-no-grammar>${abnfRule}</pre>`
+      )
+    );
+    const pre = doc.getElementById("plain");
+    expect(pre.querySelector(".grammarHeader")).toBeNull();
+    expect(pre.querySelector("button.respec-button-copy-paste")).toBeNull();
+    expect(pre.classList.contains("def")).toBe(false);
   });
 
-  describe("<code> element language class", () => {
-    it("puts the grammar language class on the <code> element", async () => {
-      const body = `
-        <pre class="abnf">
-          rulename = "value"
-        </pre>
-      `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
-      const code = doc.querySelector("pre.abnf > code");
-      expect(code.classList.contains("abnf")).toBe(true);
-    });
+  it("injects the grammar CSS only when a grammar block exists", async () => {
+    const hasGrammarCSS = doc =>
+      [...doc.querySelectorAll("style")].some(s =>
+        s.textContent.includes("grammarHeader")
+      );
+    const withBlock = await makeRSDoc(
+      makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
+    );
+    const withoutBlock = await makeRSDoc(
+      makeStandardOps(null, `<p>No grammar blocks here.</p>`)
+    );
+    expect(hasGrammarCSS(withBlock)).toBe(true);
+    expect(hasGrammarCSS(withoutBlock)).toBe(false);
   });
+
+  for (const [profile, makeOps] of [
+    ["aom", makeStandardAomOps],
+    ["dini", makeStandardDiniOps],
+  ]) {
+    it(`boxes and highlights ABNF in the ${profile} profile`, async () => {
+      const doc = await makeRSDoc(
+        makeOps(null, `<section><pre class="abnf">${abnfRule}</pre></section>`)
+      );
+      const pre = doc.querySelector("pre.abnf");
+      expect(pre.querySelector(".grammarHeader a.self-link").textContent).toBe(
+        "ABNF"
+      );
+      expect(pre.classList.contains("def")).toBe(true);
+      const code = pre.querySelector("code");
+      expect(code.textContent.trim()).toBe(abnfRule);
+      expect(hasHighlight(code)).not.toBeNull();
+    });
+  }
 });
