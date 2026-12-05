@@ -107,4 +107,41 @@ describe("Core - style", () => {
     expect(heading).toBeTruthy();
     expect(doc.defaultView.getComputedStyle(heading).left).toBe("0px");
   });
+  describe("header wrapper inside an author flex container", () => {
+    // Markup and CSS mirror the report in speced/respec#5150: the author makes
+    // every third-level section a wrapping flex container.
+    const head = `<meta charset="UTF-8" /><style>
+      section > section > section { display: flex; flex-wrap: wrap; }
+      body { margin: 0; }
+    </style>`;
+    const body = `
+      <section id="l1"><h2>One</h2>
+        <section id="l2"><h3>Two</h3>
+          <section id="l3"><h4>Short</h4>
+            <p id="after">x</p>
+            <h5 class="notoc" id="h5">Tiny</h5>
+          </section>
+        </section>
+      </section>`;
+
+    it("makes the header wrapper span the whole row of a wrapping flex section", async () => {
+      const doc = await makePluginDoc(
+        ["/src/core/style.js", "/src/core/id-headers.js"],
+        {
+          config: { addSectionLinks: true },
+          head,
+          body,
+          style: "display: block; width: 600px",
+        }
+      );
+      const section = doc.getElementById("l3");
+      const wrapper = section.querySelector(".header-wrapper");
+      expect(wrapper).toBeTruthy();
+      const sectionBox = section.getBoundingClientRect();
+      const wrapperBox = wrapper.getBoundingClientRect();
+      expect(wrapperBox.width).toBeCloseTo(sectionBox.width, 0);
+      const afterBox = doc.getElementById("after").getBoundingClientRect();
+      expect(afterBox.top).not.toBeLessThan(wrapperBox.bottom - 1);
+    });
+  });
 });
