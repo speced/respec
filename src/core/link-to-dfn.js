@@ -117,6 +117,8 @@ export async function run(conf) {
 function mapTitleToDfns() {
   /** @type {CaseInsensitiveMap<Map<string, Map<string, HTMLElement>>>} */
   const titleToDfns = new CaseInsensitiveMap();
+  /** @type {Array<[string, string, Map<string, HTMLElement>]>} */
+  const promotions = [];
   for (const key of definitionMap.keys()) {
     const { result, duplicates } = collectDfns(key);
     titleToDfns.set(key, result);
@@ -126,28 +128,18 @@ function mapTitleToDfns() {
         elements: duplicates,
       });
     }
-    // When a dfn uses `data-lt="For/term"` style (e.g. "script/src"), also
-    // register the short title ("src") under the for-context ("script") so that
-    // scoped links like [^ script/src ^] can resolve to it.
-    if (key.includes("/")) {
-      const lastSlash = key.lastIndexOf("/");
-      const forContext = key.slice(0, lastSlash);
-      const shortTitle = key.slice(lastSlash + 1);
-      if (shortTitle) {
-        for (const [dfnFor, typeMap] of result) {
-          // Only promote dfns that are registered with an empty for-context —
-          // dfns with an explicit for-context are already scoped correctly.
-          if (dfnFor !== "") continue;
-          if (!titleToDfns.has(shortTitle)) {
-            titleToDfns.set(shortTitle, new Map());
-          }
-          const shortTitleMap = titleToDfns.get(shortTitle);
-          if (!shortTitleMap.has(forContext)) {
-            shortTitleMap.set(forContext, new Map(typeMap));
-          }
-        }
-      }
+    // Promote after the loop: a plain `src` key set later would replace the map.
+    const slash = key.lastIndexOf("/");
+    const typeMap = result.get("");
+    if (typeMap && slash > 0 && slash < key.length - 1) {
+      promotions.push([key.slice(slash + 1), key.slice(0, slash), typeMap]);
     }
+  }
+  // `data-lt="script/src"` also defines `src` for `script`, so [^ script/src ^] resolves.
+  for (const [shortTitle, forContext, typeMap] of promotions) {
+    const byFor = titleToDfns.get(shortTitle) ?? new Map();
+    titleToDfns.set(shortTitle, byFor);
+    if (!byFor.has(forContext)) byFor.set(forContext, new Map(typeMap));
   }
   return titleToDfns;
 }
