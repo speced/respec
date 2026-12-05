@@ -47,6 +47,32 @@ describe("Core — Link to definitions", () => {
     expect(responseStateLink.hash).toBe("#dfn-response-state");
   });
 
+  it("gives same-text dfns with different multi-word data-dfn-for values stable ids", async () => {
+    const dfns = {
+      "wall clock": `<dfn data-export="" data-dfn-for="wall clock">unsafe current time</dfn>`,
+      "monotonic clock": `<dfn data-export="" data-dfn-for="monotonic clock">unsafe current time</dfn>`,
+    };
+    for (const order of [
+      ["wall clock", "monotonic clock"],
+      ["monotonic clock", "wall clock"],
+    ]) {
+      const body = `<section><h2>Clocks</h2>${order
+        .map(key => `<p>${dfns[key]}</p>`)
+        .join("")}</section>`;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const ids = Object.fromEntries(
+        [...doc.querySelectorAll("dfn")].map(dfn => [
+          dfn.dataset.dfnFor,
+          dfn.id,
+        ])
+      );
+      expect(ids).toEqual({
+        "wall clock": "dfn-wall-clock-unsafe-current-time",
+        "monotonic clock": "dfn-monotonic-clock-unsafe-current-time",
+      });
+    }
+  });
+
   it("links to IDL definitions and wraps in code if needed", async () => {
     const bodyText = `
       <section data-link-for="Request">
