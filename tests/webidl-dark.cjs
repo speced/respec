@@ -4,7 +4,6 @@ const path = require("path");
 const fs = require("fs");
 const puppeteer = require("puppeteer");
 
-const LIGHT_TYPE = "rgb(0, 90, 156)";
 const DARK_TYPE = "rgb(108, 180, 238)";
 const LAUNCH_TIMEOUT = 120000;
 const TOKENS = [
@@ -15,13 +14,13 @@ const TOKENS = [
   ".idlSectionComment",
   ".idlSuperclass",
 ];
+const ALL = [...TOKENS, ".idlHeader", ".idlHeader a.self-link"];
 
 const IDL = `// a section comment
 [Exposed=Window]
 interface Foo : Bar {
   attribute DOMString baz;
-};
-enum E { "a" };`;
+};`;
 
 describe("WebIDL - colors under color schemes", () => {
   let server;
@@ -48,18 +47,10 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
 <section id="idl"><h2>IDL</h2><pre class="idl">${IDL}</pre></section></body></html>`);
         return;
       }
-      fs.readFile(path.join(__dirname, "../", url.pathname), (err, data) => {
-        if (err) {
-          res.writeHead(404);
-          res.end("Not Found");
-          return;
-        }
-        res.writeHead(200, {
-          "Content-Type": url.pathname.endsWith(".js")
-            ? "text/javascript"
-            : "text/plain",
-        });
-        res.end(data);
+      const file = path.basename(url.pathname);
+      fs.readFile(path.join(__dirname, "../builds", file), (err, data) => {
+        res.writeHead(err ? 404 : 200, { "Content-Type": "text/javascript" });
+        res.end(err ? "Not Found" : data);
       });
     });
     await new Promise(resolve =>
@@ -79,7 +70,6 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     if (server) await new Promise(resolve => server.close(resolve));
   });
 
-  // Loads the fixture and returns the page once ReSpec and fixup.js have both run.
   async function load({ os, params = {} }) {
     const page = await browser.newPage();
     await page.emulateMediaFeatures([
@@ -101,7 +91,6 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     await new Promise(resolve => setTimeout(resolve, 500));
   }
 
-  // Returns color and contrast against the nearest opaque background, per selector.
   function measure(page, selectors) {
     return page.evaluate(sels => {
       const parse = c => c.match(/[\d.]+/g).map(Number);
@@ -125,14 +114,7 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
       };
       const out = {};
       for (const sel of sels) {
-        const target =
-          sel === ".idlHeader"
-            ? document.querySelector(".idlHeader")
-            : document.querySelector(`pre.idl ${sel}`);
-        if (!target) {
-          out[sel] = null;
-          continue;
-        }
+        const target = document.querySelector(`pre.idl ${sel}`);
         const color = getComputedStyle(target).color;
         out[sel] = {
           color,
@@ -146,59 +128,77 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
 
   const OPT_IN = { meta: "light dark" };
 
+  let lightBaseline;
+  async function getLightBaseline() {
+    lightBaseline ??= await measure(await load({ os: "light" }), ALL);
+    return lightBaseline;
+  }
+
+  async function expectLight(page) {
+    const base = await getLightBaseline();
+    const m = await measure(page, ALL);
+    for (const sel of ALL) {
+      expect(m[sel].color).withContext(sel).toBe(base[sel].color);
+      expect(m[sel].background).withContext(sel).toBe(base[sel].background);
+    }
+  }
+
+  async function expectDark(page) {
+    const m = await measure(page, ALL);
+    expect(m[".idlType"].color).toBe(DARK_TYPE);
+    for (const sel of ALL) {
+      expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+
   it("keeps light colors when the OS is dark but the spec did not opt in", async () => {
-    const page = await load({ os: "dark" });
-    const m = await measure(page, [".idlType"]);
-    expect(m[".idlType"].color).toBe(LIGHT_TYPE);
+    await expectLight(await load({ os: "dark" }));
   });
 
   it("uses dark colors when the spec opted in and the OS is dark", async () => {
-    const page = await load({ os: "dark", params: OPT_IN });
-    const m = await measure(page, TOKENS);
-    expect(m[".idlType"].color).toBe(DARK_TYPE);
-    for (const sel of TOKENS) {
-      expect(`${sel} ${m[sel].contrast >= 4.5}`).toBe(`${sel} true`);
-    }
+    await expectDark(await load({ os: "dark", params: OPT_IN }));
   });
 
   it("uses dark colors when the reader toggles Dark on a light OS", async () => {
     const page = await load({ os: "light", params: OPT_IN });
     await toggle(page, "dark");
-    const m = await measure(page, [".idlType"]);
-    expect(m[".idlType"].color).toBe(DARK_TYPE);
+    await expectDark(page);
   });
 
   it("uses light colors when the reader toggles Light on a dark OS", async () => {
     const page = await load({ os: "dark", params: OPT_IN });
+    await expectDark(page);
     await toggle(page, "light");
-    const m = await measure(page, [".idlType"]);
-    expect(m[".idlType"].color).toBe(LIGHT_TYPE);
+    await expectLight(page);
   });
 
   it("keeps light colors when darkMode is false and the OS is dark", async () => {
-    const page = await load({ os: "dark", params: { darkMode: "false" } });
-    const m = await measure(page, [".idlType"]);
-    expect(m[".idlType"].color).toBe(LIGHT_TYPE);
+    await expectLight(
+      await load({ os: "dark", params: { darkMode: "false" } })
+    );
   });
 
-  it("lets the spec's --def-border and --defrow-border style the header", async () => {
-    const page = await load({
-      os: "dark",
-      params: {
-        ...OPT_IN,
-        style:
-          ":root{--def-border:rgb(1,2,3)!important;--defrow-border:rgb(250,250,250)!important}",
-      },
+  for (const os of ["dark", "light"]) {
+    it(`lets the spec's --def-border and --defrow-border style the header on a ${os} OS`, async () => {
+      const page = await load({
+        os,
+        params: {
+          ...OPT_IN,
+          style:
+            ":root{--def-border:rgb(1,2,3)!important;--defrow-border:rgb(250,250,250)!important}",
+        },
+      });
+      const m = await measure(page, [".idlHeader"]);
+      expect(m[".idlHeader"].background).toBe("rgb(1, 2, 3)");
+      expect(m[".idlHeader"].color).toBe("rgb(250, 250, 250)");
     });
-    const m = await measure(page, [".idlHeader"]);
-    expect(m[".idlHeader"].background).toBe("rgb(1, 2, 3)");
-    expect(m[".idlHeader"].color).toBe("rgb(250, 250, 250)");
-  });
+  }
 
-  // The reporter's own item in speced/respec#4871: the light-mode "WebIDL" label.
-  it("gives the light-mode WebIDL header at least 4.5:1 contrast", async () => {
+  it("gives the light-mode WebIDL header and its label at least 4.5:1 contrast", async () => {
     const page = await load({ os: "light" });
-    const m = await measure(page, [".idlHeader"]);
-    expect(m[".idlHeader"].contrast).toBeGreaterThanOrEqual(4.5);
+    const m = await measure(page, [".idlHeader", ".idlHeader a.self-link"]);
+    for (const sel of Object.keys(m)) {
+      expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
