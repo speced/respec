@@ -43,16 +43,20 @@ describe("Core — Grammar Boxes", () => {
     const pre = doc.querySelector("pre.abnf");
     expect(pre.classList.contains("def")).toBe(true);
     expect(pre.querySelectorAll(".respec-button-copy-paste")).toHaveSize(1);
-    expect(pre.querySelectorAll("code")).toHaveSize(1);
+    expect(pre.querySelector("code").textContent.trim()).toBe(abnfRule);
     expect(pre.querySelectorAll("a.self-link")).toHaveSize(1);
+    expect(pre.querySelector("a.self-link").getAttribute("href")).toBe(
+      `#${pre.id}`
+    );
   });
 
   for (const [lang, [markup, text]] of Object.entries(rules)) {
-    it(`boxes and highlights ${lang}: header, id, self-link, code, spans`, async () => {
+    it(`boxes and highlights ${lang}: def class, header, id, self-link, code, highlight`, async () => {
       const doc = await makeRSDoc(
         makeStandardOps(null, `<pre class="${lang}">${markup}</pre>`)
       );
       const pre = doc.querySelector(`pre.${lang}`);
+      expect(pre.classList.contains("def")).toBe(true);
       const link = pre.querySelector(".grammarHeader a.self-link");
       expect(link.textContent).toBe(lang.toUpperCase());
       expect(pre.id).toMatch(new RegExp(`^${lang}-block-.`));
@@ -94,6 +98,7 @@ describe("Core — Grammar Boxes", () => {
     expect(pre.querySelectorAll(".grammarHeader")).toHaveSize(1);
     expect(pre.querySelectorAll("code")).toHaveSize(1);
     expect(pre.querySelector("code").textContent.trim()).toBe(abnfRule);
+    expect(pre.textContent.split(abnfRule)).toHaveSize(2);
   });
 
   it("does not box or copy-enable a block marked data-no-grammar", async () => {
@@ -137,6 +142,9 @@ describe("Core — Grammar Boxes", () => {
         "ABNF"
       );
       expect(pre.classList.contains("def")).toBe(true);
+      expect(pre.querySelector("a.self-link").getAttribute("href")).toBe(
+        `#${pre.id}`
+      );
       const code = pre.querySelector("code");
       expect(code.textContent.trim()).toBe(abnfRule);
       expect(hasHighlight(code)).not.toBeNull();
