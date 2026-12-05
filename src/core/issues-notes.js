@@ -148,6 +148,7 @@ function handleIssues(ins, ghIssues, conf) {
       }
       /** @type {GitHubIssue | undefined} */
       let ghIssue;
+      let isClosed = false;
       if (isIssue) {
         if (report.number !== undefined) {
           text += ` ${report.number}`;
@@ -170,9 +171,9 @@ function handleIssues(ins, ghIssues, conf) {
             report.title = ghIssue.title;
           }
         }
-        const isClosed = ghIssue?.state === "CLOSED";
+        isClosed = ghIssue?.state === "CLOSED";
         issueList.append(
-          createIssueSummaryEntry(l10n.issue, report, div.id, isClosed)
+          createIssueSummaryEntry(l10n.issue, report, div.id, { isClosed })
         );
       }
       title.textContent = text;
@@ -180,7 +181,7 @@ function handleIssues(ins, ghIssues, conf) {
         inno.removeAttribute("title");
         const { repoURL = "" } = conf.github || {};
         const labels = ghIssue ? ghIssue.labels : [];
-        if (ghIssue && ghIssue.state === "CLOSED") {
+        if (isClosed) {
           div.classList.add("closed");
         }
         titleParent.append(createLabelsGroup(labels, report.title, repoURL));
@@ -274,16 +275,21 @@ function linkToIssueTracker(dataNum, conf, { isFeatureAtRisk = false } = {}) {
  * @param {string} l10nIssue
  * @param {Report} report
  * @param {string} id
- * @param {boolean} [isClosed]
+ * @param {{ isClosed?: boolean }} [options]
  */
-function createIssueSummaryEntry(l10nIssue, report, id, isClosed = false) {
+function createIssueSummaryEntry(
+  l10nIssue,
+  report,
+  id,
+  { isClosed = false } = {}
+) {
   const issueNumberText = `${l10nIssue}${
     report.number ? ` ${report.number}` : ""
   }`;
   const title = report.title
     ? html`<span style="text-transform: none">: ${report.title}</span>`
     : "";
-  return html`<li class="${isClosed ? "closed" : ""}">
+  return html`<li class="${isClosed ? "closed" : null}">
     <a href="${`#${id}`}">${issueNumberText}</a>${title}
   </li>`;
 }
