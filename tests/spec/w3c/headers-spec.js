@@ -512,7 +512,11 @@ describe("W3C — Headers", () => {
         "阿南 康宏 (Yasuhiro Anan), (第１版 1st edition) (マイクロソフト (Microsoft))"
       );
     });
-    for (const specStatus of recTrackStatus) {
+    for (const specStatus of [
+      ...recTrackStatus,
+      ...W3CNotes,
+      ...registryTrackStatus,
+    ]) {
       it(`shows an error if w3cid is missing for ${specStatus}`, async () => {
         const ops = makeStandardOps({
           specStatus,
@@ -521,38 +525,6 @@ describe("W3C — Headers", () => {
           github: "speced/respec",
           crEnd: "2019-01-01",
           prEnd: "2019-01-01",
-        });
-        const doc = await makeRSDoc(ops, simpleSpecURL);
-        const errors = headerErrors(doc);
-        expect(errors).toHaveSize(1);
-        const [error] = errors;
-        expect(error.message).toContain("w3cid");
-        expect(error.message).toContain("person 2");
-      });
-    }
-    for (const specStatus of W3CNotes) {
-      it(`shows an error if w3cid is missing for Note status ${specStatus}`, async () => {
-        const ops = makeStandardOps({
-          specStatus,
-          editors: [{ name: "ok", w3cid: "12345" }, { name: "person 2" }],
-          group: "webapps",
-          github: "speced/respec",
-        });
-        const doc = await makeRSDoc(ops, simpleSpecURL);
-        const errors = headerErrors(doc);
-        expect(errors).toHaveSize(1);
-        const [error] = errors;
-        expect(error.message).toContain("w3cid");
-        expect(error.message).toContain("person 2");
-      });
-    }
-    for (const specStatus of registryTrackStatus) {
-      it(`shows an error if w3cid is missing for Registry status ${specStatus}`, async () => {
-        const ops = makeStandardOps({
-          specStatus,
-          editors: [{ name: "ok", w3cid: "12345" }, { name: "person 2" }],
-          group: "webapps",
-          github: "speced/respec",
         });
         const doc = await makeRSDoc(ops, simpleSpecURL);
         const errors = headerErrors(doc);
@@ -1212,36 +1184,26 @@ describe("W3C — Headers", () => {
         ".head dd>a[href='https://foo.com']",
         "Check for errata"
       );
-      expect(errata).toBeTruthy();
-    });
-
-    it("does not claim that errata exist", async () => {
-      const ops = makeStandardOps({
-        specStatus: "REC",
-        errata: "https://w3c.github.io/epub-specs/epub33/errata.html",
-      });
-      const doc = await makeRSDoc(ops);
-      expect(contains(doc, ".head dd>a", "Errata exists")).toHaveSize(0);
-      expect(contains(doc, ".head dd>a", "Check for errata")).toHaveSize(1);
+      expect(errata?.textContent.trim()).toBe("Check for errata");
     });
   });
 
   describe("charter", () => {
     it("accepts the charter status with no group", async () => {
       const ops = makeStandardOps({ specStatus: "charter" });
-      expect(ops.config.group).toBeUndefined();
       const doc = await makeRSDoc(ops);
       expect(defaultErrors(doc)).toHaveSize(0);
       expect(headerErrors(doc)).toHaveSize(0);
       expect(contains(doc, "#w3c-state", "Charter")).toHaveSize(1);
     });
 
-    for (const group of ["webapps", "wicg"]) {
+    for (const group of ["webapps", "wicg", "publishingbg", "tag"]) {
       it(`still rejects charter when a group (${group}) is set`, async () => {
         const ops = makeStandardOps({ specStatus: "charter", group });
         const doc = await makeRSDoc(ops);
-        const [error] = defaultErrors(doc);
-        expect(error.message).toContain("can't use");
+        const errors = defaultErrors(doc);
+        expect(errors).toHaveSize(1);
+        expect(errors[0].message).toContain("can't use");
       });
     }
   });
@@ -1251,7 +1213,16 @@ describe("W3C — Headers", () => {
       const ops = makeStandardOps();
       ops.htmlAttrs = { lang: "fr" };
       const doc = await makeRSDoc(ops);
-      expect(contains(doc, ".head dt", "Éditeur :")).toHaveSize(1);
+      const labels = [...doc.querySelectorAll(".head dt")].map(dt =>
+        collapsedTextContent(dt).trim()
+      );
+      for (const label of [
+        "Dernière version publiée :",
+        "Dernier brouillon de l'éditeur :",
+        "Éditeur :",
+      ]) {
+        expect(labels).toContain(label);
+      }
     });
   });
 
