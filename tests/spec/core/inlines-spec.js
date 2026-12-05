@@ -1061,6 +1061,35 @@ describe("Core - Inlines", () => {
     expect(anchor.textContent).toBe("change");
   });
 
+  it("resolves {{ Interface/name!!type }} to the event or the member of the same name", async () => {
+    const body = `
+      <section>
+        <h2><dfn data-dfn-type="interface">Foo</dfn></h2>
+        <dfn id="foo-event" data-dfn-type="event" data-dfn-for="Foo">change</dfn>
+        <dfn id="foo-attr" data-dfn-type="attribute" data-dfn-for="Foo">change</dfn>
+        <h2><dfn data-dfn-type="interface">Bar</dfn></h2>
+        <dfn id="bar-attr" data-dfn-type="attribute" data-dfn-for="Bar">change</dfn>
+        <dfn id="bar-event" data-dfn-type="event" data-dfn-for="Bar">change</dfn>
+        <p id="fooPlain">{{ Foo/change }}</p>
+        <p id="fooEvent">{{ Foo/change!!event }}</p>
+        <p id="fooAttr">{{ Foo/change!!attribute }}</p>
+        <p id="barPlain">{{ Bar/change }}</p>
+        <p id="barEvent">{{ Bar/change!!event }}</p>
+        <p id="barAttr">{{ Bar/change!!attribute }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const hrefOf = id => doc.querySelector(`#${id} a`)?.getAttribute("href");
+    const hrefTo = id => `#${doc.getElementById(id).id}`;
+    // Without a hint, the later definition wins, so the earlier one is unreachable.
+    expect(hrefOf("fooPlain")).toBe(hrefTo("foo-attr"));
+    expect(hrefOf("barPlain")).toBe(hrefTo("bar-event"));
+    expect(hrefOf("fooEvent")).toBe(hrefTo("foo-event"));
+    expect(hrefOf("fooAttr")).toBe(hrefTo("foo-attr"));
+    expect(hrefOf("barEvent")).toBe(hrefTo("bar-event"));
+    expect(hrefOf("barAttr")).toBe(hrefTo("bar-attr"));
+  });
+
   it("warns on unknown !!type hints and falls back to default", async () => {
     const body = `
       <section>
