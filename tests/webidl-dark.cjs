@@ -4,18 +4,25 @@ const path = require("path");
 const fs = require("fs");
 const puppeteer = require("puppeteer");
 
-const DARK_TYPE = "rgb(108, 180, 238)";
+const LIGHT_COLORS = {
+  ".idlID": "rgb(0, 90, 156)",
+  ".idlType": "rgb(0, 90, 156)",
+  ".idlName": "rgb(255, 69, 0)",
+  ".extAttr": "rgb(102, 102, 102)",
+  ".idlSectionComment": "rgb(128, 128, 128)",
+  ".idlSuperclass": "rgb(0, 90, 156)",
+};
+const DARK_COLORS = {
+  ".idlID": "rgb(108, 180, 238)",
+  ".idlType": "rgb(108, 180, 238)",
+  ".idlName": "rgb(255, 123, 79)",
+  ".extAttr": "rgb(170, 170, 170)",
+  ".idlSectionComment": "rgb(153, 153, 153)",
+  ".idlSuperclass": "rgb(108, 180, 238)",
+};
 const LAUNCH_TIMEOUT = 120000;
 const STYLE_BASE = "https://www.w3.org/StyleSheets/TR/2021/";
-const TOKENS = [
-  ".idlID",
-  ".idlType",
-  ".idlName",
-  ".extAttr",
-  ".idlSectionComment",
-  ".idlSuperclass",
-];
-const ALL = [...TOKENS, ".idlHeader", ".idlHeader a.self-link"];
+const TOKENS = Object.keys(LIGHT_COLORS);
 
 const IDL = `// a section comment
 [Exposed=Window]
@@ -111,7 +118,6 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     await page.evaluate(v => {
       document.querySelector(`input[name=color-scheme][value=${v}]`).click();
     }, value);
-    await new Promise(resolve => setTimeout(resolve, 500));
   }
 
   function measure(page, selectors) {
@@ -151,63 +157,46 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
 
   const OPT_IN = { meta: "light dark" };
 
-  let lightBaseline;
-  async function getLightBaseline() {
-    lightBaseline ??= await measure(await load({ os: "light" }), ALL);
-    return lightBaseline;
-  }
-
-  async function expectLight(page) {
-    const base = await getLightBaseline();
-    const m = await measure(page, TOKENS);
+  async function expectColors(page, expected) {
+    const measured = await measure(page, TOKENS);
     for (const sel of TOKENS) {
-      expect(m[sel].color).withContext(sel).toBe(base[sel].color);
-    }
-  }
-
-  // Contrast is not checked here: with the live dark.css the page background stays white after a toggle.
-  async function expectDarkColors(page) {
-    const base = await getLightBaseline();
-    const m = await measure(page, TOKENS);
-    expect(m[".idlType"].color).toBe(DARK_TYPE);
-    for (const sel of TOKENS) {
-      expect(m[sel].color).withContext(sel).not.toBe(base[sel].color);
-    }
-  }
-
-  async function expectDark(page) {
-    const m = await measure(page, ALL);
-    expect(m[".idlType"].color).toBe(DARK_TYPE);
-    for (const sel of ALL) {
-      expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
+      expect(measured[sel].color).withContext(sel).toBe(expected[sel]);
     }
   }
 
   it("keeps light colors when the OS is dark but the spec did not opt in", async () => {
-    await expectLight(await load({ os: "dark" }));
+    await expectColors(await load({ os: "dark" }), LIGHT_COLORS);
   });
 
-  it("uses dark colors when the spec opted in and the OS is dark", async () => {
-    await expectDark(await load({ os: "dark", params: OPT_IN }));
+  it("uses readable dark colors when the spec opted in and the OS is dark", async () => {
+    const page = await load({ os: "dark", params: OPT_IN });
+    await expectColors(page, DARK_COLORS);
+    const measured = await measure(page, [...TOKENS, ".idlHeader"]);
+    for (const [sel, { contrast }] of Object.entries(measured)) {
+      expect(contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("uses dark colors when the reader toggles Dark on a light OS", async () => {
     const page = await load({ os: "light", params: OPT_IN });
     await toggle(page, "dark");
-    await expectDarkColors(page);
+    await expectColors(page, DARK_COLORS);
   });
 
   it("uses light colors when the reader toggles Light on a dark OS", async () => {
     const page = await load({ os: "dark", params: OPT_IN });
-    await expectDarkColors(page);
+    await expectColors(page, DARK_COLORS);
     await toggle(page, "light");
-    await expectLight(page);
+    await expectColors(page, LIGHT_COLORS);
   });
 
-  it("keeps light colors when darkMode is false and the OS is dark", async () => {
-    await expectLight(
-      await load({ os: "dark", params: { darkMode: "false" } })
-    );
+  it("keeps light colors and shows no toggle when darkMode is false on a dark OS that opted in", async () => {
+    const page = await load({
+      os: "dark",
+      params: { ...OPT_IN, darkMode: "false" },
+    });
+    expect(await page.$("input[name=color-scheme]")).toBeNull();
+    await expectColors(page, LIGHT_COLORS);
   });
 
   for (const os of ["dark", "light"]) {
@@ -220,9 +209,10 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
             ":root{--def-border:rgb(1,2,3)!important;--defrow-border:rgb(250,250,250)!important}",
         },
       });
-      const m = await measure(page, [".idlHeader"]);
+      const m = await measure(page, [".idlHeader", ".idlHeader a.self-link"]);
       expect(m[".idlHeader"].background).toBe("rgb(1, 2, 3)");
       expect(m[".idlHeader"].color).toBe("rgb(250, 250, 250)");
+      expect(m[".idlHeader a.self-link"].color).toBe("rgb(250, 250, 250)");
     });
   }
 
