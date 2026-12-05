@@ -117,8 +117,6 @@ export async function run(conf) {
 function mapTitleToDfns() {
   /** @type {CaseInsensitiveMap<Map<string, Map<string, HTMLElement>>>} */
   const titleToDfns = new CaseInsensitiveMap();
-  /** @type {Array<[string, string, Map<string, HTMLElement>]>} */
-  const promotions = [];
   for (const key of definitionMap.keys()) {
     const { result, duplicates } = collectDfns(key);
     titleToDfns.set(key, result);
@@ -128,18 +126,19 @@ function mapTitleToDfns() {
         elements: duplicates,
       });
     }
-    // Promote after the loop: a plain `src` key set later would replace the map.
-    const slash = key.lastIndexOf("/");
-    const typeMap = result.get("");
-    if (typeMap && slash > 0 && slash < key.length - 1) {
-      promotions.push([key.slice(slash + 1), key.slice(0, slash), typeMap]);
-    }
   }
+  // Run after the loop above: a plain `src` key set later would replace the map.
   // `data-lt="script/src"` also defines `src` for `script`, so [^ script/src ^] resolves.
-  for (const [shortTitle, forContext, typeMap] of promotions) {
+  for (const key of definitionMap.keys()) {
+    const slash = key.lastIndexOf("/");
+    if (slash <= 0 || slash === key.length - 1) continue;
+    const typeMap = titleToDfns.get(key)?.get("");
+    if (!typeMap) continue;
+    const shortTitle = key.slice(slash + 1);
+    const forContext = key.slice(0, slash);
     const byFor = titleToDfns.get(shortTitle) ?? new Map();
     titleToDfns.set(shortTitle, byFor);
-    if (!byFor.has(forContext)) byFor.set(forContext, new Map(typeMap));
+    if (!byFor.has(forContext)) byFor.set(forContext, typeMap);
   }
   return titleToDfns;
 }
