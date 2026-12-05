@@ -406,7 +406,6 @@ describe("Core — Link to definitions", () => {
   });
 
   it("resolves scoped link using data-lt with slash notation", async () => {
-    // data-lt="script/src" must define src for script without data-dfn-for.
     const body = `
       <section>
         <p>
@@ -433,9 +432,11 @@ describe("Core — Link to definitions", () => {
         <p><dfn id="d1" data-lt="fakeel/fakeattr" data-dfn-type="element-attr">The fakeattr attribute</dfn></p>
         <p><dfn id="d2" data-dfn-type="element-attr">fakeattr</dfn></p>
         <p id="link-test">[^ fakeel/fakeattr ^]</p>
+        <p id="plain-test"><a data-link-type="element-attr">fakeattr</a></p>
       </section>
     `;
     const doc = await makeRSDoc(makeStandardOps(null, body));
     expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    expect(doc.querySelector("#plain-test a").hash).toBe("#d2");
   });
 });
