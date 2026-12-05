@@ -43,7 +43,6 @@ const closeButton = html`<button
   class="close-button"
   aria-label="Close"
   onclick=${() => ui.closeModal()}
-  aria-label="Close"
 >
   ❌
 </button>`;
