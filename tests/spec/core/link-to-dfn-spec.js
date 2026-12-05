@@ -10,14 +10,14 @@ describe("Core — Link to definitions", () => {
       <section>
         <h2>Test section</h2>
         <p>
-          <dfn data-dfn-for="Window">[[\\test]]</dfn>
-          <a data-link-for="Window" id="testAnchor">[[\\test]]</a>
+          <dfn data-dfn-for="[[Win dow]]">[[\\test]]</dfn>
+          <a data-link-for="[[Win dow]]" id="testAnchor">[[\\test]]</a>
       </section>`;
     const ops = makeStandardOps(null, bodyText);
     const doc = await makeRSDoc(ops);
     const a = doc.getElementById("testAnchor");
     expect(a).toBeTruthy();
-    expect(a.hash).toBe("#dfn-window-test");
+    expect(a.hash).toBe("#dfn-win-dow-test");
     const decodedHash = decodeURIComponent(a.hash);
     expect(doc.getElementById(decodedHash.slice(1))).toBeTruthy();
   });
@@ -38,8 +38,6 @@ describe("Core — Link to definitions", () => {
     const [requestState, responseState] = doc.querySelectorAll("dfn");
     expect(requestState.id).toBe("dfn-request-state");
     expect(responseState.id).toBe("dfn-response-state");
-    expect(requestState.id).not.toMatch(/-\d+$/);
-    expect(responseState.id).not.toMatch(/-\d+$/);
 
     const requestStateLink = doc.getElementById("requestState");
     const responseStateLink = doc.getElementById("responseState");
@@ -48,28 +46,20 @@ describe("Core — Link to definitions", () => {
   });
 
   it("gives same-text dfns with different multi-word data-dfn-for values stable ids", async () => {
-    const dfns = {
-      "wall clock": `<dfn data-export="" data-dfn-for="wall clock">unsafe current time</dfn>`,
-      "monotonic clock": `<dfn data-export="" data-dfn-for="monotonic clock">unsafe current time</dfn>`,
-    };
-    for (const order of [
-      ["wall clock", "monotonic clock"],
-      ["monotonic clock", "wall clock"],
+    const wall = `<p><dfn data-export="" data-dfn-for="wall clock">unsafe current time</dfn></p>`;
+    const monotonic = `<p><dfn data-export="" data-dfn-for="monotonic clock">unsafe current time</dfn></p>`;
+    for (const [first, second] of [
+      [wall, monotonic],
+      [monotonic, wall],
     ]) {
-      const body = `<section><h2>Clocks</h2>${order
-        .map(key => `<p>${dfns[key]}</p>`)
-        .join("")}</section>`;
+      const body = `<section><h2>Clocks</h2>${first}${second}</section>`;
       const doc = await makeRSDoc(makeStandardOps(null, body));
-      const ids = Object.fromEntries(
-        [...doc.querySelectorAll("dfn")].map(dfn => [
-          dfn.dataset.dfnFor,
-          dfn.id,
-        ])
+      const wallDfn = doc.getElementById("dfn-wall-clock-unsafe-current-time");
+      const monotonicDfn = doc.getElementById(
+        "dfn-monotonic-clock-unsafe-current-time"
       );
-      expect(ids).toEqual({
-        "wall clock": "dfn-wall-clock-unsafe-current-time",
-        "monotonic clock": "dfn-monotonic-clock-unsafe-current-time",
-      });
+      expect(wallDfn?.dataset.dfnFor).toBe("wall clock");
+      expect(monotonicDfn?.dataset.dfnFor).toBe("monotonic clock");
     }
   });
 

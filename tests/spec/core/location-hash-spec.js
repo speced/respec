@@ -25,10 +25,15 @@ describe("Core — Location Hash", () => {
       const doc = await makeRSDoc(ops, testURL);
       expect(doc.location.hash).toBe("#dfn-test-escapedslot");
     }, 20000);
-    it("recovers legacy numeric-suffixed hashes", async () => {
-      const testURL = `${legacyIndexedURL}#dfn-unsafe-current-time-0`;
-      const doc = await makeRSDoc(ops, testURL);
-      expect(doc.location.hash).toBe("#dfn-window-unsafe-current-time");
-    }, 20000);
+    for (const [legacyHash, expected] of [
+      ["#dfn-unsafe-current-time", "#dfn-window-unsafe-current-time"],
+      ["#dfn-unsafe-current-time-0", "#dfn-worker-unsafe-current-time"],
+      ["#dfn-unsafe-current-time-1", "#dfn-global-unsafe-current-time"],
+    ]) {
+      it(`recovers legacy dfn hash ${legacyHash}`, async () => {
+        const doc = await makeRSDoc(ops, `${legacyIndexedURL}${legacyHash}`);
+        expect(doc.location.hash).toBe(expected);
+      }, 20000);
+    }
   });
 });
