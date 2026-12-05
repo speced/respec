@@ -231,8 +231,7 @@ export default css`
   list-style-type: none;
   margin: 0;
   padding: .5em 0;
-  padding-inline-start: 2em;
-  padding-inline-end: .5em;
+  padding-inline: 2em .5em;
 }
 
 :is(.respec-warning-list,.respec-error-list) > li + li {
