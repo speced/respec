@@ -41,8 +41,8 @@ const menu = html`<ul
 ></ul>`;
 const closeButton = html`<button
   class="close-button"
-  aria-label="Close"
   onclick=${() => ui.closeModal()}
+  aria-label="Close"
 >
   ❌
 </button>`;
@@ -98,28 +98,27 @@ menu.addEventListener(
     const currentIndex = items.indexOf(
       /** @type {HTMLElement} */ (document.activeElement)
     );
+    const lastIndex = items.length - 1;
+    /** @type {HTMLElement | undefined} */
+    let target;
     switch (e.key) {
-      case "ArrowDown": {
-        e.preventDefault();
-        const next = items[(currentIndex + 1) % items.length];
-        next?.focus();
+      case "ArrowDown":
+        target = items[(currentIndex + 1) % items.length];
         break;
-      }
-      case "ArrowUp": {
-        e.preventDefault();
-        const prev = items[(currentIndex - 1 + items.length) % items.length];
-        prev?.focus();
+      case "ArrowUp":
+        target = items[currentIndex <= 0 ? lastIndex : currentIndex - 1];
         break;
-      }
       case "Home":
-        e.preventDefault();
-        items[0]?.focus();
+        target = items[0];
         break;
       case "End":
-        e.preventDefault();
-        items[items.length - 1]?.focus();
+        target = items[lastIndex];
         break;
+      default:
+        return;
     }
+    e.preventDefault();
+    target?.focus();
   }
 );
 
@@ -271,7 +270,7 @@ export const ui = {
   },
   /** @param {Element} [owner] */
   closeModal(owner) {
-    const effectiveOwner = owner || currentModalOwner;
+    (owner || currentModalOwner)?.setAttribute("aria-expanded", "false");
     if (overlay) {
       const overlayElem = overlay;
       overlayElem.classList.remove("respec-show-overlay");
@@ -280,9 +279,6 @@ export const ui = {
         overlayElem.remove();
         overlay = null;
       });
-    }
-    if (effectiveOwner) {
-      effectiveOwner.setAttribute("aria-expanded", "false");
     }
     if (!modal) return;
     modal.remove();
