@@ -401,6 +401,57 @@ describe("Core — Data Include", () => {
       expect(blockquote.textContent.trim()).toBe("This is a blockquote.");
     });
 
+    describe("entities in code of included markdown (issue 4096)", () => {
+      const fence = "```";
+      const includeBody = [
+        "## Entities",
+        "",
+        "Span `&rightarrow;` and `&amp;rightarrow;` and `&amp;amp;rightarrow;`.",
+        "",
+        "Control `&amp;` and `&lt;`.",
+        "",
+        fence,
+        "&rightarrow; &amp;rightarrow; &amp;",
+        fence,
+      ].join("\n");
+
+      async function render(hostFormat) {
+        const body = `<section id="wrap">
+          <div id="includes"
+            data-include="${generateDataUrl(includeBody)}"
+            data-include-format="markdown"
+            data-include-replace="true"></div>
+        </section>`;
+        const config = hostFormat ? { format: hostFormat } : {};
+        return await makeRSDoc(makeStandardOps(config, body));
+      }
+
+      function expectLiteralCode(doc) {
+        const spans = [...doc.querySelectorAll("#wrap p code")].map(
+          c => c.textContent
+        );
+        expect(spans).toEqual([
+          "&rightarrow;",
+          "&amp;rightarrow;",
+          "&amp;amp;rightarrow;",
+          "&amp;",
+          "&lt;",
+        ]);
+        const block = doc.querySelector("#wrap pre code");
+        expect(block.textContent.trim()).toBe(
+          "&rightarrow; &amp;rightarrow; &amp;"
+        );
+      }
+
+      it("keeps entity text literal in code when the page is not markdown", async () => {
+        expectLiteralCode(await render(null));
+      });
+
+      it("keeps entity text literal in code when the page is markdown", async () => {
+        expectLiteralCode(await render("markdown"));
+      });
+    });
+
     it("processes markdown with unescaped html code blocks", async () => {
       const includeBody = `
         ## Test
