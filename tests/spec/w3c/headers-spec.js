@@ -1480,6 +1480,118 @@ describe("W3C — Headers", () => {
       );
     });
 
+    describe("latestVersion HEAD check with a stubbed fetch", () => {
+      /**
+       * Returns body markup whose inline script replaces the document's fetch
+       * for HEAD requests only; every other request (group API, xref) still
+       * goes through the real fetch. makeRSDoc serializes the document to
+       * srcdoc, so a script in the body runs but a preProcess function would not.
+       */
+      function stubHead(mode) {
+        return `<script>
+          window.__headCalls = [];
+          const realFetch = window.fetch.bind(window);
+          window.fetch = (url, init) => {
+            if (init?.method !== "HEAD") return realFetch(url, init);
+            window.__headCalls.push(String(url));
+            return ${
+              mode === "reject"
+                ? `Promise.reject(new TypeError("Failed to fetch"))`
+                : `Promise.resolve({ ok: ${mode === "ok"}, url: String(url) })`
+            };
+          };
+        </script>`;
+      }
+      const run = async (config, mode) => {
+        const ops = makeStandardOps(config, makeDefaultBody() + stubHead(mode));
+        const doc = await makeRSDoc(ops);
+        return {
+          doc,
+          calls: doc.defaultView.__headCalls,
+          warnings: headerWarnings(doc),
+        };
+      };
+
+      it("warns once when HEAD answers 404 (reporter shape of #5101: ED, shortName png-4)", async () => {
+        const { warnings, calls } = await run(
+          { shortName: "png-4", specStatus: "ED", group: "webapps" },
+          "notok"
+        );
+        expect(calls).toEqual(["https://www.w3.org/TR/png-4/"]);
+        expect(warnings).toHaveSize(1);
+      });
+
+      it("does not warn when HEAD answers 200", async () => {
+        const { warnings, calls } = await run(
+          { shortName: "foo", specStatus: "WD", group: "webapps" },
+          "ok"
+        );
+        expect(calls).toEqual(["https://www.w3.org/TR/foo/"]);
+        expect(warnings).toHaveSize(0);
+      });
+
+      it("warns once when fetch rejects (network or CORS failure)", async () => {
+        const { warnings } = await run(
+          { shortName: "foo", specStatus: "WD", group: "webapps" },
+          "reject"
+        );
+        expect(warnings).toHaveSize(1);
+      });
+
+      it("sends no HEAD for FPWD", async () => {
+        const { calls, warnings } = await run(
+          { shortName: "foo", specStatus: "FPWD", group: "webapps" },
+          "notok"
+        );
+        expect(calls).toHaveSize(0);
+        expect(warnings).toHaveSize(0);
+      });
+
+      it("sends no HEAD for a no-track status (unofficial)", async () => {
+        const { calls, warnings } = await run(
+          { shortName: "foo", specStatus: "unofficial" },
+          "notok"
+        );
+        expect(calls).toHaveSize(0);
+        expect(warnings).toHaveSize(0);
+      });
+
+      it("sends no HEAD when latestVersion is null (the documented 5101 workaround)", async () => {
+        const { calls, warnings } = await run(
+          {
+            shortName: "png-4",
+            specStatus: "ED",
+            group: "webapps",
+            latestVersion: null,
+          },
+          "notok"
+        );
+        expect(calls).toHaveSize(0);
+        expect(warnings).toHaveSize(0);
+      });
+
+      it("sends HEAD to an author-set non-w3.org latestVersion", async () => {
+        const { calls } = await run(
+          {
+            shortName: "foo",
+            specStatus: "WD",
+            group: "webapps",
+            latestVersion: "https://example.org/foo/",
+          },
+          "ok"
+        );
+        expect(calls).toEqual(["https://example.org/foo/"]);
+      });
+
+      it("renders no Latest published version row for a CG-DRAFT without latestVersion", async () => {
+        const { doc } = await run(
+          { shortName: "foo", specStatus: "CG-DRAFT", group: "wicg" },
+          "ok"
+        );
+        expect(contains(doc, "dt", "Latest published version:")).toHaveSize(0);
+      });
+    });
+
     it("allows skipping latest published version link in initial ED", async () => {
       const ops = makeStandardOps({
         specStatus: "ED",
