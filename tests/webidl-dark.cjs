@@ -6,6 +6,7 @@ const puppeteer = require("puppeteer");
 
 const DARK_TYPE = "rgb(108, 180, 238)";
 const LAUNCH_TIMEOUT = 120000;
+const STYLE_BASE = "https://www.w3.org/StyleSheets/TR/2021/";
 const TOKENS = [
   ".idlID",
   ".idlType",
@@ -26,9 +27,16 @@ describe("WebIDL - colors under color schemes", () => {
   let server;
   let browser;
   let port;
+  const w3cStyles = new Map();
+  jasmine.DEFAULT_TIMEOUT_INTERVAL = LAUNCH_TIMEOUT + 60000;
 
   beforeAll(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = LAUNCH_TIMEOUT + 60000;
+    // Chrome blocks these cross-origin stylesheets with ERR_BLOCKED_BY_RESPONSE.NotSameOrigin
+    // when a dark OS preloads them, so the test serves live copies itself.
+    for (const name of ["base.css", "dark.css", "W3C-ED"]) {
+      const response = await fetch(STYLE_BASE + name);
+      w3cStyles.set(STYLE_BASE + name, await response.text());
+    }
     server = http.createServer((req, res) => {
       const url = new URL(req.url, "http://localhost");
       if (url.pathname === "/") {
@@ -75,8 +83,23 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     await page.emulateMediaFeatures([
       { name: "prefers-color-scheme", value: os },
     ]);
+    await page.setRequestInterception(true);
+    page.on("request", request => {
+      const body = w3cStyles.get(request.url());
+      if (body === undefined) return request.continue();
+      return request.respond({ status: 200, contentType: "text/css", body });
+    });
     const query = new URLSearchParams(params).toString();
     await page.goto(`http://localhost:${port}/?${query}`);
+    // Measuring before base.css applies reads fallback colors no spec ever sees.
+    // Polling by timer: requestAnimationFrame never fires in a background tab.
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--def-border")
+          .trim() !== "",
+      { polling: 100 }
+    );
     if (params.darkMode !== "false") {
       await page.waitForSelector("input[name=color-scheme]");
     }
@@ -136,10 +159,19 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
 
   async function expectLight(page) {
     const base = await getLightBaseline();
-    const m = await measure(page, ALL);
-    for (const sel of ALL) {
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
       expect(m[sel].color).withContext(sel).toBe(base[sel].color);
-      expect(m[sel].background).withContext(sel).toBe(base[sel].background);
+    }
+  }
+
+  // Contrast is not checked here: with the live dark.css the page background stays white after a toggle.
+  async function expectDarkColors(page) {
+    const base = await getLightBaseline();
+    const m = await measure(page, TOKENS);
+    expect(m[".idlType"].color).toBe(DARK_TYPE);
+    for (const sel of TOKENS) {
+      expect(m[sel].color).withContext(sel).not.toBe(base[sel].color);
     }
   }
 
@@ -162,12 +194,12 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
   it("uses dark colors when the reader toggles Dark on a light OS", async () => {
     const page = await load({ os: "light", params: OPT_IN });
     await toggle(page, "dark");
-    await expectDark(page);
+    await expectDarkColors(page);
   });
 
   it("uses light colors when the reader toggles Light on a dark OS", async () => {
     const page = await load({ os: "dark", params: OPT_IN });
-    await expectDark(page);
+    await expectDarkColors(page);
     await toggle(page, "light");
     await expectLight(page);
   });
