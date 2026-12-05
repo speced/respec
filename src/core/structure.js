@@ -307,8 +307,9 @@ function createTableOfContents(ol) {
     }
   }
 
+  const titleId = document.querySelector("h1.title")?.id || "title";
   const link = html`<p id="back-to-top">
-    <a href="#title"
+    <a href="#${titleId}"
       ><span aria-hidden="true">&uarr;</span> ${l10n.back_to_top}</a
     >
   </p>`;
