@@ -58,7 +58,7 @@ export default [
       "spaced-comment": ["error", "always", { block: { balanced: true } }],
     },
   },
-  // CommonJS files (tools, karma configs)
+  // CommonJS files (tools)
   {
     files: ["**/*.cjs"],
     languageOptions: {

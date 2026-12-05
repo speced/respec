@@ -25,6 +25,19 @@ function wrap(text, attrs = {}) {
 }
 
 describe("Core - Diagrams", () => {
+  /**
+   * Gives the card's flip button focus, so the card is `:focus-within`.
+   * @param {Element} card
+   */
+  function focusInside(card) {
+    card.ownerDocument.defaultView.focus();
+    /** @type {HTMLElement} */ (
+      card.querySelector(".diagram-flip-btn")
+    ).focus();
+    expect(card.matches(":focus-within"))
+      .withContext("the card has focus inside")
+      .toBeTrue();
+  }
   afterAll(flushIframes);
 
   it("renders all five diagram types", async () => {
@@ -764,14 +777,16 @@ describe("Core - Diagrams", () => {
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     };
 
+    // The error card's buttons take --issueheading-text on a dark system, so a
+    // page that pins its colors has to pin that one too.
     const themes = [
-      { name: "light", text: "#222222", bg: "#ffffff" },
-      { name: "dark", text: "#dddddd", bg: "#000000" },
+      { name: "light", text: "#222222", bg: "#ffffff", issueText: "#86181d" },
+      { name: "dark", text: "#dddddd", bg: "#000000", issueText: "#e87d7d" },
     ];
 
-    for (const { name, text, bg } of themes) {
+    for (const { name, text, bg, issueText } of themes) {
       const body = `
-        <style>:root:root{--text:${text};--bg:${bg}}body{background:${bg};color:${text}}</style>
+        <style>:root:root{--text:${text};--bg:${bg};--issueheading-text:${issueText}}body{background:${bg};color:${text}}</style>
         ${wrap(flowchart)}
         ${wrap("flowchrt LR")}
       `;
@@ -815,6 +830,9 @@ describe("Core - Diagrams", () => {
 
       for (const { label, el } of targets) {
         expect(el).withContext(`${name} page: ${label}`).not.toBeNull();
+        // getComputedStyle(null) throws a TypeError from the iframe's realm,
+        // which Jasmine cannot format, so the failed expectation above is lost.
+        if (!el) continue;
         const color = doc.defaultView.getComputedStyle(el).color;
         const ratio = contrastRatio(toRgb(color, bg), bgRgb);
         expect(ratio)
@@ -822,7 +840,7 @@ describe("Core - Diagrams", () => {
           .toBeGreaterThanOrEqual(4.5);
       }
     }
-  });
+  }, 20000);
 
   it("gives the error card's buttons the error colors on dark pages", async () => {
     const body = `${wrap("flowchrt LR")}`;
@@ -1814,7 +1832,7 @@ describe("Core - Diagrams", () => {
     expect(card.classList.contains("diagram-container--error")).toBeFalse();
 
     // The outline and tint show on hover or focus, not at rest.
-    card.querySelector(".diagram-flip-btn").focus();
+    focusInside(card);
 
     const style = win.getComputedStyle(card);
     expect(style.borderLeftWidth).toBe("1px");
@@ -2588,14 +2606,15 @@ describe("Core - Diagrams", () => {
       null,
       "display: block; width: 900px"
     );
-    const win = doc.defaultView;
     const drawnCard = doc.querySelector(
       ".diagram-container:not(.diagram-container--error)"
     );
     const errorCard = doc.querySelector(".diagram-container--error");
 
     drawnCard.classList.add("diagram-container--active");
-    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    // Safari never calls a frame callback in an iframe that is scrolled out of
+    // view, and the iframes pile up below the fold, so wait on a timer instead.
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     const buttons = [
       drawnCard.querySelector(".diagram-toolbar .respec-button-copy-paste"),
@@ -2642,8 +2661,11 @@ describe("Core - Diagrams", () => {
     expect(drawnCard).withContext("drawn card").not.toBeNull();
     expect(errorCard).withContext("error card").not.toBeNull();
 
-    drawnCard.classList.add("diagram-container--active");
-    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    // The outline and tint show on hover or focus. A test cannot hover, so focus.
+    focusInside(drawnCard);
+    // Safari never calls a frame callback in an iframe that is scrolled out of
+    // view, and the iframes pile up below the fold, so wait on a timer instead.
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     const drawnLabel = drawnCard.querySelector(".diagram-label");
     const drawnToolbar = drawnCard.querySelector(".diagram-toolbar");

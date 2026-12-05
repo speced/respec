@@ -275,13 +275,32 @@ describe("Core - Clipboard", () => {
         expect(button.getAnimations({ subtree: true })).toHaveSize(0);
         expect(view.getComputedStyle(button, "::after").opacity).toBe("1");
 
+        // Safari fades only from a state it has drawn, where Chrome and Firefox
+        // fade from the state a style read computed. Let it draw the bubble
+        // first. This waits on the test page's own timer, because the document's
+        // timers are held, and the bubble stays until the test ends it.
+        await new Promise(resolve => setTimeout(resolve, 50));
+
         clock.expire(0);
 
-        expect(view.getComputedStyle(button, "::after").visibility).toBe(
-          "visible"
-        );
-        const animations = button.getAnimations({ subtree: true });
-        expect(animations.length).toBeGreaterThan(0);
+        const afterStyle = view.getComputedStyle(button, "::after");
+        const isSafari =
+          view.navigator.vendor === "Apple Computer, Inc." &&
+          !view.navigator.userAgent.includes("Chrome");
+        const hasFallbacks =
+          (afterStyle.positionTryFallbacks ?? "none") !== "none";
+        if (isSafari && hasFallbacks) {
+          // WebKit bug 334418: a transition on an anchor-positioned ::after
+          // with position-try-fallbacks never starts. This branch fails once
+          // WebKit fixes it; delete the branch then.
+          expect(afterStyle.visibility).toBe("hidden");
+          expect(button.getAnimations({ subtree: true })).toHaveSize(0);
+        } else {
+          expect(afterStyle.visibility).toBe("visible");
+          expect(
+            button.getAnimations({ subtree: true }).length
+          ).toBeGreaterThan(0);
+        }
 
         skipFade(button);
 
@@ -527,9 +546,17 @@ describe("Core - Clipboard", () => {
 
       it(`in the ${label}: keeps the live region out of sight`, async () => {
         const { doc } = await openWithTwoButtons(label, open);
-        const style = doc.defaultView.getComputedStyle(
+        const view = doc.defaultView;
+        const style = view.getComputedStyle(
           doc.getElementById("respec-copy-status")
         );
+        // Safari on a fractional pixel ratio reports 1px as 0.99px, so compare
+        // with what this browser reports for a plain 1px box.
+        const probe = doc.createElement("div");
+        probe.style.cssText = "position: absolute; width: 1px; height: 1px";
+        doc.body.append(probe);
+        const { width: onePx } = view.getComputedStyle(probe);
+        probe.remove();
 
         expect([
           style.position,
@@ -537,7 +564,7 @@ describe("Core - Clipboard", () => {
           style.height,
           style.overflow,
           style.clipPath,
-        ]).toEqual(["absolute", "1px", "1px", "hidden", "inset(50%)"]);
+        ]).toEqual(["absolute", onePx, onePx, "hidden", "inset(50%)"]);
       });
     }
 

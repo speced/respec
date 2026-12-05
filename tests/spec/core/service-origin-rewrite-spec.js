@@ -10,6 +10,7 @@ import {
   validateServiceOrigins,
 } from "../service-origin-rewrite.js";
 import { seedCache } from "../respec-cache-helper.js";
+import testConfig from "/respec-test-config.js";
 
 describe("SpecHelper - rewriteServiceUrl", () => {
   const origins = new Map([
@@ -61,20 +62,19 @@ describe("SpecHelper - validateServiceOrigins", () => {
 });
 
 describe("SpecHelper - service origin rewrite, end to end", () => {
-  const karmaConfig = globalThis.__karma__.config;
-  const original = karmaConfig.serviceOrigins;
+  const original = testConfig.serviceOrigins;
   // A host that cannot resolve, so a request the worker fails to redirect
   // rejects instead of reaching a real server.
   const probeOrigin = "https://service-rewrite-probe.invalid";
   const probeURL = `${probeOrigin}/base/tests/data/groups.json`;
 
   afterEach(() => {
-    karmaConfig.serviceOrigins = original;
+    testConfig.serviceOrigins = original;
   });
   afterAll(flushIframes);
 
   it("is configured with service origins that validate", () => {
-    // Pins the karma wiring, and fails the suite early on a typo'd variable
+    // Pins the test config wiring, and fails the suite early on a typo'd variable
     // rather than after every request has quietly gone to production.
     expect(original).toEqual(jasmine.any(Object));
     expect(() =>
@@ -83,17 +83,17 @@ describe("SpecHelper - service origin rewrite, end to end", () => {
   });
 
   it("sends a spec document's requests to the replacement origin, and stops when the config clears", async () => {
-    karmaConfig.serviceOrigins = { [probeOrigin]: location.origin };
+    testConfig.serviceOrigins = { [probeOrigin]: location.origin };
     const redirected = await makeRSDoc(makeStandardOps());
     const response = await redirected.defaultView.fetch(probeURL);
     const groups = await response.json();
-    // Only karma serves this fixture, so these bytes cannot come from anywhere
+    // Only the test server serves this fixture, so these bytes cannot come from anywhere
     // but the replacement origin.
     expect(groups["https://respec.org/w3c/groups/css/"].body.shortname).toBe(
       "css"
     );
 
-    karmaConfig.serviceOrigins = {};
+    testConfig.serviceOrigins = {};
     const untouched = await makeRSDoc(makeStandardOps());
     await expectAsync(untouched.defaultView.fetch(probeURL)).toBeRejected();
   });
@@ -101,14 +101,14 @@ describe("SpecHelper - service origin rewrite, end to end", () => {
   it("answers 502 when the replacement origin is not running", async () => {
     // ReSpec handles a response that is not ok. A rejection instead surfaces as
     // an unhandled rejection inside the spec iframe, which no spec can see.
-    karmaConfig.serviceOrigins = { "https://respec.org": probeOrigin };
+    testConfig.serviceOrigins = { "https://respec.org": probeOrigin };
     const doc = await makeRSDoc(makeStandardOps());
     const response = await doc.defaultView.fetch("https://respec.org/anything");
     expect(response.status).toBe(502);
   });
 
   it("redirects a request ReSpec itself makes", async () => {
-    karmaConfig.serviceOrigins = { "https://respec.org": probeOrigin };
+    testConfig.serviceOrigins = { "https://respec.org": probeOrigin };
     // Unique per run: xref-db keys IndexedDB on the query alone, origin-wide, and
     // jasmine randomizes spec order, so a shared term can arrive already warm.
     const term = `probe-${Math.random().toString(36).slice(2)}`;
@@ -120,27 +120,26 @@ describe("SpecHelper - service origin rewrite, end to end", () => {
 });
 
 describe("SpecHelper - seedCache under redirected service origins", () => {
-  const karmaConfig = globalThis.__karma__.config;
-  const original = karmaConfig.serviceOrigins;
+  const original = testConfig.serviceOrigins;
   // Its own origin, so the cache this opens and deletes is not one another spec
   // seeded.
   const probeOrigin = "https://cache-guard-probe.invalid";
   const probeURL = `${probeOrigin}/groups/probe/`;
 
   afterEach(async () => {
-    karmaConfig.serviceOrigins = original;
+    testConfig.serviceOrigins = original;
     await caches.delete(probeOrigin);
   });
   afterAll(flushIframes);
 
   it("stores nothing while requests go to a local service", async () => {
-    karmaConfig.serviceOrigins = { "https://respec.org": location.origin };
+    testConfig.serviceOrigins = { "https://respec.org": location.origin };
     await seedCache({ [probeURL]: { body: { seeded: true } } });
     expect(await caches.has(probeOrigin)).toBe(false);
   });
 
   it("still seeds when every request goes to production", async () => {
-    karmaConfig.serviceOrigins = {};
+    testConfig.serviceOrigins = {};
     await seedCache({ [probeURL]: { body: { seeded: true } } });
     const cache = await caches.open(probeOrigin);
     const hit = await cache.match(new Request(probeURL));
@@ -148,7 +147,7 @@ describe("SpecHelper - seedCache under redirected service origins", () => {
   });
 
   it("leaves a redirected document unable to read or write the cache", async () => {
-    karmaConfig.serviceOrigins = { "https://respec.org": location.origin };
+    testConfig.serviceOrigins = { "https://respec.org": location.origin };
     const { defaultView: view } = await makeRSDoc(makeStandardOps());
     // fetchAndCache checks for the property, so it has to stay present.
     expect("caches" in view).toBe(true);
@@ -165,7 +164,7 @@ describe("SpecHelper - seedCache under redirected service origins", () => {
   });
 
   it("leaves the cache working in a document when nothing is redirected", async () => {
-    karmaConfig.serviceOrigins = {};
+    testConfig.serviceOrigins = {};
     const { defaultView: view } = await makeRSDoc(makeStandardOps());
     const cache = await view.caches.open(probeOrigin);
     await cache.put(
