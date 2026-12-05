@@ -324,6 +324,43 @@ describe("Core — Issues and Notes", () => {
     );
   });
 
+  it("renders closed issues struck out and marked in the issue summary", async () => {
+    const ops = {
+      config: githubConfig,
+      body: `${makeDefaultBody()}
+        <div class='issue' data-number='1548'></div>
+        <div class='issue' data-number='1540'></div>
+        <div class='issue' data-number='404'></div>
+        <section id='issue-summary'></section>
+      `,
+    };
+    const doc = await makeRSDoc(ops);
+    const summary = doc.getElementById("issue-summary");
+    const entryFor = number => {
+      const link = [...summary.querySelectorAll("li a")].find(
+        a => a.textContent === `Issue ${number}`
+      );
+      expect(link).withContext(`summary entry for ${number}`).toBeTruthy();
+      return link;
+    };
+    const closedLink = entryFor(1548);
+    const closedItem = closedLink.closest("li");
+    expect(getComputedStyle(closedItem).textDecorationLine).toContain(
+      "line-through"
+    );
+    expect(getComputedStyle(closedLink, "::after").content).toContain(
+      "(Closed)"
+    );
+    for (const number of [1540, 404]) {
+      const link = entryFor(number);
+      const item = link.closest("li");
+      expect(getComputedStyle(item).textDecorationLine).toBe("none");
+      expect(getComputedStyle(link, "::after").content).not.toContain(
+        "(Closed)"
+      );
+    }
+  });
+
   it("sets aria-label to reflect the labels from Github", async () => {
     const ops = {
       config: githubConfig,
