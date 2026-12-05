@@ -80,4 +80,55 @@ describe("Core - UI", () => {
     expect(button.textContent).toBe("2");
     expect(button.getAttribute("aria-label")).toBe("2 ReSpec Warnings");
   });
+
+  describe("right-to-left documents", () => {
+    async function makeUiDoc(htmlAttrs) {
+      const ops = { ...makeStandardOps(), htmlAttrs };
+      const doc = await makeRSDoc(ops, null, "display: block");
+      const ui = doc.defaultView.respecUI;
+      ui.show();
+      ui.freshModal(
+        "Test",
+        doc.createTextNode("content"),
+        doc.createElement("button")
+      );
+      return doc;
+    }
+
+    function measure(doc) {
+      const style = selector =>
+        doc.defaultView.getComputedStyle(doc.querySelector(selector));
+      const pill = doc.getElementById("respec-pill").getBoundingClientRect();
+      return {
+        width: doc.documentElement.clientWidth,
+        pillCenter: pill.left + pill.width / 2,
+        uiLeft: parseFloat(style("#respec-ui").left),
+        uiRight: parseFloat(style("#respec-ui").right),
+        modalLeft: parseFloat(style(".respec-modal").left),
+        modalRight: parseFloat(style(".respec-modal").right),
+        closeMarginLeft: parseFloat(style(".close-button").marginLeft),
+        closeMarginRight: parseFloat(style(".close-button").marginRight),
+      };
+    }
+
+    it("mirrors the pill and modal when html has lang=ar dir=rtl", async () => {
+      const doc = await makeUiDoc({ lang: "ar", dir: "rtl" });
+      const m = measure(doc);
+      expect(m.uiLeft).toBe(20);
+      expect(m.pillCenter).toBeLessThan(m.width / 2);
+      expect(m.modalRight).toBeCloseTo(m.width * 0.2, 0);
+      expect(m.closeMarginRight).toBe(5);
+      expect(m.closeMarginLeft).toBe(0);
+    });
+
+    it("keeps the pill and modal unmirrored when dir is ltr", async () => {
+      const doc = await makeUiDoc({ lang: "en", dir: "ltr" });
+      const m = measure(doc);
+      expect(m.uiRight).toBe(20);
+      expect(m.pillCenter).toBeGreaterThan(m.width / 2);
+      expect(m.modalLeft).toBeCloseTo(m.width * 0.2, 0);
+      expect(m.closeMarginLeft).toBe(5);
+      expect(m.closeMarginRight).toBe(0);
+    });
+  });
 });
