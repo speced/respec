@@ -2289,6 +2289,21 @@ describe("W3C — Headers", () => {
         const a = doc.querySelector(query);
         expect(a).withContext(`${specStatus} and ${group}`).toBeTruthy();
       });
+
+      it(`errors when the ${specStatus} latestVersion is not a w3.org URL`, async () => {
+        const ops = makeStandardOps({
+          specStatus,
+          group,
+          shortName: "respec",
+          latestVersion: "https://example.org/respec/",
+        });
+        const doc = await makeRSDoc(ops);
+        const errors = headerErrors(doc);
+        expect(errors).toHaveSize(1);
+        expect(errors[0].message).toContain(
+          "URL must point to somewhere at https://www.w3.org/"
+        );
+      });
     }
   });
 
