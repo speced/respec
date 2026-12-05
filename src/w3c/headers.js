@@ -413,8 +413,11 @@ export async function run(conf) {
         ? w3Url(`${pubSpace}/${conf.shortName}/`)
         : "";
     if (conf.latestVersion && !conf.isNoTrack && conf.specStatus !== "FPWD") {
-      const exists = await resourceExists(conf.latestVersion);
-      if (exists === null) {
+      const exists = await fetch(conf.latestVersion, { method: "HEAD" }).then(
+        response => response.ok,
+        () => false
+      );
+      if (!exists) {
         const msg = `The "Latest published version:" header link points to a URL that does not exist.`;
         const hint = docLink`Check that the ${"[shortName]"} is correct and you are using the right ${"[specStatus]"} for this kind of document.`;
         showWarning(msg, name, { hint });
@@ -499,7 +502,6 @@ export async function run(conf) {
   conf.shortISODate = ISODate.format(conf.publishDate);
   validatePatentPolicies(conf);
 
-  // Only derive historyURI if not explicitly suppressed by the user (null).
   if (conf.historyURI !== null) {
     conf.historyURI = deriveHistoryURI(conf);
   }
@@ -791,16 +793,6 @@ function deriveHistoryURI(conf) {
   // history links, and a new shortname won't have a history page until after
   // first publication. Checking for 200 was hiding the link for new shortnames.
   return canShowHistory ? historyURL.href : null;
-}
-
-/** @returns {Promise<string|null>} Final URL after redirects, or null if unreachable. */
-async function resourceExists(/** @type {string|URL} */ url) {
-  try {
-    const response = await fetch(url, { method: "HEAD" });
-    return response.ok ? response.url : null;
-  } catch {
-    return null;
-  }
 }
 
 /** @param {Conf} conf */

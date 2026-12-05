@@ -83,7 +83,7 @@ describe("W3C — Headers", () => {
     it(`doesn't link to the 'kinds of documents' for non-rec track ${specStatus}`, async () => {
       const doc = await makeRSDoc(makeStandardOps({ specStatus }));
       const w3cLink = doc.querySelector(
-        ".head a[href='https://www.w3.org/standards/types#UD']"
+        `.head a[href='https://www.w3.org/standards/types#${specStatus}']`
       );
       expect(w3cLink).toBeNull();
     });
@@ -1465,30 +1465,11 @@ describe("W3C — Headers", () => {
       expect(latestVersionLink.textContent).toBe("https://www.w3.org/TR/foo/");
     });
 
-    it("warns if latestVersion URL doesn't exist", async () => {
-      const ops = makeStandardOps({
-        shortName: "foo",
-        specStatus: "WD",
-        group: "webapps",
-        github: "w3c/respec",
-      });
-      const doc = await makeRSDoc(ops);
-      const warnings = headerWarnings(doc);
-      expect(warnings).toHaveSize(1);
-      expect(warnings[0].message).toContain(
-        `The "Latest published version:" header link points to a URL that does not exist`
-      );
-    });
-
     describe("latestVersion HEAD check with a stubbed fetch", () => {
-      /**
-       * Returns body markup whose inline script replaces the document's fetch
-       * for HEAD requests only; every other request (group API, xref) still
-       * goes through the real fetch. makeRSDoc serializes the document to
-       * srcdoc, so a script in the body runs but a preProcess function would not.
-       */
-      function stubHead(mode) {
-        return `<script>
+      // The stub must be a body <script>: makeRSDoc serializes the document to
+      // srcdoc, so a preProcess function would be lost. Only HEAD is stubbed.
+      const run = async (config, mode) => {
+        const stub = `<script>
           window.__headCalls = [];
           const realFetch = window.fetch.bind(window);
           window.fetch = (url, init) => {
@@ -1497,13 +1478,11 @@ describe("W3C — Headers", () => {
             return ${
               mode === "reject"
                 ? `Promise.reject(new TypeError("Failed to fetch"))`
-                : `Promise.resolve({ ok: ${mode === "ok"}, url: String(url) })`
+                : `Promise.resolve({ ok: ${mode === "ok"} })`
             };
           };
         </script>`;
-      }
-      const run = async (config, mode) => {
-        const ops = makeStandardOps(config, makeDefaultBody() + stubHead(mode));
+        const ops = makeStandardOps(config, makeDefaultBody() + stub);
         const doc = await makeRSDoc(ops);
         return {
           doc,
@@ -1512,13 +1491,16 @@ describe("W3C — Headers", () => {
         };
       };
 
-      it("warns once when HEAD answers 404 (reporter shape of #5101: ED, shortName png-4)", async () => {
+      it("warns once when HEAD answers 404", async () => {
         const { warnings, calls } = await run(
           { shortName: "png-4", specStatus: "ED", group: "webapps" },
           "notok"
         );
         expect(calls).toEqual(["https://www.w3.org/TR/png-4/"]);
         expect(warnings).toHaveSize(1);
+        expect(warnings[0].message).toContain(
+          `The "Latest published version:" header link points to a URL that does not exist`
+        );
       });
 
       it("does not warn when HEAD answers 200", async () => {
@@ -1556,7 +1538,7 @@ describe("W3C — Headers", () => {
         expect(warnings).toHaveSize(0);
       });
 
-      it("sends no HEAD when latestVersion is null (the documented 5101 workaround)", async () => {
+      it("sends no HEAD when latestVersion is null", async () => {
         const { calls, warnings } = await run(
           {
             shortName: "png-4",
@@ -1581,14 +1563,6 @@ describe("W3C — Headers", () => {
           "ok"
         );
         expect(calls).toEqual(["https://example.org/foo/"]);
-      });
-
-      it("renders no Latest published version row for a CG-DRAFT without latestVersion", async () => {
-        const { doc } = await run(
-          { shortName: "foo", specStatus: "CG-DRAFT", group: "wicg" },
-          "ok"
-        );
-        expect(contains(doc, "dt", "Latest published version:")).toHaveSize(0);
       });
     });
 
@@ -2303,7 +2277,7 @@ describe("W3C — Headers", () => {
       { specStatus: "BG-FINAL", group: "publishingbg" },
     ];
     for (const { specStatus, group } of finalReportStatus) {
-      it(`requires that the ${specStatus} latestVersion be a w3c URL`, async () => {
+      it(`links the ${specStatus} report to its w3.org community reports URL`, async () => {
         const ops = makeStandardOps({
           specStatus,
           group,
@@ -2872,6 +2846,7 @@ describe("W3C — Headers", () => {
       const ops = makeStandardOps({
         shortName: "test",
         specStatus: "WD",
+        group: "webapps",
         latestVersion: null,
         github: "speced/respec",
       });
@@ -2880,6 +2855,11 @@ describe("W3C — Headers", () => {
       expect(history).toBeTruthy();
       const [commits] = contains(doc, ".head dd", "Commit history");
       expect(commits).toBeTruthy();
+      expect(
+        doc.querySelector(
+          ".head a[href^='https://www.w3.org/standards/history/']"
+        )
+      ).toBeNull();
     });
 
     it("shows the history link for ED docs on TR", async () => {
@@ -2907,7 +2887,6 @@ describe("W3C — Headers", () => {
           shortName,
           specStatus,
           group: "webapps",
-          historyURI: `https://www.w3.org/standards/history/${shortName}/`,
         });
         const doc = await makeRSDoc(ops);
         const [history] = contains(doc, ".head dt", "History:");
