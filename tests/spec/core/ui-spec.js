@@ -140,6 +140,18 @@ describe("Core - UI", () => {
       expect(doc.activeElement).toBe(buttons[3 % buttons.length]);
     });
 
+    it("wraps from the last item to the first with one ArrowDown", async () => {
+      const doc = await makeRSDoc(makeStandardOps(), null, "display: block");
+      const menu = doc.getElementById("respec-menu");
+      doc.getElementById("respec-pill").click();
+      await new Promise(resolve => setTimeout(resolve));
+      const buttons = [...menu.querySelectorAll("button:not([disabled])")];
+      buttons[buttons.length - 1].focus();
+
+      pressKey(menu, doc, "ArrowDown");
+      expect(doc.activeElement).toBe(buttons[0]);
+    });
+
     it("moves focus up with ArrowUp and wraps around", async () => {
       const doc = await makeRSDoc(makeStandardOps(), null, "display: block");
       const ui = doc.defaultView.respecUI;
