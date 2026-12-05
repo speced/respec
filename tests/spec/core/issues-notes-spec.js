@@ -296,16 +296,31 @@ describe("Core — Issues and Notes", () => {
     );
     expect(textContent).toBe("Issue 1540");
 
-    expect(
-      summarySection.querySelector("li.closed [href='#this-should-exist']")
-    ).toBeTruthy();
-    for (const href of [
-      "#issue-container-number-1540",
-      "#i-should-be-here-too",
+    const closedLink = summarySection.querySelector(
+      "[href='#this-should-exist']"
+    );
+    const closedItem = closedLink.closest("li");
+    expect(closedItem.classList).toContain("closed");
+    expect(getComputedStyle(closedItem).textDecorationLine).toContain(
+      "line-through"
+    );
+    expect(getComputedStyle(closedLink, "::after").content).toContain(
+      "(Closed)"
+    );
+    for (const id of [
+      "issue-container-number-1540",
+      "i-should-be-here-too",
+      "this-is-404",
     ]) {
-      expect(summarySection.querySelector(`li:not(.closed) [href='${href}']`))
-        .withContext(href)
-        .toBeTruthy();
+      const link = summarySection.querySelector(`[href='#${id}']`);
+      const item = link.closest("li");
+      expect(item.getAttribute("class")).withContext(id).toBeNull();
+      expect(getComputedStyle(item).textDecorationLine)
+        .withContext(id)
+        .toBe("none");
+      expect(getComputedStyle(link, "::after").content)
+        .withContext(id)
+        .not.toContain("(Closed)");
     }
 
     const issueDiv404 = doc.getElementById("this-is-404");
@@ -313,39 +328,6 @@ describe("Core — Issues and Notes", () => {
     expect(issueDiv404.querySelector("div:not(.issue-title)").textContent).toBe(
       "this is 404"
     );
-  });
-
-  it("renders closed issues struck out and marked in the issue summary", async () => {
-    const ops = {
-      config: githubConfig,
-      body: `${makeDefaultBody()}
-        <div class='issue' data-number='1548'></div>
-        <div class='issue' data-number='1540'></div>
-        <div class='issue' data-number='404'></div>
-        <section id='issue-summary'></section>
-      `,
-    };
-    const doc = await makeRSDoc(ops);
-    const summary = doc.getElementById("issue-summary");
-    const entryFor = number =>
-      summary.querySelector(`[href='#issue-container-number-${number}']`);
-    const closedLink = entryFor(1548);
-    const closedItem = closedLink.closest("li");
-    expect(getComputedStyle(closedItem).textDecorationLine).toContain(
-      "line-through"
-    );
-    expect(getComputedStyle(closedLink, "::after").content).toContain(
-      "(Closed)"
-    );
-    for (const number of [1540, 404]) {
-      const link = entryFor(number);
-      const item = link.closest("li");
-      expect(getComputedStyle(item).textDecorationLine).toBe("none");
-      expect(item.getAttribute("class")).toBeNull();
-      expect(getComputedStyle(link, "::after").content).not.toContain(
-        "(Closed)"
-      );
-    }
   });
 
   it("sets aria-label to reflect the labels from Github", async () => {
