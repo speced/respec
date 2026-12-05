@@ -5,7 +5,6 @@ export default css`
 :root {
   --grammar-header-bg: var(--def-border, #8ccbf2);
   --grammar-header-color: #005a9c;
-  --grammar-focus: #51a7e8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -50,7 +49,7 @@ pre:is(.abnf, .ebnf, .bnf) > code {
 }
 
 .grammarHeader a:focus-visible {
-  outline: 2px solid var(--grammar-focus);
+  outline: 2px solid #51a7e8;
   outline-offset: 2px;
 }
 `;
