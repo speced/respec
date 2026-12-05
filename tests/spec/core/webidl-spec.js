@@ -1622,7 +1622,9 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
       const warnings = await getPartialWarnings(`
         <section>
           <pre class="idl">
-            // interface CommentedBase {};
+            /*
+            interface CommentedBase {};
+            */
             partial interface CommentedBase {
               undefined doStuff();
             };
@@ -1648,24 +1650,18 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
       expect(warnings).toHaveSize(1);
     });
 
-    it("warns once for a partial interface Navigator split over two blocks, as in mediacapture-main", async () => {
+    it("warns once when two partial blocks share a heading dfn", async () => {
       const warnings = await getPartialWarnings(`
         <section>
           <h3><dfn>Navigator</dfn> Interface Extensions</h3>
-          <div>
-            <pre class="idl"
->partial interface Navigator {
-  [SameObject, SecureContext] readonly attribute MediaDevices mediaDevices;
-};</pre>
-          </div>
+          <pre class="idl">
+            partial interface Navigator { readonly attribute long first; };
+          </pre>
         </section>
         <section>
-          <div>
-            <pre class="idl"
->partial interface Navigator {
-  [SecureContext] undefined getUserMedia(MediaStreamConstraints constraints);
-};</pre>
-          </div>
+          <pre class="idl">
+            partial interface Navigator { readonly attribute long second; };
+          </pre>
         </section>
       `);
       expect(warnings).toHaveSize(1);

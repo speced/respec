@@ -130,10 +130,10 @@ function warnPartialDfns(definitions) {
       .filter(def => !def.partial)
       .map(def => `${def.type} ${def.name}`)
   );
-  for (const [dfn, { name, data }] of partialDfns) {
-    if (declared.has(`${data.type} ${name}`)) continue;
-    const msg = `Found a \`<dfn>\` for "${name}", but the IDL declares it as a \`partial\` ${data.type}.`;
-    const hint = docLink`Remove the \`<dfn>\` (partials don't define the ${data.type}) or use ${"[data-cite]"} to reference the defining spec.`;
+  for (const [dfn, { name, type }] of partialDfns) {
+    if (declared.has(`${type} ${name}`)) continue;
+    const msg = `Found a \`<dfn>\` for "${name}", but the IDL declares it as a \`partial\` ${type}.`;
+    const hint = docLink`Remove the \`<dfn>\` (partials don't define the ${type}) or use ${"[data-cite]"} to reference the defining spec.`;
     showWarning(msg, pluginName, { elements: [dfn], hint });
   }
   partialDfns.clear();
@@ -150,7 +150,7 @@ function defineIdlName(escaped, data, parent) {
   });
   const linkType = getDfnType(data.type);
   if (dfn) {
-    if (data.partial && !dfn.dataset.cite) partialDfns.set(dfn, { name, data });
+    if (data.partial && !dfn.dataset.cite) partialDfns.set(dfn, data);
     if (!data.partial) {
       if (!dfn.matches("[data-noexport]")) dfn.dataset.export = "";
       dfn.dataset.dfnType = linkType;
