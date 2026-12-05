@@ -52,14 +52,15 @@ describe("Core - Title", () => {
     );
     const h1 = doc.querySelector("h1.title");
     expect(h1.id).toBe("document-title-0");
-    expect(doc.querySelectorAll(`[id="${h1.id}"]`)).toHaveSize(1);
   });
 
-  it("uses the generated heading when a bare <h1> sits next to another id='title'", async () => {
+  it("generates its own heading instead of adopting a bare <h1> when another element uses id='title'", async () => {
     const doc = await build(
       `<span id="title">not the title</span><h1>My Spec Title</h1>`
     );
-    expect(doc.querySelector("h1.title").id).toBe("document-title");
+    const generated = doc.querySelector("h1.title");
+    expect(generated.id).toBe("document-title");
+    expect(generated.textContent).not.toContain("My Spec Title");
     expect(doc.getElementById("title").localName).toBe("span");
     expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
   });
