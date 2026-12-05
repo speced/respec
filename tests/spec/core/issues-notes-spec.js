@@ -296,26 +296,17 @@ describe("Core — Issues and Notes", () => {
     );
     expect(textContent).toBe("Issue 1540");
 
-    const closedAnchor = summarySection.querySelector(
-      "[href='#this-should-exist']"
-    );
-    expect(closedAnchor).not.toBeNull();
-    const closedSummaryItem = closedAnchor.closest("li");
-    expect(closedSummaryItem.classList).toContain("closed");
-
-    const openAnchor = summarySection.querySelector(
-      "[href='#issue-container-number-1540']"
-    );
-    expect(openAnchor).not.toBeNull();
-    const openSummaryItem = openAnchor.closest("li");
-    expect(openSummaryItem.classList).not.toContain("closed");
-
-    const regularAnchor = summarySection.querySelector(
-      "[href='#i-should-be-here-too']"
-    );
-    expect(regularAnchor).not.toBeNull();
-    const regularSummaryItem = regularAnchor.closest("li");
-    expect(regularSummaryItem.classList).not.toContain("closed");
+    expect(
+      summarySection.querySelector("li.closed [href='#this-should-exist']")
+    ).toBeTruthy();
+    for (const href of [
+      "#issue-container-number-1540",
+      "#i-should-be-here-too",
+    ]) {
+      expect(summarySection.querySelector(`li:not(.closed) [href='${href}']`))
+        .withContext(href)
+        .toBeTruthy();
+    }
 
     const issueDiv404 = doc.getElementById("this-is-404");
     expect(issueDiv404).toBeTruthy();
@@ -336,13 +327,8 @@ describe("Core — Issues and Notes", () => {
     };
     const doc = await makeRSDoc(ops);
     const summary = doc.getElementById("issue-summary");
-    const entryFor = number => {
-      const link = [...summary.querySelectorAll("li a")].find(
-        a => a.textContent === `Issue ${number}`
-      );
-      expect(link).withContext(`summary entry for ${number}`).toBeTruthy();
-      return link;
-    };
+    const entryFor = number =>
+      summary.querySelector(`[href='#issue-container-number-${number}']`);
     const closedLink = entryFor(1548);
     const closedItem = closedLink.closest("li");
     expect(getComputedStyle(closedItem).textDecorationLine).toContain(
@@ -355,6 +341,7 @@ describe("Core — Issues and Notes", () => {
       const link = entryFor(number);
       const item = link.closest("li");
       expect(getComputedStyle(item).textDecorationLine).toBe("none");
+      expect(item.getAttribute("class")).toBeNull();
       expect(getComputedStyle(link, "::after").content).not.toContain(
         "(Closed)"
       );
