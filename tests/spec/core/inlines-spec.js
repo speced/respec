@@ -1206,4 +1206,57 @@ describe("Core - Inlines", () => {
     expect(anchors[1].textContent).toBe("[[mySlot]]");
     expect(anchors[1].dataset.linkFor).toBe("MyInterface");
   });
+
+  it("resolves the bare {{[[internal slot]]}} from issue 3719 like {{Foo/[[internal slot]]}}", async () => {
+    const body = `
+      <section data-dfn-for="Foo" data-link-for="Foo">
+        <h2>Start your spec!</h2>
+        <pre class="idl">
+          [Exposed=Window]
+          interface Foo {
+            attribute DOMString bar;
+            undefined doTheFoo();
+          };
+        </pre>
+        <p id="attr">Attribute {{bar}}</p>
+        <p>The <dfn id="slot-dfn">[[\\internal slot]]</dfn> represents a <span id="bare">{{[[internal slot]]}}</span></p>
+        <p>represents a <span id="scoped">{{Foo/[[internal slot]]}}</span></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const bare = doc.querySelector("#bare a");
+    const scoped = doc.querySelector("#scoped a");
+    const dfn = doc.getElementById("slot-dfn");
+    expect(dfn.id).toBeTruthy();
+    expect(bare.getAttribute("href")).toBe(`#${dfn.id}`);
+    expect(scoped.getAttribute("href")).toBe(`#${dfn.id}`);
+    expect(bare.textContent).toBe(scoped.textContent);
+    expect(bare.classList).not.toContain("respec-offending-element");
+    const slotErrors = doc.respec.errors.filter(e =>
+      e.message.includes("slot")
+    );
+    expect(slotErrors).toHaveSize(0);
+    expect(
+      doc.getElementById("attr").querySelector("a").getAttribute("href")
+    ).toBeTruthy();
+  });
+
+  it("links a bare {{[[internal slot]]}} to the interface named by the nearest data-link-for", async () => {
+    const body = `
+      <section>
+        <pre class="idl">interface Foo {}; interface Bar {};</pre>
+        <dfn id="foo-slot" data-dfn-for="Foo">[[\\internal slot]]</dfn>
+        <dfn id="bar-slot" data-dfn-for="Bar">[[\\internal slot]]</dfn>
+        <section data-link-for="Foo"><p id="p-foo">{{[[internal slot]]}}</p></section>
+        <section data-link-for="Bar"><p id="p-bar">{{[[internal slot]]}}</p></section>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#p-foo a").getAttribute("href")).toBe(
+      "#foo-slot"
+    );
+    expect(doc.querySelector("#p-bar a").getAttribute("href")).toBe(
+      "#bar-slot"
+    );
+  });
 });
