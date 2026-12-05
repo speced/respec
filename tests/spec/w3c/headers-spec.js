@@ -1214,6 +1214,45 @@ describe("W3C — Headers", () => {
       );
       expect(errata).toBeTruthy();
     });
+
+    it("does not claim that errata exist", async () => {
+      const ops = makeStandardOps({
+        specStatus: "REC",
+        errata: "https://w3c.github.io/epub-specs/epub33/errata.html",
+      });
+      const doc = await makeRSDoc(ops);
+      expect(contains(doc, ".head dd>a", "Errata exists")).toHaveSize(0);
+      expect(contains(doc, ".head dd>a", "Check for errata")).toHaveSize(1);
+    });
+  });
+
+  describe("charter", () => {
+    it("accepts the charter status with no group", async () => {
+      const ops = makeStandardOps({ specStatus: "charter" });
+      expect(ops.config.group).toBeUndefined();
+      const doc = await makeRSDoc(ops);
+      expect(defaultErrors(doc)).toHaveSize(0);
+      expect(headerErrors(doc)).toHaveSize(0);
+      expect(contains(doc, "#w3c-state", "Charter")).toHaveSize(1);
+    });
+
+    for (const group of ["webapps", "wicg"]) {
+      it(`still rejects charter when a group (${group}) is set`, async () => {
+        const ops = makeStandardOps({ specStatus: "charter", group });
+        const doc = await makeRSDoc(ops);
+        const [error] = defaultErrors(doc);
+        expect(error.message).toContain("can't use");
+      });
+    }
+  });
+
+  describe("French localization", () => {
+    it("renders French header labels", async () => {
+      const ops = makeStandardOps();
+      ops.htmlAttrs = { lang: "fr" };
+      const doc = await makeRSDoc(ops);
+      expect(contains(doc, ".head dt", "Éditeur :")).toHaveSize(1);
+    });
   });
 
   describe("license configuration", () => {
