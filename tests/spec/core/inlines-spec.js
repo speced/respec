@@ -1080,6 +1080,19 @@ describe("Core - Inlines", () => {
     expect(warnings[0].message).toContain("!!nonsense");
   });
 
+  it("warns on !!type hints that are not IDL types", async () => {
+    const body = `
+      <section>
+        <p id="test">{{ Window/event!!dfn }} {{ Window/event!!element }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const warnings = inlinesWarningsFilter(doc);
+    expect(warnings).toHaveSize(2);
+    expect(warnings[0].message).toContain("!!dfn");
+    expect(warnings[1].message).toContain("!!element");
+  });
+
   it("processes {{ forContext/term }} IDL", async () => {
     const body = `
       <section>
