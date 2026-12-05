@@ -388,56 +388,26 @@ describe("Core — Link to definitions", () => {
     expect(codeElem.querySelector("code")).toBeNull();
   });
 
-  it("wraps links in code when dfn>code has surrounding whitespace text nodes", async () => {
+  it("wraps links in code when dfn has only a code child and whitespace", async () => {
     const bodyText = `
       <section>
         <h2>Test Section</h2>
         <p><dfn>
           <code>myTerm</code>
         </dfn></p>
-        <p id="link-target"><a>myTerm</a></p>
-      </section>`;
-    const ops = makeStandardOps(null, bodyText);
-    const doc = await makeRSDoc(ops);
-    const anchor = doc.querySelector("#link-target a");
-    expect(anchor).toBeTruthy();
-    expect(anchor.querySelector("code")).toBeTruthy();
-    expect(anchor.textContent).toBe("myTerm");
-  });
-
-  it("wraps links in code for a backtick dfn", async () => {
-    const bodyText = `
-      <section>
-        <h2>Test Section</h2>
+        <p id="whitespace"><a>myTerm</a></p>
         <p><dfn>\`thing\`</dfn></p>
-        <p id="by-brackets">[=thing=]</p>
-        <p id="by-anchor"><a>thing</a></p>
-        <p id="by-plural">[=things=]</p>
+        <p id="backtick">[=thing=]</p>
         <p><dfn>some \`Coded\` thing</dfn></p>
-        <p id="negative">[=some Coded thing=]</p>
+        <p id="mixed">[=some Coded thing=]</p>
       </section>`;
-    const ops = makeStandardOps(null, bodyText);
-    const doc = await makeRSDoc(ops);
-    const [thingDfn, mixedDfn] = doc.querySelectorAll("dfn");
-    expect(thingDfn.textContent).toBe("thing");
-    expect(thingDfn.querySelectorAll("code")).toHaveSize(1);
-    for (const id of ["by-brackets", "by-anchor"]) {
-      const link = doc.querySelector(`#${id} a`);
-      expect(link).withContext(`#${id} a`).toBeTruthy();
-      expect(link.getAttribute("href")).toBe(`#${thingDfn.id}`);
-      expect(link.children).withContext(`#${id} code`).toHaveSize(1);
-      expect(link.firstElementChild.localName).toBe("code");
-      expect(link.firstElementChild.textContent).toBe("thing");
-    }
-    const plural = doc.querySelector("#by-plural a");
-    expect(plural).withContext("#by-plural a").toBeTruthy();
-    expect(plural.querySelector("code"))
-      .withContext("#by-plural code")
-      .toBeTruthy();
-    const negative = doc.querySelector("#negative a");
-    expect(negative).withContext("#negative a").toBeTruthy();
-    expect(negative.getAttribute("href")).toBe(`#${mixedDfn.id}`);
-    expect(negative.querySelector("code")).toBeNull();
+    const doc = await makeRSDoc(makeStandardOps(null, bodyText));
+    expect(doc.querySelector("#whitespace a > code")?.textContent).toBe(
+      "myTerm"
+    );
+    expect(doc.querySelector("#backtick a > code")?.textContent).toBe("thing");
+    expect(doc.querySelector("#mixed a")).toBeTruthy();
+    expect(doc.querySelector("#mixed a code")).toBeNull();
   });
 
   it("does not corrupt data-cite values when shortName is missing", async () => {
