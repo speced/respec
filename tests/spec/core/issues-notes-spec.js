@@ -333,6 +333,37 @@ describe("Core — Issues and Notes", () => {
     );
   });
 
+  it("warns when a fetched issue body has a githubusercontent image", async () => {
+    const ops = {
+      config: githubConfig,
+      body: `${makeDefaultBody()}<div class='issue' id='issue1550' data-number='1550'></div>`,
+    };
+    const doc = await makeRSDoc(ops);
+    const warnings = doc.respec.warnings.filter(
+      warning => warning.plugin === "core/issues-notes"
+    );
+    expect(doc.querySelector("#issue1550 img")).toBeTruthy();
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("githubusercontent.com");
+    expect(warnings[0].message).toContain("1550");
+    expect(warnings[0].hint).toBeDefined();
+  });
+
+  it("does not warn when fetched issue bodies have no githubusercontent image", async () => {
+    const ops = {
+      config: githubConfig,
+      body: `${makeDefaultBody()}<div class='issue' data-number='1551'></div><div class='issue' data-number='1540'></div>`,
+    };
+    const doc = await makeRSDoc(ops);
+    const warnings = doc.respec.warnings.filter(
+      warning => warning.plugin === "core/issues-notes"
+    );
+    expect(
+      doc.querySelector("img[src='/tests/data/github/clean.png']")
+    ).toBeTruthy();
+    expect(warnings).toHaveSize(0);
+  });
+
   it("should link to external issue tracker for features at risk", async () => {
     const atRiskBaseConfig = {
       editors: [
