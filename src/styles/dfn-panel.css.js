@@ -12,10 +12,6 @@ dfn {
   cursor: pointer;
 }
 
-a.bibref {
-  cursor: pointer;
-}
-
 .dfn-panel {
   position: absolute;
   z-index: 35;

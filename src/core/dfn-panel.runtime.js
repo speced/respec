@@ -49,16 +49,14 @@ function panelListener() {
       }
       case "showBiblio": {
         hidePanel(panel);
-        /** @type {HTMLAnchorElement | null} */
         const bibLink = /** @type {HTMLAnchorElement | null} */ (
           target.closest("a.bibref[href^='#bib-']")
         );
         if (!bibLink) break;
-        const bibId = bibLink.getAttribute("href")?.slice(1);
-        if (!bibId) break;
-        panel = document.getElementById(`biblio-panel-for-${bibId}`);
+        panel = document.getElementById(
+          `biblio-panel-for-${bibLink.hash.slice(1)}`
+        );
         if (!panel) break;
-        // Prevent the default scroll-to-references navigation.
         event.preventDefault();
         const bibCoords = deriveCoordinates(
           /** @type {MouseEvent|KeyboardEvent} */ (event)
@@ -122,11 +120,8 @@ function deriveAction(event) {
     return "showBiblio";
   }
   if (target.closest(".dfn-panel")) {
-    // Copy buttons keep the panel open regardless of docked state.
-    if (target.closest(".dfn-panel-copy-btn")) {
-      return "none";
-    }
-    if (target.closest(".biblio-ref")) {
+    // Copy buttons and citation text keep the panel open regardless of docked state.
+    if (target.closest(".dfn-panel-copy-btn, .biblio-ref")) {
       return "none";
     }
     if (hitALink) {

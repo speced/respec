@@ -32,29 +32,22 @@ export async function run() {
     panels.append(createCopyIconSprite());
   }
 
+  /** @type {Map<string, boolean>} bibId -> whether a panel exists */
+  const hasBiblioPanel = new Map();
   /** @type {NodeListOf<HTMLAnchorElement>} */
   const bibrefLinks = document.querySelectorAll("a.bibref[href^='#bib-']");
-  /** @type {Set<string>} */
-  const seenBibIds = new Set();
-  /** @type {Set<string>} bibIds that have an actual panel */
-  const panelBibIds = new Set();
-  bibrefLinks.forEach(link => {
-    const bibId = link.getAttribute("href")?.slice(1);
-    if (!bibId) return;
-    // Multiple links can share the same bibId (aliases); create the panel once.
-    if (!seenBibIds.has(bibId)) {
-      seenBibIds.add(bibId);
-      const panel = createBiblioPanel(link);
-      if (panel) {
-        panels.append(panel);
-        panelBibIds.add(bibId);
-      }
+  for (const link of bibrefLinks) {
+    const bibId = link.hash.slice(1);
+    // Aliases share one bibId: create the panel once.
+    if (!hasBiblioPanel.has(bibId)) {
+      const panel = createBiblioPanel(bibId);
+      if (panel) panels.append(panel);
+      hasBiblioPanel.set(bibId, !!panel);
     }
-    // Only mark links as dialog triggers when a panel was actually created.
-    if (panelBibIds.has(bibId)) {
+    if (hasBiblioPanel.get(bibId)) {
       link.setAttribute("aria-haspopup", "dialog");
     }
-  });
+  }
 
   const firstScript = document.body.querySelector("script");
   if (firstScript) {
@@ -107,20 +100,17 @@ function createPanel(dfn) {
 }
 
 /**
- * Creates a popup panel for a bibliography reference link.
- * The panel clones the rendered `<dd>` from the references section.
+ * Creates a popup panel showing the rendered references entry for `bibId`.
  *
- * @param {HTMLAnchorElement} link
+ * @param {string} bibId e.g. "bib-html"
  * @returns {HTMLElement | null}
  */
-function createBiblioPanel(link) {
-  const bibId = link.getAttribute("href")?.slice(1); // e.g. "bib-html"
-  if (!bibId) return null;
+function createBiblioPanel(bibId) {
   const dt = document.getElementById(bibId);
   if (!dt) return null;
   const dd = dt.nextElementSibling;
   if (!dd || dd.tagName !== "DD") return null;
-  // Don't create a panel for references that couldn't be resolved.
+  // Unresolved references render an error entry: a panel would only repeat it.
   if (dd.querySelector(".respec-offending-element")) return null;
 
   const panelId = `biblio-panel-for-${bibId}`;
