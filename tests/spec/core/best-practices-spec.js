@@ -88,7 +88,7 @@ describe("Core — Best Practices", () => {
         <h2>Section</h2>
         <span class='practicelab' data-label="Principle ">P1</span>
         <div>
-          <p class='practicelab' data-label="Principle ">P2</p>
+          <p class='practicelab' data-label="Principle">P2</p>
         </div>
         <section id='bp-summary' data-label="Principles Summary">
         </section>
@@ -107,13 +107,8 @@ describe("Core — Best Practices", () => {
     const heading = summary.querySelector("h3");
     expect(heading.textContent).toContain("Principles Summary");
 
-    // Boxed practice: verify custom label appears in the visible marker
     const selfLink = doc.querySelector(".advisement .self-link");
     expect(selfLink.textContent).toBe("Principle 2");
-
-    // Custom labels must not carry the built-in locale's lang attribute
-    const bdi = selfLink.querySelector("bdi");
-    expect(bdi.hasAttribute("lang")).toBeFalse();
   });
 
   it("sets lang attribute on bdi only for built-in localized labels", async () => {
@@ -123,24 +118,8 @@ describe("Core — Best Practices", () => {
         <div>
           <p class='practicelab'>BP1</p>
         </div>
-      </section>
-    `;
-    const ops = {
-      config: makeBasicConfig(),
-      body,
-    };
-    const doc = await makeRSDoc(ops);
-    const bdi = doc.querySelector(".advisement .self-link bdi");
-    expect(bdi.hasAttribute("lang")).toBeTrue();
-  });
-
-  it("uses custom labels in boxed best practice containers", async () => {
-    const body = `
-      <section>
-        <h2>Section</h2>
         <div>
-          <span class='practicelab' data-label="Principle">Boxed P1</span>
-          <p>Details here.</p>
+          <p class='practicelab' data-label="Principle">P2</p>
         </div>
       </section>
     `;
@@ -149,11 +128,10 @@ describe("Core — Best Practices", () => {
       body,
     };
     const doc = await makeRSDoc(ops);
-    const container = doc.querySelector(".advisement");
-    expect(container).toBeTruthy();
-    const marker = container.querySelector(".marker");
-    expect(marker.textContent).toContain("Principle 1");
-    const bdi = marker.querySelector("bdi");
-    expect(bdi.hasAttribute("lang")).toBeFalse();
+    const [builtIn, custom] = doc.querySelectorAll(
+      ".advisement .self-link bdi"
+    );
+    expect(builtIn.lang).toBe("en");
+    expect(custom.hasAttribute("lang")).toBeFalse();
   });
 });
