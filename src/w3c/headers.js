@@ -776,10 +776,12 @@ function deriveHistoryURI(conf) {
   // @ts-expect-error -- specStatus is always set by defaults
   const canShowHistory = conf.isEd || trStatus.includes(conf.specStatus);
 
-  if (!canShowHistory && conf.historyURI) {
-    const msg = docLink`The ${"[historyURI]"} can't be used with non-standards track documents.`;
-    const hint = docLink`Please remove ${"[historyURI]"}.`;
-    showError(msg, name, { hint });
+  if (!canShowHistory) {
+    if (conf.historyURI) {
+      const msg = docLink`The ${"[historyURI]"} can't be used with non-standards track documents.`;
+      const hint = docLink`Please remove ${"[historyURI]"}.`;
+      showError(msg, name, { hint });
+    }
     return null;
   }
 
@@ -792,7 +794,7 @@ function deriveHistoryURI(conf) {
   // URL returns 404 at authoring time. Pubrules ignores the HTTP status of
   // history links, and a new shortname won't have a history page until after
   // first publication. Checking for 200 was hiding the link for new shortnames.
-  return canShowHistory ? historyURL.href : null;
+  return historyURL.href;
 }
 
 /** @param {Conf} conf */
