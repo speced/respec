@@ -696,6 +696,21 @@ describe("Core - Utils", () => {
         expect(utils.toMDCode("")).toBe("");
         expect(utils.toMDCode("test")).toBe("`test`");
       });
+
+      it("widens the fence when the text contains backticks", () => {
+        expect(utils.toMDCode("a`b")).toBe("``a`b``");
+        expect(utils.toMDCode("a``b")).toBe("```a``b```");
+      });
+
+      it("pads the text when it starts or ends with a backtick", () => {
+        expect(utils.toMDCode("`a")).toBe("`` `a ``");
+        expect(utils.toMDCode("a`")).toBe("`` a` ``");
+      });
+
+      it("writes line breaks and control characters as %XX", () => {
+        expect(utils.toMDCode("a\nb")).toBe("`a%0Ab`");
+        expect(utils.toMDCode("a\u2028b")).toBe("`a%E2%80%A8b`");
+      });
     });
 
     describe("codedJoinOr()", () => {
