@@ -70,10 +70,9 @@ export function run(conf) {
     const specKey = rawCite.replace(/^[?!]/, "").split(/[/#]/)[0].toUpperCase();
     if (!xrefSpecSet.has(specKey)) return;
 
-    if (!offenders.has(specKey)) {
-      offenders.set(specKey, []);
-    }
-    /** @type {HTMLElement[]} */ (offenders.get(specKey)).push(elem);
+    const group = offenders.get(specKey) ?? [];
+    group.push(elem);
+    offenders.set(specKey, group);
   });
 
   const logger = setting === "error" ? showError : showWarning;
