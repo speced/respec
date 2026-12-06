@@ -246,16 +246,12 @@ describe("Core — Can I Use", () => {
     const list = stats.querySelector("dl.caniuse-groups");
     expect(list).not.toBeNull();
     expect(list.children).toHaveSize(2);
-    expect(list.querySelectorAll(":scope > div.caniuse-group")).toHaveSize(2);
     for (const group of list.children) {
+      expect(group.matches("div.caniuse-group")).toBeTrue();
       expect(group.children).toHaveSize(2);
+      expect(group.firstElementChild.matches("dt.caniuse-type")).toBeTrue();
+      expect(group.lastElementChild.matches("dd.caniuse-browsers")).toBeTrue();
     }
-    expect(
-      list.querySelectorAll(":scope > div > dt.caniuse-type:first-child")
-    ).toHaveSize(2);
-    expect(
-      list.querySelectorAll(":scope > div > dd.caniuse-browsers:last-child")
-    ).toHaveSize(2);
     const link = stats.querySelector("a.caniuse-more-info");
     expect(link).not.toBeNull();
     expect(link.parentElement).toBe(stats);
