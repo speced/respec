@@ -256,10 +256,10 @@ function isCode(dfn) {
   if (dfn.closest("code,pre")) {
     return true;
   }
-  const [first] = dfn.children;
+  const first = dfn.firstElementChild;
   return (
-    dfn.children.length === 1 &&
-    first.localName === "code" &&
+    first?.localName === "code" &&
+    !first.nextElementSibling &&
     dfn.textContent?.trim() === first.textContent?.trim()
   );
 }
