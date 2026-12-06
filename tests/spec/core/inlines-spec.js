@@ -1172,4 +1172,53 @@ describe("Core - Inlines", () => {
     expect(withSpace.querySelector("a")).toBeNull();
     expect(withSpace.textContent.trim()).toBe("{{ Window }}");
   });
+
+  it("handles {{Foo.[[slot]]}} dot-notation without losing base context", async () => {
+    const body = `
+      <section>
+        <dfn data-dfn-for="MyInterface">[[\\mySlot]]</dfn>
+        <dfn>MyInterface</dfn>
+        <p id="test">{{ MyInterface.[[mySlot]] }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const p = doc.getElementById("test");
+    expect(p.textContent).toContain("MyInterface.[[mySlot]]");
+    const anchors = p.querySelectorAll("a");
+    expect(anchors.length).toBe(2);
+    expect(anchors[0].textContent).toBe("MyInterface");
+    expect(anchors[1].textContent).toBe("[[mySlot]]");
+    expect(anchors[1].dataset.linkFor).toBe("MyInterface");
+  });
+
+  it("links a bare {{[[internal slot]]}} to the interface named by the nearest data-link-for", async () => {
+    const body = `
+      <section>
+        <pre class="idl">
+          [Exposed=Window] interface Foo {};
+          [Exposed=Window] interface Bar {};
+        </pre>
+        <section data-dfn-for="Foo" data-link-for="Foo">
+          <dfn id="foo-slot">[[\\internal slot]]</dfn>
+          <p id="p-foo">{{ [[internal slot]] }}</p>
+          <p id="p-foo-scoped">{{Foo/[[internal slot]]}}</p>
+          <section data-dfn-for="Bar" data-link-for="Bar">
+            <dfn id="bar-slot">[[\\internal slot]]</dfn>
+            <p id="p-bar">{{[[internal slot]]}}</p>
+          </section>
+        </section>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const link = id => doc.querySelector(`#${id} a`);
+    expect(link("p-foo").getAttribute("href")).toBe("#foo-slot");
+    expect(link("p-foo-scoped").getAttribute("href")).toBe("#foo-slot");
+    expect(link("p-bar").getAttribute("href")).toBe("#bar-slot");
+    expect(link("p-foo").textContent).toBe("[[internal slot]]");
+    expect(link("p-foo").classList).not.toContain("respec-offending-element");
+    const unrelatedToGroup = doc.respec.errors.filter(
+      e => !e.message.includes("not associated with a [W3C group]")
+    );
+    expect(unrelatedToGroup).toHaveSize(0);
+  });
 });
