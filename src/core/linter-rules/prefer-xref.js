@@ -99,7 +99,7 @@ export function run(conf) {
 
   /** @type {NodeListOf<HTMLElement>} */
   const elems = document.querySelectorAll(
-    ":is(a, dfn)[data-cite*='#']:not([data-cite^='#']):not(.lint-ignore)"
+    "a[data-cite*='#']:not([data-cite^='#']):not(.lint-ignore)"
   );
 
   /** @type {Map<string, HTMLElement[]>} */
