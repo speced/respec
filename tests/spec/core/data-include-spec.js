@@ -371,9 +371,7 @@ describe("Core — Data Include", () => {
     });
 
     it("does not turn &gt; in raw markdown content into a blockquote", async () => {
-      // When markdown is fetched via data-include, it's raw text (not innerHTML).
-      // The &gt; entity must not be converted to >, or it would create a
-      // blockquote where the author intended literal &gt; text.
+      // Included markdown is raw text, so &gt; must stay literal.
       const includeBody = `
         ## Test
 
@@ -387,8 +385,7 @@ describe("Core — Data Include", () => {
         data-include="${generateDataUrl(includeBody)}"
       ></section>`;
 
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
+      const doc = await makeRSDoc(makeStandardOps(null, body));
 
       const p = doc.querySelector("#includes > p");
       expect(p).toBeTruthy();
@@ -424,7 +421,8 @@ describe("Core — Data Include", () => {
       ]) {
         it(`keeps entity text literal in code when the page ${pageKind}`, async () => {
           const doc = await makeRSDoc(makeStandardOps(config, body));
-          const spans = [...doc.querySelectorAll("#wrap p code")].map(
+          const spans = Array.from(
+            doc.querySelectorAll("#wrap p code"),
             c => c.textContent
           );
           expect(spans).toEqual([
