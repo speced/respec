@@ -2,6 +2,7 @@
 import { addHashId } from "./utils.js";
 import { createCopyButton } from "./clipboard.js";
 import css from "../styles/grammar.css.js";
+import { html } from "./import-maps.js";
 import { insertStyle } from "./insert-style.js";
 
 export const name = "core/grammar-boxes";
@@ -31,13 +32,12 @@ export async function run() {
     code.className = lang;
     code.textContent = pre.textContent;
 
-    const selfLink = document.createElement("a");
-    selfLink.className = "self-link";
-    selfLink.href = `#${pre.id}`;
-    selfLink.textContent = lang.toUpperCase();
-    const header = document.createElement("span");
-    header.className = "grammarHeader";
-    header.append(selfLink, createCopyButton(".grammarHeader"));
+    const header = html`<span class="grammarHeader"
+      ><a class="self-link" href="${`#${pre.id}`}"
+        >${lang.toUpperCase()}</a
+      ></span
+    >`;
+    header.append(createCopyButton(".grammarHeader"));
 
     pre.replaceChildren(header, code);
     pre.classList.add("def", "highlight");
