@@ -1585,8 +1585,16 @@ describe("Core — biblioPanel", () => {
   });
 
   describe("panel interaction", () => {
-    it("opens on bibref click", async () => {
-      const doc = await makeRSDoc(ops);
+    let doc;
+    beforeAll(async () => {
+      doc = await makeRSDoc(ops);
+    });
+
+    beforeEach(() => {
+      doc.body.click();
+    });
+
+    it("opens on bibref click", () => {
       const panel = doc.getElementById("biblio-panel-for-bib-testref");
       expect(panel.hidden).toBeTrue();
       const bibLink = doc.querySelector("#p-testref a.bibref");
@@ -1594,8 +1602,7 @@ describe("Core — biblioPanel", () => {
       expect(panel.hidden).toBeFalse();
     });
 
-    it("closes on external click", async () => {
-      const doc = await makeRSDoc(ops);
+    it("closes on external click", () => {
       const panel = doc.getElementById("biblio-panel-for-bib-testref");
       doc.querySelector("#p-testref a.bibref").click();
       expect(panel.hidden).toBeFalse();
@@ -1603,8 +1610,7 @@ describe("Core — biblioPanel", () => {
       expect(panel.hidden).toBeTrue();
     });
 
-    it("closes on self-link click", async () => {
-      const doc = await makeRSDoc(ops);
+    it("closes on self-link click", () => {
       const panel = doc.getElementById("biblio-panel-for-bib-testref");
       doc.querySelector("#p-testref a.bibref").click();
       expect(panel.hidden).toBeFalse();
@@ -1612,8 +1618,7 @@ describe("Core — biblioPanel", () => {
       expect(panel.hidden).toBeTrue();
     });
 
-    it("does not close when clicking inside the panel", async () => {
-      const doc = await makeRSDoc(ops);
+    it("does not close when clicking inside the panel", () => {
       const panel = doc.getElementById("biblio-panel-for-bib-testref");
       doc.querySelector("#p-testref a.bibref").click();
       expect(panel.hidden).toBeFalse();
@@ -1621,8 +1626,7 @@ describe("Core — biblioPanel", () => {
       expect(panel.hidden).toBeFalse();
     });
 
-    it("does not dock or close when clicking text or a link inside the citation", async () => {
-      const doc = await makeRSDoc(ops);
+    it("does not dock or close when clicking text or a link inside the citation", () => {
       const panel = doc.getElementById("biblio-panel-for-bib-testref");
       doc.querySelector("#p-testref a.bibref").click();
       const biblioRef = panel.querySelector(".biblio-ref");
