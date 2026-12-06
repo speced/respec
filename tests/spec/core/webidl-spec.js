@@ -1048,6 +1048,46 @@ enum EnumBasic {
       );
       expect(doc.getElementById("idl-def-enumbasic")).toBeTruthy();
     });
+
+    it("links quoted enum value definitions to IDL", async () => {
+      const body = `
+        <pre class="idl">
+          enum QuotedEnum {
+            "alpha",
+            "beta with spaces"
+          };
+        </pre>
+        <p>
+          <dfn data-dfn-for="QuotedEnum" data-dfn-type="enum-value">"alpha"</dfn>
+          <dfn data-dfn-for="QuotedEnum" data-dfn-type="enum-value">"beta with spaces"</dfn>
+        </p>
+        <p id="link-test" data-link-for="QuotedEnum">
+          <a>alpha</a> — <a>beta with spaces</a>
+        </p>
+      `;
+      const ops = makeStandardOps(null, body);
+      const doc = await makeRSDoc(ops);
+
+      const idlBlock = doc.querySelector("pre.idl code");
+      const linkTest = doc.getElementById("link-test");
+      for (const id of [
+        "dom-quotedenum-alpha",
+        "dom-quotedenum-beta-with-spaces",
+      ]) {
+        expect(doc.getElementById(id))
+          .withContext(`dfn ${id} must exist`)
+          .toBeTruthy();
+        expect(idlBlock.querySelector(`a[href='#${id}']`))
+          .withContext(`IDL block links to ${id}`)
+          .toBeTruthy();
+        expect(linkTest.querySelector(`a[href='#${id}']`))
+          .withContext(`inline link to ${id} resolves`)
+          .toBeTruthy();
+      }
+      expect(doc.getElementById("dom-quotedenum-alpha").dataset.dfnType)
+        .withContext("dfn type must be enum-value")
+        .toBe("enum-value");
+    });
   });
 
   it("should handle enumeration value definitions", () => {
