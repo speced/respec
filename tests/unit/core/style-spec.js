@@ -123,6 +123,6 @@ describe("Core - style", () => {
     const sectionBox = doc.getElementById("flex").getBoundingClientRect();
     expect(wrapperBox.width).toBeCloseTo(sectionBox.width, 0);
     const afterBox = doc.getElementById("after").getBoundingClientRect();
-    expect(afterBox.top).not.toBeLessThan(wrapperBox.bottom - 1);
+    expect(afterBox.top).toBeGreaterThanOrEqual(wrapperBox.bottom - 1);
   });
 });
