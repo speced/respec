@@ -38,6 +38,7 @@ const modules = [
   import("../src/ui/save-html.js"),
   import("../src/ui/about-respec.js"),
   import("../src/core/seo.js"),
+  import("../src/core/grammar-boxes.js"),
   import("../src/core/highlight.js"),
   import("../src/core/list-sorter.js"),
   import("../src/core/highlight-vars.js"),
