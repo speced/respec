@@ -295,6 +295,34 @@ describe("Core — Issues and Notes", () => {
       "[href='#issue-container-number-1540']"
     );
     expect(textContent).toBe("Issue 1540");
+
+    const closedLink = summarySection.querySelector(
+      "[href='#this-should-exist']"
+    );
+    const closedItem = closedLink.closest("li");
+    expect(closedItem.classList).toContain("closed");
+    expect(getComputedStyle(closedItem).textDecorationLine).toContain(
+      "line-through"
+    );
+    expect(getComputedStyle(closedLink, "::after").content).toContain(
+      "(Closed)"
+    );
+    for (const id of [
+      "issue-container-number-1540",
+      "i-should-be-here-too",
+      "this-is-404",
+    ]) {
+      const link = summarySection.querySelector(`[href='#${id}']`);
+      const item = link.closest("li");
+      expect(item.getAttribute("class")).withContext(id).toBeNull();
+      expect(getComputedStyle(item).textDecorationLine)
+        .withContext(id)
+        .toBe("none");
+      expect(getComputedStyle(link, "::after").content)
+        .withContext(id)
+        .not.toContain("(Closed)");
+    }
+
     const issueDiv404 = doc.getElementById("this-is-404");
     expect(issueDiv404).toBeTruthy();
     expect(issueDiv404.querySelector("div:not(.issue-title)").textContent).toBe(
