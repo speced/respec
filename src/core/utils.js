@@ -973,13 +973,25 @@ export function makePluginUtils(pluginName) {
 }
 
 /**
- * Makes a string `coded`.
+ * Makes a string `coded`. Backticks in the string widen the fence, and control
+ * characters and line separators are written as %XX so the span stays on one line.
  *
  * @param {string} item
  * @returns {string}
  */
 export function toMDCode(item) {
-  return item ? `\`${item}\`` : "";
+  if (!item) return "";
+  // eslint-disable-next-line no-control-regex
+  const safe = item.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, c =>
+    encodeURIComponent(c)
+  );
+  const longestRun = (safe.match(/`+/g) ?? []).reduce(
+    (longest, run) => Math.max(longest, run.length),
+    0
+  );
+  const fence = "`".repeat(longestRun + 1);
+  const pad = safe.startsWith("`") || safe.endsWith("`") ? " " : "";
+  return `${fence}${pad}${safe}${pad}${fence}`;
 }
 
 /**

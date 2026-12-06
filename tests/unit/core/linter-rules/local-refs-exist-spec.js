@@ -32,6 +32,36 @@ describe("Core Linter Rule - 'local-refs-exist'", () => {
     expect(hash).toBe("#ID-NOT-EXIST");
   });
 
+  it("names each broken link target once in the hint", async () => {
+    const body = `
+      <section id="ID">PASS</section>
+      <a href="#ID-NOT-EXIST">FAIL</a>
+      <a href="#ID-NOT-EXIST">FAIL</a>
+      <a id="my-link" href="#OTHER-NOT-EXIST">FAIL</a>
+    `;
+    const warnings = await getWarnings(body);
+    expect(warnings).toHaveSize(1);
+    const [warning] = warnings;
+    expect(warning.hint).toBe(
+      "Please update the following link fragments: `#ID-NOT-EXIST` and `#OTHER-NOT-EXIST`."
+    );
+  });
+
+  it("keeps fragments with backticks or newlines readable in the hint", async () => {
+    const body = `
+      <a href="#a\`b">FAIL</a>
+      <a href="#c&#10;d">FAIL</a>
+      <a href="#c%0Ad">FAIL</a>
+      <a href="#e&#x2028;f">FAIL</a>
+    `;
+    const warnings = await getWarnings(body);
+    expect(warnings).toHaveSize(1);
+    const [warning] = warnings;
+    expect(warning.hint).toBe(
+      "Please update the following link fragments: ``#a`b``, `#c%0Ad`, and `#e%E2%80%A8f`."
+    );
+  });
+
   it("doesn't complain when all links are fine", async () => {
     const body = `
       <section id="ID">PASS</section>
