@@ -179,9 +179,7 @@ async function processJson(json, { feature }) {
   const entries = [...groups]
     .filter(([, arr]) => arr.length)
     .map(
-      // A dl only permits dt/dd, optionally grouped in a div. The dt comes
-      // first for valid markup; the CSS puts the label back on the rule under
-      // the browsers, where it reads as a legend.
+      // dt must precede dd in the markup; CSS moves the label below the rule.
       ([key, arr]) =>
         html`<div class="caniuse-group">
           <dt class="caniuse-type"><span>${key}</span></dt>

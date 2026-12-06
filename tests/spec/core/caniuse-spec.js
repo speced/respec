@@ -126,9 +126,7 @@ describe("Core — Can I Use", () => {
     const moreInfoLink = stats.querySelector("a[href*='caniuse.com']");
     expect(moreInfoLink.href).toBe("https://caniuse.com/FEATURE");
     expect(moreInfoLink.textContent.trim()).toBe("More info");
-    // It must not carry .caniuse-cell: that sets color:#fff and a gradient from
-    // --caniuse-bg, which is only defined on the support-level classes, so the
-    // link rendered white on white.
+    // .caniuse-cell would give the link white text on an undefined gradient.
     expect(moreInfoLink.classList.contains("caniuse-cell")).toBeFalse();
   });
 
@@ -246,15 +244,20 @@ describe("Core — Can I Use", () => {
     const doc = await makeRSDoc(ops);
     const stats = doc.querySelector(".caniuse-stats");
     const list = stats.querySelector("dl.caniuse-groups");
-    // A dl only allows dt/dd, optionally wrapped in a div.
+    expect(list).not.toBeNull();
+    expect(list.children).toHaveSize(2);
     expect(list.querySelectorAll(":scope > div.caniuse-group")).toHaveSize(2);
+    for (const group of list.children) {
+      expect(group.children).toHaveSize(2);
+    }
     expect(
       list.querySelectorAll(":scope > div > dt.caniuse-type:first-child")
     ).toHaveSize(2);
     expect(
       list.querySelectorAll(":scope > div > dd.caniuse-browsers:last-child")
     ).toHaveSize(2);
-    // So the link is a sibling of the list, not inside it.
-    expect(stats.querySelector("a[href]").parentElement).toBe(stats);
+    const link = stats.querySelector("a.caniuse-more-info");
+    expect(link).not.toBeNull();
+    expect(link.parentElement).toBe(stats);
   });
 });
