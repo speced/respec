@@ -26,5 +26,17 @@
     "title": "A mock closed issue for testing",
     "state": "CLOSED",
     "labels": []
+  },
+  "1550": {
+    "title": "A mock issue with a githubusercontent image",
+    "state": "OPEN",
+    "labels": [],
+    "bodyHTML": "<p>text</p><p><a href=\"https://github.com/user-attachments/assets/1\" target=\"_blank\"><img width=\"10\" alt=\"shot\" src=\"https://private-user-images.githubusercontent.com/1/a.png\" style=\"max-width: 100%;\"></a></p>"
+  },
+  "1551": {
+    "title": "A mock issue with a same-origin image",
+    "state": "OPEN",
+    "labels": [],
+    "bodyHTML": "<p>text</p><img src=\"/tests/data/github/clean.png\" alt=\"x\">"
   }
 }
