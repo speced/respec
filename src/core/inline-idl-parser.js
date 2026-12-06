@@ -2,7 +2,7 @@
 // Parses an inline IDL string (`{{ idl string }}`)
 //  and renders its components as HTML
 
-import { htmlJoinComma, showError, showWarning } from "./utils.js";
+import { codedJoinOr, htmlJoinComma, showError, showWarning } from "./utils.js";
 import { html } from "./import-maps.js";
 const idlPrimitiveRegex = /^[a-z]+(\s+[a-z]+)+\??$/; // {{unrestricted double?}} {{ double }}
 const exceptionRegex = /\B"([^"]*)"\B/; // {{ "SomeException" }}
@@ -397,7 +397,11 @@ export function idlStringToHtml(str) {
     showWarning(
       `Unsupported type hint "!!${typeHint}" in \`{{ ${str} }}\`. Falling back to default type resolution.`,
       "core/inlines",
-      { hint: `Supported types: ${[...validTypeHints].join(", ")}.` }
+      {
+        hint: `Supported types: ${codedJoinOr([...validTypeHints], {
+          quotes: true,
+        })}.`,
+      }
     );
     typeHint = "";
   }

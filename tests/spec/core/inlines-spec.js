@@ -1107,6 +1107,9 @@ describe("Core - Inlines", () => {
     expect(warnings[0].message).toContain("!!nonsense");
     expect(warnings[1].message).toContain("!!dfn");
     expect(warnings[2].message).toContain("!!element");
+    expect(warnings[0].hint).toBe(
+      'Supported types: `"attribute"`, `"const"`, `"dict-member"`, or `"event"`.'
+    );
   });
 
   it("processes {{ forContext/term }} IDL", async () => {
