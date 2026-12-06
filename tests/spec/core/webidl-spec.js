@@ -1050,9 +1050,6 @@ enum EnumBasic {
     });
 
     it("links quoted enum value definitions to IDL", async () => {
-      // Authors sometimes write <dfn>"value"</dfn> with surrounding quotes to
-      // mirror WebIDL syntax. ReSpec must still match these dfns to the IDL
-      // enum member (which webidl2 reports without quotes).
       const body = `
         <pre class="idl">
           enum QuotedEnum {
@@ -1071,39 +1068,25 @@ enum EnumBasic {
       const ops = makeStandardOps(null, body);
       const doc = await makeRSDoc(ops);
 
-      // The IDL should link to the user-provided dfns (no extra auto-generated dfns).
-      const alphaDfn = doc.getElementById("dom-quotedenum-alpha");
-      expect(alphaDfn).withContext("dfn for alpha must exist").toBeTruthy();
-      expect(alphaDfn.dataset.dfnType)
+      const idlBlock = doc.querySelector("pre.idl code");
+      const linkTest = doc.getElementById("link-test");
+      for (const id of [
+        "dom-quotedenum-alpha",
+        "dom-quotedenum-beta-with-spaces",
+      ]) {
+        expect(doc.getElementById(id))
+          .withContext(`dfn ${id} must exist`)
+          .toBeTruthy();
+        expect(idlBlock.querySelector(`a[href='#${id}']`))
+          .withContext(`IDL block links to ${id}`)
+          .toBeTruthy();
+        expect(linkTest.querySelector(`a[href='#${id}']`))
+          .withContext(`inline link to ${id} resolves`)
+          .toBeTruthy();
+      }
+      expect(doc.getElementById("dom-quotedenum-alpha").dataset.dfnType)
         .withContext("dfn type must be enum-value")
         .toBe("enum-value");
-
-      const betaDfn = doc.getElementById("dom-quotedenum-beta-with-spaces");
-      expect(betaDfn)
-        .withContext("dfn for beta with spaces must exist")
-        .toBeTruthy();
-
-      // The IDL block must link to the user-provided dfns.
-      const idlBlock = doc.querySelector("pre.idl code");
-      expect(idlBlock.querySelector("a[href='#dom-quotedenum-alpha']"))
-        .withContext("IDL block links alpha to user dfn")
-        .toBeTruthy();
-      expect(
-        idlBlock.querySelector("a[href='#dom-quotedenum-beta-with-spaces']")
-      )
-        .withContext("IDL block links beta-with-spaces to user dfn")
-        .toBeTruthy();
-
-      // Inline links should resolve too.
-      const linkTest = doc.getElementById("link-test");
-      expect(linkTest.querySelector("a[href='#dom-quotedenum-alpha']"))
-        .withContext("inline link to alpha resolves")
-        .toBeTruthy();
-      expect(
-        linkTest.querySelector("a[href='#dom-quotedenum-beta-with-spaces']")
-      )
-        .withContext("inline link to beta with spaces resolves")
-        .toBeTruthy();
     });
   });
 
