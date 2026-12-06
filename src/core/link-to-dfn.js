@@ -260,7 +260,7 @@ function isCode(dfn) {
   return (
     first?.localName === "code" &&
     !first.nextElementSibling &&
-    dfn.textContent?.trim() === first.textContent?.trim()
+    dfn.textContent.trim() === first.textContent.trim()
   );
 }
 
