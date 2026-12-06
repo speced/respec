@@ -536,7 +536,6 @@ export function getDfnTitles(elem) {
   }
 
   titleSet.add(normText);
-  titleSet.delete("");
 
   // For enum-value dfns, authors often write <dfn>"value"</dfn> with surrounding
   // quotes (mirroring WebIDL syntax). Register the unquoted form as well so that
@@ -544,11 +543,11 @@ export function getDfnTitles(elem) {
   if (
     elem.dataset.dfnType === "enum-value" &&
     normText.startsWith('"') &&
-    normText.endsWith('"') &&
-    normText.length > 2
+    normText.endsWith('"')
   ) {
     titleSet.add(normText.slice(1, -1));
   }
+  titleSet.delete("");
 
   // We could have done this with @data-lt (as the logic is same), but if
   // @data-lt was not present, we would end up using @data-local-lt as element's
