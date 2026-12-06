@@ -53,10 +53,7 @@ export function run(conf) {
   const clashing = [...document.querySelectorAll('[id="title"]')].filter(
     elem => elem !== h1Elem
   );
-  if (!h1Elem.id) {
-    if (clashing.length) addId(h1Elem, "", "document-title");
-    else h1Elem.id = "title";
-  }
+  addId(h1Elem, "", clashing.length ? "document-title" : "title");
   if (clashing.length) {
     const msg =
       'Another element already uses `id="title"`, which ReSpec uses for the document title. ' +
