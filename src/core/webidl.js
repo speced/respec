@@ -150,10 +150,11 @@ function defineIdlName(escaped, data, parent) {
   });
   const linkType = getDfnType(data.type);
   if (dfn) {
-    if (data.partial && !dfn.dataset.cite) partialDfns.set(dfn, data);
     if (!data.partial) {
       if (!dfn.matches("[data-noexport]")) dfn.dataset.export = "";
       dfn.dataset.dfnType = linkType;
+    } else if (!dfn.dataset.cite) {
+      partialDfns.set(dfn, data);
     }
     decorateDfn(dfn, data, parentName, name);
     const href = `#${dfn.id}`;
