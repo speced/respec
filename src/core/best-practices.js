@@ -11,20 +11,20 @@ export const name = "core/best-practices";
 
 const localizationStrings = {
   en: {
-    best_practice: "Best Practice ",
+    best_practice: "Best Practice",
     best_practice_summary: "Best Practices Summary",
   },
   ja: {
-    best_practice: "最良実施例 ",
+    best_practice: "最良実施例",
   },
   de: {
-    best_practice: "Musterbeispiel ",
+    best_practice: "Musterbeispiel",
   },
   zh: {
-    best_practice: "最佳实践 ",
+    best_practice: "最佳实践",
   },
   fr: {
-    best_practice: "Bonne pratique ",
+    best_practice: "Bonne pratique",
     best_practice_summary: "Résumé des bonnes pratiques",
   },
 };
@@ -39,7 +39,7 @@ export function run() {
   [...bps].forEach((bp, num) => {
     const id = addId(bp, "bp");
     const customLabel = bp.dataset.label;
-    const label = (customLabel || l10n.best_practice).trimEnd();
+    const label = customLabel ? customLabel.trimEnd() : l10n.best_practice;
     const bdi = html`<bdi>${label} ${num + 1}</bdi>`;
     if (!customLabel) bdi.lang = lang;
     const localizedBpName = html`<a class="marker self-link" href="${`#${id}`}"
