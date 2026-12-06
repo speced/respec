@@ -92,7 +92,9 @@ describe("Core - UI", () => {
       return doc;
     }
 
-    function measure(doc) {
+    function measure(doc, dir) {
+      const [start, end] =
+        dir === "rtl" ? ["Right", "Left"] : ["Left", "Right"];
       const style = selector =>
         doc.defaultView.getComputedStyle(doc.querySelector(selector));
       const px = (selector, property) => parseFloat(style(selector)[property]);
@@ -100,49 +102,34 @@ describe("Core - UI", () => {
       const width = doc.documentElement.clientWidth;
       return {
         width,
-        pillLeftEdge: pill.left,
-        pillRightGap: width - pill.right,
-        uiLeft: px("#respec-ui", "left"),
-        uiRight: px("#respec-ui", "right"),
-        modalLeft: px(".respec-modal", "left"),
-        modalRight: px(".respec-modal", "right"),
-        closeMarginLeft: px(".close-button", "marginLeft"),
-        closeMarginRight: px(".close-button", "marginRight"),
-        infoMarginLeft: px(".respec-info-button", "marginLeft"),
-        infoMarginRight: px(".respec-info-button", "marginRight"),
-        itemPaddingLeft: px(".respec-error-list > li", "paddingLeft"),
-        itemPaddingRight: px(".respec-error-list > li", "paddingRight"),
-        iconPaddingLeft: px(".respec-cmd-icon", "paddingLeft"),
-        iconPaddingRight: px(".respec-cmd-icon", "paddingRight"),
+        pillEndGap: dir === "rtl" ? pill.left : width - pill.right,
+        uiEnd: px("#respec-ui", end.toLowerCase()),
+        modalStart: px(".respec-modal", start.toLowerCase()),
+        closeMarginStart: px(".close-button", `margin${start}`),
+        closeMarginEnd: px(".close-button", `margin${end}`),
+        infoMarginStart: px(".respec-info-button", `margin${start}`),
+        infoMarginEnd: px(".respec-info-button", `margin${end}`),
+        itemPaddingStart: px(".respec-error-list > li", `padding${start}`),
+        itemPaddingEnd: px(".respec-error-list > li", `padding${end}`),
+        iconPaddingStart: px(".respec-cmd-icon", `padding${start}`),
+        iconPaddingEnd: px(".respec-cmd-icon", `padding${end}`),
       };
     }
 
-    it("mirrors the pill and modal when html has lang=ar dir=rtl", async () => {
-      const m = measure(await makeUiDoc({ lang: "ar", dir: "rtl" }));
-      expect(m.uiLeft).toBe(20);
-      expect(m.pillLeftEdge).toBe(20);
-      expect(m.modalRight).toBeCloseTo(m.width * 0.2, 0);
-      expect(m.closeMarginRight).toBe(5);
-      expect(m.closeMarginLeft).toBe(0);
-      expect(m.infoMarginLeft).toBeGreaterThan(0);
-      expect(m.infoMarginRight).toBe(0);
-      expect(m.itemPaddingRight).toBeGreaterThan(m.itemPaddingLeft);
-      expect(m.iconPaddingLeft).toBeGreaterThan(0);
-      expect(m.iconPaddingRight).toBe(0);
-    });
-
-    it("keeps the pill and modal unmirrored when dir is ltr", async () => {
-      const m = measure(await makeUiDoc({ lang: "en", dir: "ltr" }));
-      expect(m.uiRight).toBe(20);
-      expect(m.pillRightGap).toBe(20);
-      expect(m.modalLeft).toBeCloseTo(m.width * 0.2, 0);
-      expect(m.closeMarginLeft).toBe(5);
-      expect(m.closeMarginRight).toBe(0);
-      expect(m.infoMarginRight).toBeGreaterThan(0);
-      expect(m.infoMarginLeft).toBe(0);
-      expect(m.itemPaddingLeft).toBeGreaterThan(m.itemPaddingRight);
-      expect(m.iconPaddingRight).toBeGreaterThan(0);
-      expect(m.iconPaddingLeft).toBe(0);
-    });
+    for (const dir of ["ltr", "rtl"]) {
+      it(`places the pill, modal and spacing by inline direction when dir is ${dir}`, async () => {
+        const m = measure(await makeUiDoc({ dir }), dir);
+        expect(m.uiEnd).toBe(20);
+        expect(m.pillEndGap).toBe(20);
+        expect(m.modalStart).toBeCloseTo(m.width * 0.2, 0);
+        expect(m.closeMarginStart).toBe(5);
+        expect(m.closeMarginEnd).toBe(0);
+        expect(m.infoMarginEnd).toBeGreaterThan(0);
+        expect(m.infoMarginStart).toBe(0);
+        expect(m.itemPaddingStart).toBeGreaterThan(m.itemPaddingEnd);
+        expect(m.iconPaddingEnd).toBeGreaterThan(0);
+        expect(m.iconPaddingStart).toBe(0);
+      });
+    }
   });
 });
