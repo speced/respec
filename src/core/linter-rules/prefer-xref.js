@@ -28,78 +28,38 @@ const l10n = getIntlData(localizationStrings);
 
 /**
  * @param {Conf["xref"]} xref
- * @returns {Set<string> | null}
+ * @returns {Set<string>} Upper-cased spec keys, empty when xref is off or `true`.
  */
 function getXrefSpecSet(xref) {
-  if (!xref || xref === true) return null;
-
-  /** @type {Set<string>} */
-  const specs = new Set();
-
-  if (typeof xref === "string") {
-    const profile = xref.toLowerCase();
-    if (profile in profiles) {
-      /** @type {Record<string, string[]>} */ (profiles)[profile].forEach(
-        (/** @type {string} */ s) => specs.add(s.toUpperCase())
-      );
-    }
-    return specs.size ? specs : null;
-  }
-
-  if (Array.isArray(xref)) {
-    xref.forEach(s => specs.add(s.toUpperCase()));
-    return specs.size ? specs : null;
-  }
-
-  if (typeof xref === "object") {
-    const { profile, specs: specList } =
-      /** @type {{ profile?: string; specs?: string[] }} */ (xref);
-    if (profile) {
-      const key = profile.toLowerCase();
-      if (key in profiles) {
-        /** @type {Record<string, string[]>} */ (profiles)[key].forEach(
-          (/** @type {string} */ s) => specs.add(s.toUpperCase())
-        );
-      }
-    }
-    if (specList) {
-      specList.forEach(s => specs.add(s.toUpperCase()));
-    }
-    return specs.size ? specs : null;
-  }
-
-  return null;
-}
-
-/**
- * @param {string} rawCite
- * @returns {string}
- */
-function extractSpecKey(rawCite) {
-  return rawCite.replace(/^[?!]/, "").split(/[/#]/)[0].toUpperCase();
+  if (!xref || xref === true) return new Set();
+  const { profile, specs } = Array.isArray(xref)
+    ? { profile: undefined, specs: xref }
+    : typeof xref === "string"
+      ? { profile: xref, specs: [] }
+      : /** @type {{ profile?: string; specs?: string[] }} */ (xref);
+  const profileSpecs =
+    (profile &&
+      /** @type {Record<string, string[]>} */ (profiles)[
+        profile.toLowerCase()
+      ]) ||
+    [];
+  return new Set([...profileSpecs, ...(specs || [])].map(s => s.toUpperCase()));
 }
 
 /**
  * @param {Conf} conf
  */
 export function run(conf) {
-  // @ts-expect-error -- LintConfig can be false; ?. only short-circuits null/undefined in TS
-  if (!conf.lint?.[ruleName]) {
-    return;
-  }
-
-  if (!conf.xref) {
-    return;
-  }
+  // @ts-expect-error -- ruleName is not in the LintConfig index signature
+  const setting = conf.lint?.[ruleName];
+  if (!setting) return;
 
   const xrefSpecSet = getXrefSpecSet(conf.xref);
-  if (!xrefSpecSet) {
-    return;
-  }
+  if (!xrefSpecSet.size) return;
 
   /** @type {NodeListOf<HTMLElement>} */
   const elems = document.querySelectorAll(
-    "a[data-cite*='#']:not([data-cite^='#']):not(.lint-ignore)"
+    "a[data-cite*='#']:not(.lint-ignore)"
   );
 
   /** @type {Map<string, HTMLElement[]>} */
@@ -107,8 +67,8 @@ export function run(conf) {
 
   elems.forEach(elem => {
     const rawCite = /** @type {string} */ (elem.dataset.cite);
-    const specKey = extractSpecKey(rawCite);
-    if (!specKey || !xrefSpecSet.has(specKey)) return;
+    const specKey = rawCite.replace(/^[?!]/, "").split(/[/#]/)[0].toUpperCase();
+    if (!xrefSpecSet.has(specKey)) return;
 
     if (!offenders.has(specKey)) {
       offenders.set(specKey, []);
@@ -116,8 +76,7 @@ export function run(conf) {
     /** @type {HTMLElement[]} */ (offenders.get(specKey)).push(elem);
   });
 
-  // @ts-expect-error -- ruleName is a string literal but LintConfig index signature doesn't cover it
-  const logger = conf.lint?.[ruleName] === "error" ? showError : showWarning;
+  const logger = setting === "error" ? showError : showWarning;
   offenders.forEach((elements, specKey) => {
     logger(l10n.msg(specKey), name, {
       hint: l10n.hint,
