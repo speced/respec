@@ -36,20 +36,6 @@ describe("Core — Grammar Boxes", () => {
 
   const hasHighlight = el => el.querySelector("span[class^='hljs-']");
 
-  it("gives <pre class=abnf> a def box with one copy button, a self-link and a code wrapper", async () => {
-    const doc = await makeRSDoc(
-      makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
-    );
-    const pre = doc.querySelector("pre.abnf");
-    expect(pre.classList.contains("def")).toBe(true);
-    expect(pre.querySelectorAll(".respec-button-copy-paste")).toHaveSize(1);
-    expect(pre.querySelector("code").textContent.trim()).toBe(abnfRule);
-    expect(pre.querySelectorAll("a.self-link")).toHaveSize(1);
-    expect(pre.querySelector("a.self-link").getAttribute("href")).toBe(
-      `#${pre.id}`
-    );
-  });
-
   for (const [lang, [markup, text]] of Object.entries(rules)) {
     it(`boxes and highlights ${lang}: def class, header, id, self-link, code, highlight`, async () => {
       const doc = await makeRSDoc(
@@ -59,6 +45,8 @@ describe("Core — Grammar Boxes", () => {
       expect(pre.classList.contains("def")).toBe(true);
       const link = pre.querySelector(".grammarHeader a.self-link");
       expect(link.textContent).toBe(lang.toUpperCase());
+      expect(pre.querySelectorAll(".respec-button-copy-paste")).toHaveSize(1);
+      expect(pre.querySelectorAll("a.self-link")).toHaveSize(1);
       expect(pre.id).toMatch(new RegExp(`^${lang}-block-.`));
       expect(link.getAttribute("href")).toBe(`#${pre.id}`);
       const code = pre.querySelector("code");
@@ -68,27 +56,22 @@ describe("Core — Grammar Boxes", () => {
     });
   }
 
-  it("copies the rule text, not the header, in the live document", async () => {
-    const doc = await makeRSDoc(
-      makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
-    );
-    const copied = stubClipboard(doc.defaultView);
-    doc.querySelector("pre.abnf .respec-button-copy-paste").click();
-    expect(copied).toHaveSize(1);
-    expect(copied[0].trim()).toBe(abnfRule);
-  });
-
-  it("copies the rule text, not the header, in the exported document", async () => {
-    const doc = await getExportedDoc(
-      await makeRSDoc(
-        makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
-      )
-    );
-    const copied = stubClipboard(doc.defaultView);
-    doc.querySelector("pre.abnf .respec-button-copy-paste").click();
-    expect(copied).toHaveSize(1);
-    expect(copied[0].trim()).toBe(abnfRule);
-  });
+  for (const [kind, getDoc] of [
+    ["live", doc => doc],
+    ["exported", getExportedDoc],
+  ]) {
+    it(`copies the rule text, not the header, in the ${kind} document`, async () => {
+      const doc = await getDoc(
+        await makeRSDoc(
+          makeStandardOps(null, `<pre class="abnf">${abnfRule}</pre>`)
+        )
+      );
+      const copied = stubClipboard(doc.defaultView);
+      doc.querySelector("pre.abnf .respec-button-copy-paste").click();
+      expect(copied).toHaveSize(1);
+      expect(copied[0].trim()).toBe(abnfRule);
+    });
+  }
 
   it("keeps the rule text once when a block has two grammar classes", async () => {
     const doc = await makeRSDoc(
