@@ -10,10 +10,41 @@ export default css`
   column-gap: 2em;
 }
 
+.caniuse-groups {
+  display: flex;
+  flex: 1;
+  column-gap: 2em;
+  margin: 0;
+}
+
+/* 767px matches the breakpoint in respec.css.js. */
+@media (max-width: 767px) {
+  .caniuse-stats {
+    display: block;
+  }
+
+  .caniuse-groups {
+    flex-direction: column;
+  }
+
+  /* Generous, or a group's label reads as belonging to the group beneath. */
+  .caniuse-group {
+    padding-top: 1.5em;
+  }
+
+  .caniuse-more-info {
+    display: block;
+    text-align: right;
+    margin-top: 0.5em;
+  }
+}
+
+/* column-reverse, not column: a dl requires the dt before its dd, but the
+   label belongs visually below, straddling the rule under the browsers. */
 .caniuse-group {
   display: flex;
   flex: 1;
-  flex-direction: column;
+  flex-direction: column-reverse;
   justify-content: flex-end;
   flex-basis: auto;
 }
@@ -23,7 +54,7 @@ export default css`
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  margin-top: .2em;
+  margin: .2em 0 0;
   column-gap: .4em;
   border-bottom: 1px solid #ccc;
   row-gap: .4em;
@@ -37,10 +68,17 @@ export default css`
   font-size: .8em;
   margin-top: -.8em;
   font-weight: bold;
+  /* column-reverse does not reverse paint order: lift the label above the
+     later dd so its background breaks the dd's border. */
+  position: relative;
+  z-index: 1;
 }
 
+/* The background must match the page so the label masks the rule behind it.
+   Canvas/CanvasText follow the used color-scheme. */
 .caniuse-type span {
-  background-color: var(--bg, white);
+  background-color: Canvas;
+  color: CanvasText;
   padding: 0 0.4em;
 }
 
@@ -83,7 +121,7 @@ img.caniuse-browser {
   font-size: .9em;
 }
 
-.caniuse-stats a[href] {
+.caniuse-more-info {
   white-space: nowrap;
   align-self: flex-end;
 }
@@ -118,6 +156,16 @@ see https://github.com/Fyrd/caniuse/blob/master/CONTRIBUTING.md for stats */
 
 /* handle case when printing */
 @media print {
+  /* Browsers drop backgrounds when printing, so the label cannot mask the
+     rule. */
+  .caniuse-browsers {
+    border-bottom: none;
+  }
+
+  .caniuse-type {
+    margin-top: 0;
+  }
+
   .caniuse-cell.y::before {
     content: "✔️";
     padding: 0.5em;

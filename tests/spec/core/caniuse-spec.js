@@ -83,7 +83,7 @@ describe("Core — Can I Use", () => {
     const doc = await makeRSDoc(ops);
     const stats = doc.querySelector(".caniuse-stats");
     const cells = stats.querySelectorAll(".caniuse-cell");
-    expect(cells).toHaveSize(4);
+    expect(cells).toHaveSize(3);
 
     // Check a cell
     const [cell] = cells;
@@ -123,9 +123,12 @@ describe("Core — Can I Use", () => {
     );
 
     // More info link
-    const moreInfoLink = cells.item(3);
+    const moreInfoLink = stats.querySelector("a.caniuse-more-info");
     expect(moreInfoLink.href).toBe("https://caniuse.com/FEATURE");
     expect(moreInfoLink.textContent.trim()).toBe("More info");
+    // .caniuse-cell would give the link white text on an undefined gradient.
+    expect(moreInfoLink.classList.contains("caniuse-cell")).toBeFalse();
+    expect(moreInfoLink.parentElement).toBe(stats);
   });
 
   it("removes irrelevant config for caniuse feature", async () => {
@@ -230,5 +233,25 @@ describe("Core — Can I Use", () => {
     expect(mobile.querySelector(".caniuse-type > span").textContent).toBe(
       "mobile"
     );
+  });
+
+  it("marks up the groups as a dl, with the More info link outside it", async () => {
+    const ops = makeStandardOps({
+      caniuse: {
+        feature: "FEATURE",
+        apiURL,
+      },
+    });
+    const doc = await makeRSDoc(ops);
+    const stats = doc.querySelector(".caniuse-stats");
+    const list = stats.querySelector("dl.caniuse-groups");
+    expect(list).not.toBeNull();
+    expect(list.children).toHaveSize(2);
+    for (const group of list.children) {
+      expect(group.matches("div.caniuse-group")).toBeTrue();
+      expect(group.children).toHaveSize(2);
+      expect(group.firstElementChild.matches("dt.caniuse-type")).toBeTrue();
+      expect(group.lastElementChild.matches("dd.caniuse-browsers")).toBeTrue();
+    }
   });
 });
