@@ -123,11 +123,12 @@ describe("Core — Can I Use", () => {
     );
 
     // More info link
-    const moreInfoLink = stats.querySelector("a[href*='caniuse.com']");
+    const moreInfoLink = stats.querySelector("a.caniuse-more-info");
     expect(moreInfoLink.href).toBe("https://caniuse.com/FEATURE");
     expect(moreInfoLink.textContent.trim()).toBe("More info");
     // .caniuse-cell would give the link white text on an undefined gradient.
     expect(moreInfoLink.classList.contains("caniuse-cell")).toBeFalse();
+    expect(moreInfoLink.parentElement).toBe(stats);
   });
 
   it("removes irrelevant config for caniuse feature", async () => {
@@ -252,8 +253,5 @@ describe("Core — Can I Use", () => {
       expect(group.firstElementChild.matches("dt.caniuse-type")).toBeTrue();
       expect(group.lastElementChild.matches("dd.caniuse-browsers")).toBeTrue();
     }
-    const link = stats.querySelector("a.caniuse-more-info");
-    expect(link).not.toBeNull();
-    expect(link.parentElement).toBe(stats);
   });
 });
