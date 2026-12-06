@@ -39,6 +39,22 @@ export function run() {
       const updatedElement = document.getElementById(id);
       if (updatedElement) {
         newHash = id;
+      } else if (id.startsWith("dfn-")) {
+        // Old ids were "dfn-<term>", then "dfn-<term>-0", "-1" for later dfns
+        // with the same text. Now they are "dfn-<for>-<term>".
+        const dfns = [
+          ...document.querySelectorAll("[data-dfn-type][id^='dfn-']"),
+        ];
+        /** @param {string} term */
+        const findByTerm = term =>
+          dfns.filter(dfn => dfn.id.endsWith(`-${term}`));
+        const [, baseTerm, suffix] = id.match(/^dfn-(.+)-(\d+)$/) ?? [];
+        const target =
+          dfns.find(dfn => dfn.id.endsWith(`-${id.slice("dfn-".length)}`)) ??
+          (baseTerm && findByTerm(baseTerm)[Number(suffix) + 1]);
+        if (target) {
+          newHash = target.id;
+        }
       }
     }
     window.location.hash = `#${newHash}`;
