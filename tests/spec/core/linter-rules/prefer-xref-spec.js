@@ -210,7 +210,7 @@ describe("Core — linter-rules - prefer-xref", () => {
     expect(warnings[0].message).toContain("HTML");
   });
 
-  it("warns for dfn elements with data-cite fragment in xref specs", async () => {
+  it("does not warn for dfn elements with data-cite fragment", async () => {
     const body = `
       <section>
         <h2>Test</h2>
@@ -221,9 +221,25 @@ describe("Core — linter-rules - prefer-xref", () => {
       body
     );
     const doc = await makeRSDoc(ops);
+    expect(lintWarnings(doc)).toHaveSize(0);
+  });
+
+  it("flags only the anchor when a dfn and an anchor share a data-cite spec", async () => {
+    const body = `
+      <section>
+        <h2>Test</h2>
+        <p><dfn data-cite="WEBIDL#dfn-interface">interface</dfn></p>
+        <p><a data-cite="WEBIDL#dfn-interface">interface</a></p>
+      </section>`;
+    const ops = makeStandardOps(
+      { lint: { "prefer-xref": true }, xref: "web-platform" },
+      body
+    );
+    const doc = await makeRSDoc(ops);
     const warnings = lintWarnings(doc);
     expect(warnings).toHaveSize(1);
-    expect(warnings[0].message).toContain("WEBIDL");
+    expect(warnings[0].elements).toHaveSize(1);
+    expect(warnings[0].elements[0].tagName).toBe("A");
   });
 
   it("does not warn for self-referencing data-cite (data-cite='#foo')", async () => {
