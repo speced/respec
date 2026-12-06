@@ -1,13 +1,10 @@
 "use strict";
 
 import {
-  W3CNotes,
   cgStatus,
   cgbgStatus,
   licenses,
   noTrackStatus,
-  recTrackStatus,
-  registryTrackStatus,
   trStatus,
 } from "../../../src/w3c/headers.js";
 
@@ -512,11 +509,7 @@ describe("W3C — Headers", () => {
         "阿南 康宏 (Yasuhiro Anan), (第１版 1st edition) (マイクロソフト (Microsoft))"
       );
     });
-    for (const specStatus of [
-      ...recTrackStatus,
-      ...W3CNotes,
-      ...registryTrackStatus,
-    ]) {
+    for (const specStatus of trStatus) {
       it(`shows an error if w3cid is missing for ${specStatus}`, async () => {
         const ops = makeStandardOps({
           specStatus,
