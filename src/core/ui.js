@@ -51,6 +51,8 @@ window.addEventListener("load", () => trapFocus(menu));
 let modal;
 /** @type {HTMLElement | null} */
 let overlay;
+/** @type {HTMLElement | null} */
+let currentModalOwner;
 /** @type {any[]} */
 const errors = [];
 /** @type {any[]} */
@@ -69,7 +71,7 @@ respecPill.addEventListener(
     e.stopPropagation();
     respecPill.setAttribute("aria-expanded", String(menu.hidden));
     toggleMenu();
-    menu.querySelector("li:first-child button").focus();
+    menu.querySelector("li:first-child button")?.focus();
   }
 );
 
@@ -77,6 +79,7 @@ document.documentElement.addEventListener("click", () => {
   if (!menu.hidden) {
     toggleMenu();
   }
+  respecPill.setAttribute("aria-expanded", "false");
 });
 respecUI.appendChild(menu);
 
@@ -87,7 +90,35 @@ menu.addEventListener(
       respecPill.setAttribute("aria-expanded", String(menu.hidden));
       toggleMenu();
       respecPill.focus();
+      return;
     }
+    const items = /** @type {HTMLElement[]} */ ([
+      ...menu.querySelectorAll("button:not([disabled])"),
+    ]);
+    const currentIndex = items.indexOf(
+      /** @type {HTMLElement} */ (document.activeElement)
+    );
+    const lastIndex = items.length - 1;
+    /** @type {HTMLElement | undefined} */
+    let target;
+    switch (e.key) {
+      case "ArrowDown":
+        target = items[(currentIndex + 1) % items.length];
+        break;
+      case "ArrowUp":
+        target = items[currentIndex <= 0 ? lastIndex : currentIndex - 1];
+        break;
+      case "Home":
+        target = items[0];
+        break;
+      case "End":
+        target = items[lastIndex];
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    target?.focus();
   }
 );
 
@@ -239,6 +270,7 @@ export const ui = {
   },
   /** @param {Element} [owner] */
   closeModal(owner) {
+    (owner || currentModalOwner)?.setAttribute("aria-expanded", "false");
     if (overlay) {
       const overlayElem = overlay;
       overlayElem.classList.remove("respec-show-overlay");
@@ -248,12 +280,10 @@ export const ui = {
         overlay = null;
       });
     }
-    if (owner) {
-      owner.setAttribute("aria-expanded", "false");
-    }
     if (!modal) return;
     modal.remove();
     modal = null;
+    currentModalOwner = null;
     respecPill.focus();
   },
   /**
@@ -264,6 +294,10 @@ export const ui = {
   freshModal(title, content, currentOwner) {
     if (modal) modal.remove();
     if (overlay) overlay.remove();
+    if (currentModalOwner && currentModalOwner !== currentOwner) {
+      currentModalOwner.setAttribute("aria-expanded", "false");
+    }
+    currentModalOwner = currentOwner;
     overlay = html`<div id="respec-overlay" class="removeOnSave"></div>`;
     const id = `${currentOwner.id}-modal`;
     const headingId = `${id}-heading`;
