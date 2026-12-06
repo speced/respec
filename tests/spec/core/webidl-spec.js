@@ -1561,6 +1561,117 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     const banana = p.querySelector("dfn");
     expect(banana.dataset.export).not.toBeDefined();
   });
+
+  describe("partial declarations with a local dfn", () => {
+    async function getPartialWarnings(body) {
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      return doc.respec.warnings.filter(
+        w => w.plugin === "core/webidl" && w.message.includes("partial")
+      );
+    }
+
+    it("warns when a partial interface has a dfn without data-cite", async () => {
+      const warnings = await getPartialWarnings(`
+        <section>
+          <pre class="idl">
+            partial interface PartialWarn {
+              undefined doStuff();
+            };
+          </pre>
+          <p><dfn>PartialWarn</dfn></p>
+        </section>
+      `);
+      expect(warnings).toHaveSize(1);
+      expect(warnings[0].message).toContain("PartialWarn");
+    });
+
+    it("does not warn when a partial has a non-partial base in a later block", async () => {
+      const warnings = await getPartialWarnings(`
+        <section>
+          <pre class="idl">
+            partial interface HasBase {
+              undefined doStuff();
+            };
+          </pre>
+          <p><dfn>HasBase</dfn></p>
+        </section>
+        <section>
+          <pre class="idl">
+            [Exposed=Window] interface HasBase {};
+          </pre>
+        </section>
+      `);
+      expect(warnings).toHaveSize(0);
+    });
+
+    it("does not warn when partial dfn has data-cite", async () => {
+      const warnings = await getPartialWarnings(`
+        <section>
+          <pre class="idl">
+            partial interface CitedPartial {
+              undefined doStuff();
+            };
+          </pre>
+          <p><dfn data-cite="SomeSpec#cited-partial">CitedPartial</dfn></p>
+        </section>
+      `);
+      expect(warnings).toHaveSize(0);
+    });
+
+    it("warns when the only non-partial declaration is inside an IDL comment", async () => {
+      const warnings = await getPartialWarnings(`
+        <section>
+          <pre class="idl">
+            /*
+            interface CommentedBase {};
+            */
+            partial interface CommentedBase {
+              undefined doStuff();
+            };
+          </pre>
+          <p><dfn>CommentedBase</dfn></p>
+        </section>
+      `);
+      expect(warnings).toHaveSize(1);
+    });
+
+    it("warns when the non-partial declaration is a different kind than the partial", async () => {
+      const warnings = await getPartialWarnings(`
+        <section>
+          <pre class="idl">
+            partial interface OtherKind {
+              undefined doStuff();
+            };
+            dictionary OtherKind {};
+          </pre>
+          <p><dfn>OtherKind</dfn></p>
+        </section>
+      `);
+      expect(warnings).toHaveSize(1);
+    });
+
+    it("warns once when two partial blocks share a heading dfn", async () => {
+      const warnings = await getPartialWarnings(`
+        <section>
+          <h3><dfn>Navigator</dfn> Interface Extensions</h3>
+          <pre class="idl">
+            partial interface Navigator { readonly attribute long first; };
+          </pre>
+        </section>
+        <section>
+          <pre class="idl">
+            partial interface Navigator { readonly attribute long second; };
+          </pre>
+        </section>
+      `);
+      expect(warnings).toHaveSize(1);
+      expect(warnings[0].message).toContain("Navigator");
+      expect(warnings[0].elements).toHaveSize(1);
+      expect(warnings[0].elements[0].localName).toBe("dfn");
+      expect(warnings[0].hint).toContain("data-cite");
+    });
+  });
+
   it("autolinks partial definitions", async () => {
     const body = `
       <section data-dfn-for="EventInit">
