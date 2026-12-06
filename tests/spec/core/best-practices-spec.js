@@ -1,6 +1,12 @@
 "use strict";
 
-import { flushIframes, makeBasicConfig, makeRSDoc } from "../SpecHelper.js";
+import {
+  flushIframes,
+  makeBasicConfig,
+  makeRSDoc,
+  makeStandardOps,
+  warningFilters,
+} from "../SpecHelper.js";
 
 describe("Core — Best Practices", () => {
   afterAll(flushIframes);
@@ -80,5 +86,74 @@ describe("Core — Best Practices", () => {
       "Best Practices Summary"
     );
     expect(bps.querySelectorAll("ul li")).toHaveSize(3);
+  });
+
+  const headingSelector = "h1, h2, h3, h4, h5, h6";
+  const outlineSelector = `${headingSelector}, p, ul`;
+  const outline = section =>
+    [...section.querySelectorAll(outlineSelector)].map(element =>
+      element.localName === "ul" ? "ul" : element.textContent.trim()
+    );
+  const bpSummaryBody = summaryContent => `
+    <section id="bps">
+      <h2>Section</h2>
+      <span class='practicelab'>BP1</span>
+      <section id='bp-summary'>${summaryContent}</section>
+    </section>
+  `;
+
+  it("does not duplicate heading when bp-summary already has one", async () => {
+    const body = bpSummaryBody(`
+      <h2>Summary of practices</h2>
+      <p>First paragraph</p>
+      <p>Second paragraph</p>
+    `);
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const bpSummary = doc.getElementById("bp-summary");
+    expect(bpSummary.querySelectorAll(headingSelector)).toHaveSize(1);
+    const [heading, ...rest] = outline(bpSummary);
+    expect(heading).toContain("Summary of practices");
+    expect(rest).toEqual(["First paragraph", "Second paragraph", "ul"]);
+    expect(bpSummary.querySelector("ul li").textContent.trim()).toBe(
+      "Best Practice 1: BP1"
+    );
+  });
+
+  it("adds one generated heading before existing content when there is none", async () => {
+    const body = bpSummaryBody("<p>Intro</p>");
+    const config = { lint: { "no-headingless-sections": true } };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+    const bpSummary = doc.getElementById("bp-summary");
+    expect(bpSummary.querySelectorAll(headingSelector)).toHaveSize(1);
+    const [heading, ...rest] = outline(bpSummary);
+    expect(heading).toContain("Best Practices Summary");
+    expect(rest).toEqual(["Intro", "ul"]);
+
+    const warnings = warningFilters.filter(
+      "core/linter-rules/no-headingless-sections"
+    )(doc);
+    const offenders = warnings.flatMap(warning => warning.elements);
+    expect(offenders.map(element => element.id)).not.toContain("bp-summary");
+  });
+
+  it("ignores headings of nested sections when deciding to add a heading", async () => {
+    const body = bpSummaryBody(`
+      <p>Intro</p>
+      <section><h3>Nested</h3></section>
+    `);
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const bpSummary = doc.getElementById("bp-summary");
+    const [first, second] = outline(bpSummary);
+    expect(first).toContain("Best Practices Summary");
+    expect(second).toBe("Intro");
+  });
+
+  it("keeps an authored h1 and adds no generated heading", async () => {
+    const body = bpSummaryBody("<h1>Authored h1</h1>");
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const bpSummary = doc.getElementById("bp-summary");
+    const [heading, ...rest] = outline(bpSummary);
+    expect(heading).toContain("Authored h1");
+    expect(rest).toEqual(["ul"]);
   });
 });
