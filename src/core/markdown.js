@@ -31,6 +31,13 @@ sub("start-all", (/** @type {Conf} */ conf) => (runConf = conf), {
 const gtEntity = /&gt;/gm;
 const ampEntity = /&amp;/gm;
 
+// Marks code rendered from an include on a markdown page, so convertElement can
+// keep its entity text literal when its later markdownToHtml pass decodes it.
+const tagRawCode = (/** @type {string} */ html) =>
+  parsingRawText && runConf?.format === "markdown"
+    ? html.replace("<code", "<code data-raw-code")
+    : html;
+
 class Renderer extends marked.Renderer {
   /**
    * @param {import('marked').Tokens.Code} token
@@ -66,9 +73,11 @@ class Renderer extends marked.Renderer {
         : "";
       return `<figure><pre class="mermaid">${escapeOnce(code)}</pre>${caption}</figure>`;
     }
-    const html = super
-      .code(/** @type {any} */ ({ ...token, lang: language }))
-      .replace(`class="language-`, `class="`);
+    const html = tagRawCode(
+      super
+        .code(/** @type {any} */ ({ ...token, lang: language }))
+        .replace(`class="language-`, `class="`)
+    );
 
     const { example, illegalExample } = metaData;
     if (!example && !illegalExample) return html;
@@ -76,6 +85,13 @@ class Renderer extends marked.Renderer {
     const title = example || illegalExample;
     const className = `${language} ${example ? "example" : "illegal-example"}`;
     return html.replace("<pre>", `<pre title="${title}" class="${className}">`);
+  }
+
+  /**
+   * @param {import('marked').Tokens.Codespan} token
+   */
+  codespan(token) {
+    return tagRawCode(super.codespan(token));
   }
 
   /**
@@ -217,11 +233,25 @@ function convertElement(element) {
     diagramTexts.push(pre.textContent ?? "");
     pre.textContent = "";
   }
+  // Code from an include was already rendered with its entity text intact, so
+  // set it aside the same way.
+  /** @type {string[]} */
+  const rawCodeTexts = [];
+  for (const code of element.querySelectorAll("code[data-raw-code]")) {
+    code.setAttribute("data-raw-code", String(rawCodeTexts.length));
+    rawCodeTexts.push(code.textContent ?? "");
+    code.textContent = "";
+  }
   element.innerHTML = markdownToHtml(element.innerHTML);
   for (const pre of element.querySelectorAll("pre[data-diagram-text]")) {
     const index = Number(pre.getAttribute("data-diagram-text"));
     pre.removeAttribute("data-diagram-text");
     pre.textContent = diagramTexts[index];
+  }
+  for (const code of element.querySelectorAll("code[data-raw-code]")) {
+    const index = Number(code.getAttribute("data-raw-code"));
+    code.removeAttribute("data-raw-code");
+    code.textContent = rawCodeTexts[index];
   }
 }
 
