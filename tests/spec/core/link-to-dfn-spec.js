@@ -404,4 +404,39 @@ describe("Core — Link to definitions", () => {
     const corrupt = doc.querySelector("[data-cite*='__SPEC__']");
     expect(corrupt).toBeNull();
   });
+
+  it("resolves scoped link using data-lt with slash notation", async () => {
+    const body = `
+      <section>
+        <p>
+          <dfn id="dfn-src" data-lt="script/src" data-dfn-type="element-attr">
+            The src IDL attribute
+          </dfn>
+        </p>
+        <p id="link-test">[^ script/src ^]</p>
+      </section>
+    `;
+    const ops = makeStandardOps(null, body);
+    const doc = await makeRSDoc(ops);
+
+    const a = doc.querySelector("#link-test a");
+    expect(a).toBeTruthy();
+    expect(a.hash).toBe("#dfn-src");
+    expect(a.classList).toContain("internalDFN");
+    expect(a.classList).not.toContain("respec-offending-element");
+  });
+
+  it("keeps a data-lt slash link when a plain dfn with the short title comes later", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="fakeel/fakeattr" data-dfn-type="element-attr">The fakeattr attribute</dfn></p>
+        <p><dfn id="d2" data-dfn-type="element-attr">fakeattr</dfn></p>
+        <p id="link-test">[^ fakeel/fakeattr ^]</p>
+        <p id="plain-test"><a data-link-type="element-attr">fakeattr</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    expect(doc.querySelector("#plain-test a").hash).toBe("#d2");
+  });
 });
