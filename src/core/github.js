@@ -49,6 +49,11 @@ const localizationStrings = {
     file_a_bug: "Nota un bug",
     participate: "Participe:",
   },
+  fr: {
+    file_a_bug: "Signaler un problème",
+    participate: "Participer :",
+    commit_history: "Historique des modifications",
+  },
   de: {
     commit_history: "Revisionen",
     file_a_bug: "Fehler melden",
@@ -56,6 +61,31 @@ const localizationStrings = {
   },
 };
 const l10n = getIntlData(localizationStrings);
+
+/**
+ * Parses a custom GitHub URL option. Rejects the github promise and returns
+ * null if the value is not a valid URL or if `check` returns an error message.
+ * @param {string} option name of the option under `github`.
+ * @param {string} value
+ * @param {(url: URL) => string | undefined} check returns a falsy value when OK.
+ * @returns {URL | null}
+ */
+function parseConfigURL(option, value, check) {
+  const key = `[github.${option}]`;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    rejectGithubPromise(docLink`${key} is not a valid URL. (${value}).`);
+    return null;
+  }
+  const problem = check(url);
+  if (problem) {
+    rejectGithubPromise(docLink`${key} ${problem} (${value}).`);
+    return null;
+  }
+  return url;
+}
 
 /**
  * @param {Conf} conf
@@ -74,7 +104,7 @@ export async function run(conf) {
     rejectGithubPromise(msg);
     return;
   }
-  /** @type {{ repoURL?: string; branch?: string; pullsURL?: string; commitHistoryURL?: string }} */
+  /** @type {{ repoURL?: string; branch?: string; pullsURL?: string; commitHistoryURL?: string; newIssuesURL?: string }} */
   const ghConf = typeof conf.github === "string" ? {} : conf.github;
   let tempURL = ghConf.repoURL || String(conf.github);
   if (!tempURL.endsWith("/")) tempURL += "/";
@@ -100,7 +130,14 @@ export async function run(conf) {
   }
   const branch = ghConf.branch || "gh-pages";
   const issueBase = new URL("./issues/", ghURL).href;
-  const newIssuesURL = new URL("./new/choose", issueBase).href;
+  let newIssuesURL = new URL("./new/choose", issueBase).href;
+  if (ghConf.newIssuesURL !== undefined) {
+    const url = parseConfigURL("newIssuesURL", ghConf.newIssuesURL, u =>
+      u.protocol === "https:" ? "" : "must use HTTPS."
+    );
+    if (!url) return;
+    newIssuesURL = url.href;
+  }
 
   // Allow custom pullsURL and commitHistoryURL for monorepo scenarios
   let pullsURL;
@@ -115,23 +152,13 @@ export async function run(conf) {
 
   // Validate pullsURL if it's provided
   if (pullsURL) {
-    try {
-      const pullsURLObj = new URL(pullsURL);
-      if (pullsURLObj.origin !== "https://github.com") {
-        const msg = docLink`${"[github.pullsURL]"} must be HTTPS and pointing to GitHub. (${pullsURL}).`;
-        rejectGithubPromise(msg);
-        return;
+    const url = parseConfigURL("pullsURL", pullsURL, u => {
+      if (u.origin !== "https://github.com") {
+        return "must be HTTPS and pointing to GitHub.";
       }
-      if (!pullsURLObj.pathname.includes("/pulls")) {
-        const msg = docLink`${"[github.pullsURL]"} must point to pull requests. (${pullsURL}).`;
-        rejectGithubPromise(msg);
-        return;
-      }
-    } catch {
-      const msg = docLink`${"[github.pullsURL]"} is not a valid URL. (${pullsURL}).`;
-      rejectGithubPromise(msg);
-      return;
-    }
+      if (!u.pathname.includes("/pulls")) return "must point to pull requests.";
+    });
+    if (!url) return;
   }
 
   let commitHistoryURL;
@@ -147,23 +174,13 @@ export async function run(conf) {
 
   // Validate commitHistoryURL if it's provided
   if (commitHistoryURL) {
-    try {
-      const commitURLObj = new URL(commitHistoryURL);
-      if (commitURLObj.origin !== "https://github.com") {
-        const msg = docLink`${"[github.commitHistoryURL]"} must be HTTPS and pointing to GitHub. (${commitHistoryURL}).`;
-        rejectGithubPromise(msg);
-        return;
+    const url = parseConfigURL("commitHistoryURL", commitHistoryURL, u => {
+      if (u.origin !== "https://github.com") {
+        return "must be HTTPS and pointing to GitHub.";
       }
-      if (!commitURLObj.pathname.includes("/commits")) {
-        const msg = docLink`${"[github.commitHistoryURL]"} must point to commits. (${commitHistoryURL}).`;
-        rejectGithubPromise(msg);
-        return;
-      }
-    } catch {
-      const msg = docLink`${"[github.commitHistoryURL]"} is not a valid URL. (${commitHistoryURL}).`;
-      rejectGithubPromise(msg);
-      return;
-    }
+      if (!u.pathname.includes("/commits")) return "must point to commits.";
+    });
+    if (!url) return;
   }
 
   const newProps = {
