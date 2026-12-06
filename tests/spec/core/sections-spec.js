@@ -10,7 +10,7 @@ import {
 describe("Core — sections", () => {
   afterAll(flushIframes);
 
-  it("wraps headings in sections elements and assigns an id", async () => {
+  it("wraps headings in sections elements and gives each section the heading's id", async () => {
     const body = html`
       <h2 id="h2">Section 2</h2>
       <h3 id="h3">Section 3</h3>
@@ -23,10 +23,9 @@ describe("Core — sections", () => {
     for (let i = 2; i <= 6; i++) {
       const context = `h${i}`;
       const section = doc.getElementById(context);
-      const h = section.querySelector(`h${i}`);
       expect(section.localName).withContext(context).toBe("section");
-      expect(section.id).withContext(context).toBe(context);
-      expect(h.id).withContext(context).toBe(`section-${i}`);
+      const h = section.querySelector(`h${i}`);
+      expect(h.hasAttribute("id")).withContext(context).toBeFalse();
     }
   });
 
@@ -47,12 +46,10 @@ describe("Core — sections", () => {
     const ops = makeStandardOps(null, body);
     const doc = await makeRSDoc(ops);
     for (let i = 2; i <= 6; i++) {
-      const id = `h${i}`;
-      const section = doc.getElementById(id);
-      const h = section.querySelector(`h${i}`);
+      const section = doc.getElementById(`h${i}`);
       expect(section.localName).toBe("section");
-      expect(section.id).toBe(id);
-      expect(h.id).toBe(`section-${i}`);
+      const h = section.querySelector(`h${i}`);
+      expect(h.hasAttribute("id")).toBeFalse();
     }
   });
 

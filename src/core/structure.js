@@ -165,8 +165,8 @@ function getSectionTree(parent) {
     }
     const title = header.textContent;
     if (header.id && !section.id) {
+      // core/id-headers drops the heading's copy once the section has the id.
       section.id = header.id;
-      header.removeAttribute("id");
     } else {
       addId(section, undefined, title);
     }

@@ -41,6 +41,9 @@ export function run(conf) {
     if (!id) {
       addId(h);
       id = h.parentElement?.id || h.id;
+    } else if (id === h.parentElement?.id) {
+      // core/structure gave the section this custom id: keep it there only.
+      h.removeAttribute("id");
     }
     if (!conf.addSectionLinks) continue;
     const label = l10n.permalinkLabel(
