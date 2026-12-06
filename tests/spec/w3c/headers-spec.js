@@ -5,7 +5,6 @@ import {
   cgbgStatus,
   licenses,
   noTrackStatus,
-  recTrackStatus,
   trStatus,
 } from "../../../src/w3c/headers.js";
 
@@ -510,7 +509,7 @@ describe("W3C — Headers", () => {
         "阿南 康宏 (Yasuhiro Anan), (第１版 1st edition) (マイクロソフト (Microsoft))"
       );
     });
-    for (const specStatus of recTrackStatus) {
+    for (const specStatus of trStatus) {
       it(`shows an error if w3cid is missing for ${specStatus}`, async () => {
         const ops = makeStandardOps({
           specStatus,
@@ -1176,9 +1175,47 @@ describe("W3C — Headers", () => {
       const [errata] = contains(
         doc,
         ".head dd>a[href='https://foo.com']",
-        "Errata exists"
+        "Check for errata"
       );
-      expect(errata).toBeTruthy();
+      expect(errata?.textContent.trim()).toBe("Check for errata");
+    });
+  });
+
+  describe("charter", () => {
+    it("accepts the charter status with no group", async () => {
+      const ops = makeStandardOps({ specStatus: "charter" });
+      const doc = await makeRSDoc(ops);
+      expect(defaultErrors(doc)).toHaveSize(0);
+      expect(headerErrors(doc)).toHaveSize(0);
+      expect(contains(doc, "#w3c-state", "Charter")).toHaveSize(1);
+    });
+
+    for (const group of ["webapps", "wicg", "publishingbg", "tag"]) {
+      it(`still rejects charter when a group (${group}) is set`, async () => {
+        const ops = makeStandardOps({ specStatus: "charter", group });
+        const doc = await makeRSDoc(ops);
+        const errors = defaultErrors(doc);
+        expect(errors).toHaveSize(1);
+        expect(errors[0].message).toContain("can't use");
+      });
+    }
+  });
+
+  describe("French localization", () => {
+    it("renders French header labels", async () => {
+      const ops = makeStandardOps();
+      ops.htmlAttrs = { lang: "fr" };
+      const doc = await makeRSDoc(ops);
+      const labels = [...doc.querySelectorAll(".head dt")].map(dt =>
+        collapsedTextContent(dt).trim()
+      );
+      for (const label of [
+        "Dernière version publiée :",
+        "Dernier brouillon de l'éditeur :",
+        "Éditeur :",
+      ]) {
+        expect(labels).toContain(label);
+      }
     });
   });
 
