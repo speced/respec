@@ -143,9 +143,11 @@ export function createConfig(specFiles) {
     esmFilenameExtension: ".js",
     browser,
     middleware,
-    // LiveSpecReporter replaces the built-in console reporter; it is created
-    // here because the reporter keeps failures between runs.
+    // The watcher spreads this cached config for each run; give it a fresh
+    // console reporter so failures and pending specs cannot carry over.
     useConsoleReporter: false,
-    reporters: [new LiveSpecReporter(), ...reporters],
+    get reporters() {
+      return [new LiveSpecReporter(), ...reporters];
+    },
   };
 }
