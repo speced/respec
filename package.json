@@ -48,7 +48,7 @@
     "karma-mocha-reporter": "^2.2.5",
     "karma-safari-launcher": "^1.0.0",
     "lightningcss": "^1.33.0",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "loading-indicator": "^2.0.0",
     "pele": "1.13.0",
     "pluralize": "^8.0.0",
