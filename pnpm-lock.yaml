@@ -314,8 +314,8 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
       vnu-jar:
-        specifier: ^26.11.26
-        version: 26.11.26
+        specifier: ^26.11.28
+        version: 26.11.28
       webidl2:
         specifier: ^24.5.0
         version: 24.5.0
@@ -2284,8 +2284,8 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  vnu-jar@26.11.26:
-    resolution: {integrity: sha512-KQSdpau1kkFer11t7AMVqnpGChZwYiiu+qnD4dDX2nsSGKyg8VzMDfB7Y34YgC+BiwVRcO1ehp77aSxD+ciADA==}
+  vnu-jar@26.11.28:
+    resolution: {integrity: sha512-Y45W9C1/HXmfPIxBEh2fY+H5sJMUmwrF5qFxB2AzFTWO8Nj1mOy4lBT8zcB2WpeUvJolQoXGexsgi//n+benPA==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -4248,7 +4248,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vnu-jar@26.11.26: {}
+  vnu-jar@26.11.28: {}
 
   void-elements@2.0.1: {}
 
