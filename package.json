@@ -52,7 +52,7 @@
     "loading-indicator": "^2.0.0",
     "pele": "1.13.0",
     "pluralize": "^8.0.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "prompt": "^1.3.0",
     "rolldown": "^1.4.0",
     "serve": "^14.2.8",
