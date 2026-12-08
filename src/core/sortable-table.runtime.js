@@ -83,6 +83,34 @@ function setupSortableTable() {
   };
 
   /**
+   * The first grid column a cell covers, counting merged cells (colspan).
+   * @param {HTMLTableRowElement} row
+   * @param {HTMLTableCellElement} cell
+   */
+  const columnOf = (row, cell) => {
+    let column = 0;
+    for (const other of Array.from(row.cells)) {
+      if (other === cell) return column;
+      column += other.colSpan;
+    }
+    return -1;
+  };
+
+  /**
+   * The cell of a row that covers a grid column, counting merged cells.
+   * @param {HTMLTableRowElement} row
+   * @param {number} column
+   */
+  const cellAt = (row, column) => {
+    let start = 0;
+    for (const cell of Array.from(row.cells)) {
+      if (column < start + cell.colSpan) return cell;
+      start += cell.colSpan;
+    }
+    return undefined;
+  };
+
+  /**
    * Stamps original row indices so the table can be reset to its initial order.
    * @param {HTMLTableRowElement[]} rows
    */
@@ -132,8 +160,11 @@ function setupSortableTable() {
     const headerRow = /** @type {HTMLTableRowElement | null} */ (
       th.closest("tr")
     );
-    const colIndex = headerRow ? Array.from(headerRow.cells).indexOf(th) : -1;
+    const colIndex = headerRow ? columnOf(headerRow, th) : -1;
     if (next !== null && colIndex === -1) return;
+
+    /** @param {HTMLTableRowElement} row */
+    const textAt = row => cellAt(row, colIndex)?.textContent?.trim() ?? "";
 
     // Each <tbody> is its own sorting context.
     for (const tbody of Array.from(table.tBodies)) {
@@ -149,14 +180,14 @@ function setupSortableTable() {
         );
       } else {
         const isNumeric = rows.every(row => {
-          const text = row.cells[colIndex]?.textContent?.trim() ?? "";
+          const text = textAt(row);
           return text !== "" && !isNaN(Number(text));
         });
 
         const dir = next === ASC ? 1 : -1;
         rows.sort((a, b) => {
-          const x = a.cells[colIndex]?.textContent?.trim() ?? "";
-          const y = b.cells[colIndex]?.textContent?.trim() ?? "";
+          const x = textAt(a);
+          const y = textAt(b);
           const cmp = isNumeric ? Number(x) - Number(y) : x.localeCompare(y);
           return dir * cmp;
         });

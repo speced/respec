@@ -258,6 +258,31 @@ describe("Core — sortable-table", () => {
     });
   });
 
+  describe("merged cells", () => {
+    it("sorts the column a header sits over, not its position among the cells", async () => {
+      const body = `
+        <table class="sortable">
+          <thead><tr><th colspan="2">Person</th><th>Score</th></tr></thead>
+          <tbody>
+            <tr><td>A</td><td>x</td><td>3</td></tr>
+            <tr><td>B</td><td>y</td><td>1</td></tr>
+            <tr><td colspan="2">C</td><td>2</td></tr>
+          </tbody>
+        </table>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      const score = doc.querySelectorAll("table.sortable thead th")[1];
+      click(score.querySelector("button"));
+      const rows = [...doc.querySelectorAll("table.sortable tbody tr")];
+      expect(rows.map(r => r.cells[0].textContent.trim())).toEqual([
+        "B",
+        "C",
+        "A",
+      ]);
+    });
+  });
+
   describe("what a click can start", () => {
     const body = `
       <table class="sortable">
