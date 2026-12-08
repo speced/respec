@@ -11,7 +11,7 @@ export async function run() {
 
   const style = document.createElement("style");
   style.textContent = css;
-  document.head.insertBefore(style, document.querySelector("link"));
+  document.head.insertBefore(style, document.head.querySelector("link"));
 
   const script = document.createElement("script");
   script.id = "respec-sortable-table";

@@ -20,8 +20,9 @@ function setupSortableTable() {
    * @param {"ascending" | "descending" | null} dir
    */
   const updateButton = (th, dir) => {
-    // Cache original label before button text is appended.
-    if (!th.dataset.label) {
+    // Cache the original label before button text is appended. An empty label
+    // is a valid label, so test for "not cached yet", not for "falsy".
+    if (th.dataset.label === undefined) {
       th.dataset.label = th.textContent.trim();
     }
 
@@ -36,10 +37,12 @@ function setupSortableTable() {
     const label = th.dataset.label;
 
     if (dir) {
-      const opposite = dir === ASC ? DESC : ASC;
+      // The next click goes ascending, then descending, then back to the original order.
+      const next =
+        dir === ASC ? "sort descending" : "restore the original order";
       button.setAttribute(
         "aria-label",
-        `Sorted ${dir} by ${label}. Click to sort ${opposite}.`
+        `Sorted ${dir} by ${label}. Click to ${next}.`
       );
       th.setAttribute("aria-sort", dir);
     } else {
@@ -57,13 +60,23 @@ function setupSortableTable() {
   });
 
   /**
+   * Only a header cell in the table's <thead> starts a sort; links inside it
+   * keep their own behavior.
    * @param {MouseEvent} ev
    * @returns {HTMLTableCellElement | null}
    */
   const getTrigger = ev => {
-    if (!(ev.target instanceof HTMLElement)) return null;
+    if (!(ev.target instanceof HTMLElement) || ev.target.closest("a")) {
+      return null;
+    }
     const th = ev.target.closest("th");
-    if (th instanceof HTMLTableCellElement && th.closest("table.sortable")) {
+    /** @type {HTMLTableElement | null | undefined} */
+    const table = th?.closest("table");
+    if (
+      th instanceof HTMLTableCellElement &&
+      table?.matches("table.sortable") &&
+      table.tHead?.contains(th)
+    ) {
       return th;
     }
     return null;
@@ -115,43 +128,41 @@ function setupSortableTable() {
     }
     updateButton(th, next);
 
-    const tbody = table.tBodies[0];
-    /** @type {HTMLTableRowElement[]} */
-    const rows = Array.from(tbody.rows);
-    stampOriginalOrder(rows);
+    /** @type {HTMLTableRowElement | null} */
+    const headerRow = /** @type {HTMLTableRowElement | null} */ (
+      th.closest("tr")
+    );
+    const colIndex = headerRow ? Array.from(headerRow.cells).indexOf(th) : -1;
+    if (next !== null && colIndex === -1) return;
 
-    if (next === null) {
-      rows.sort(
-        (a, b) =>
-          parseInt(/** @type {string} */ (a.dataset.sortIndex), 10) -
-          parseInt(/** @type {string} */ (b.dataset.sortIndex), 10)
-      );
-    } else {
-      /** @type {HTMLTableRowElement | null} */
-      const headerRow = /** @type {HTMLTableRowElement | null} */ (
-        th.closest("tr")
-      );
-      if (!headerRow) return;
-      const colIndex = Array.from(headerRow.cells).indexOf(th);
-      if (colIndex === -1) return;
+    // Each <tbody> is its own sorting context.
+    for (const tbody of Array.from(table.tBodies)) {
+      /** @type {HTMLTableRowElement[]} */
+      const rows = Array.from(tbody.rows);
+      stampOriginalOrder(rows);
 
-      const isNumeric = rows.every(row => {
-        const text = row.cells[colIndex]?.textContent?.trim() ?? "";
-        return text !== "" && !isNaN(Number(text));
-      });
+      if (next === null) {
+        rows.sort(
+          (a, b) =>
+            parseInt(/** @type {string} */ (a.dataset.sortIndex), 10) -
+            parseInt(/** @type {string} */ (b.dataset.sortIndex), 10)
+        );
+      } else {
+        const isNumeric = rows.every(row => {
+          const text = row.cells[colIndex]?.textContent?.trim() ?? "";
+          return text !== "" && !isNaN(Number(text));
+        });
 
-      const dir = next === ASC ? 1 : -1;
-      rows.sort((a, b) => {
-        const x = a.cells[colIndex]?.textContent?.trim() ?? "";
-        const y = b.cells[colIndex]?.textContent?.trim() ?? "";
-        const cmp = isNumeric ? Number(x) - Number(y) : x.localeCompare(y);
-        return dir * cmp;
-      });
+        const dir = next === ASC ? 1 : -1;
+        rows.sort((a, b) => {
+          const x = a.cells[colIndex]?.textContent?.trim() ?? "";
+          const y = b.cells[colIndex]?.textContent?.trim() ?? "";
+          const cmp = isNumeric ? Number(x) - Number(y) : x.localeCompare(y);
+          return dir * cmp;
+        });
+      }
+
+      tbody.append(...rows);
     }
-
-    /** @type {typeof tbody} */
-    const newTbody = tbody.cloneNode(false);
-    for (const row of rows) newTbody.append(row);
-    tbody.replaceWith(newTbody);
   });
 }

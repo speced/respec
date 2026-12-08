@@ -210,5 +210,114 @@ describe("Core — sortable-table", () => {
       const scores = rows.map(r => r.cells[1].textContent.trim());
       expect(scores).toEqual(["1", "2", "3"]);
     });
+
+    it("compares numbers by value even when digit counts differ", async () => {
+      const body = `
+        <table class="sortable">
+          <thead><tr><th>Score</th></tr></thead>
+          <tbody>
+            <tr><td>10</td></tr>
+            <tr><td>9</td></tr>
+            <tr><td>100</td></tr>
+          </tbody>
+        </table>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      click(doc.querySelector("table.sortable thead th button"));
+      const scores = [...doc.querySelectorAll("table.sortable tbody tr")].map(
+        r => r.cells[0].textContent.trim()
+      );
+      expect(scores).toEqual(["9", "10", "100"]);
+    });
+  });
+
+  describe("tables with several <tbody> sections", () => {
+    it("sorts each <tbody> on its own", async () => {
+      const body = `
+        <table class="sortable">
+          <thead><tr><th>Name</th></tr></thead>
+          <tbody>
+            <tr><td>Charlie</td></tr>
+            <tr><td>Alice</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td>Zed</td></tr>
+            <tr><td>Bob</td></tr>
+          </tbody>
+        </table>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      click(doc.querySelector("table.sortable thead th button"));
+      const [first, second] = [...doc.querySelectorAll("table.sortable tbody")];
+      const names = tbody =>
+        [...tbody.rows].map(r => r.cells[0].textContent.trim());
+      expect(names(first)).toEqual(["Alice", "Charlie"]);
+      expect(names(second)).toEqual(["Bob", "Zed"]);
+    });
+  });
+
+  describe("what a click can start", () => {
+    const body = `
+      <table class="sortable">
+        <thead><tr><th><a href="#elsewhere">Name</a></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Charlie</th></tr>
+          <tr><th scope="row">Alice</th></tr>
+        </tbody>
+      </table>
+    `;
+    const order = doc =>
+      [...doc.querySelectorAll("table.sortable tbody th")].map(th =>
+        th.textContent.trim()
+      );
+
+    it("ignores clicks on row headers in the body", async () => {
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      click(doc.querySelector("table.sortable tbody th"));
+      expect(order(doc)).toEqual(["Charlie", "Alice"]);
+      expect(doc.querySelector("table.sortable tbody th button")).toBeNull();
+    });
+
+    it("leaves a link inside a header cell alone", async () => {
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      click(doc.querySelector("table.sortable thead th a"));
+      expect(order(doc)).toEqual(["Charlie", "Alice"]);
+    });
+  });
+
+  describe("button labels", () => {
+    it("keeps the label of an empty header cell empty", async () => {
+      const body = `
+        <table class="sortable">
+          <thead><tr><th></th><th>Name</th></tr></thead>
+          <tbody><tr><td>x</td><td>b</td></tr><tr><td>y</td><td>a</td></tr></tbody>
+        </table>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      const [emptyTh, nameTh] = doc.querySelectorAll("table.sortable thead th");
+      click(emptyTh.querySelector("button"));
+      click(nameTh.querySelector("button"));
+      click(emptyTh.querySelector("button"));
+      expect(emptyTh.dataset.label).toBe("");
+      expect(
+        emptyTh.querySelector("button").getAttribute("aria-label")
+      ).not.toContain("⇕");
+    });
+
+    it("says the next click restores the original order after a descending sort", async () => {
+      const doc = await makeRSDoc(makeStandardOps(null, sortableBody));
+      await flushRuntime(doc);
+      const button = doc.querySelector("table.sortable thead th button");
+      click(button);
+      click(button);
+      expect(button.getAttribute("aria-label")).toBe(
+        "Sorted descending by Name. Click to restore the original order."
+      );
+    });
   });
 });
