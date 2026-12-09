@@ -13,8 +13,8 @@ const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (/** @type {string} */ relative) => path.join(root, relative);
 
-// Karma sends these headers with every file, and specs rely on them: a
-// fetchAndCache spec reads the Expires header off a plain network response.
+// Keep these headers on every file: a fetchAndCache spec reads the Expires
+// header off a plain network response.
 const noCache = {
   "Cache-Control": "no-cache",
   Pragma: "no-cache",
@@ -41,9 +41,8 @@ const file = (relative, type) => async (_req, res) => {
 };
 
 /**
- * Serves a folder. Karma answers a POST for a file with that file, and the xref
- * specs rely on it: they POST to a static JSON fixture. serve-static only
- * answers GET and HEAD, so present a POST as a GET.
+ * Serves a folder. The xref specs POST to a static JSON fixture, and
+ * serve-static only answers GET and HEAD, so present a POST as a GET.
  * @param {string} relative
  */
 const dir = relative => {
@@ -85,7 +84,7 @@ const serviceOrigins = {
   ...(specref && { "https://api.specref.org": specref }),
 };
 
-// Karma's browser names stay valid so CI and habits keep working.
+// CI sets BROWSERS to the ChromeHeadless and FirefoxHeadless names, so accept them.
 const browserNames = {
   ChromeHeadless: "headlessChrome",
   FirefoxHeadless: "headlessFirefox",
