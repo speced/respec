@@ -133,6 +133,8 @@ for (const helper of helpers) {
 /** @param {string[]} specFiles */
 export function createConfig(specFiles) {
   return {
+    // Resolve paths from the repository root, wherever the command runs from.
+    projectBaseDir: root,
     specDir: ".",
     srcDir: ".",
     specFiles,
