@@ -158,10 +158,14 @@ function toRefContent(ref) {
       circular.add(key);
     }
   }
-  if (refcontent && !refcontent.id) {
+  // String entries cannot hold an id (assigning throws in strict mode), so
+  // derive their dedupe key from the entry they resolve to.
+  if (refcontent && typeof refcontent !== "string" && !refcontent.id) {
     refcontent.id = ref.toLowerCase();
   }
-  return { ref, refcontent };
+  const uniqueKey =
+    typeof refcontent === "string" ? key.toLowerCase() : (refcontent?.id ?? "");
+  return { ref, refcontent, uniqueKey };
 }
 
 /** @param {Ref[]} refs */
@@ -183,10 +187,10 @@ function getUniqueRefs(refs) {
   /** @type {Map<string, Ref>} */
   const uniqueRefs = new Map();
   for (const ref of refs) {
-    if (!uniqueRefs.has(ref.refcontent?.id ?? "")) {
+    if (!uniqueRefs.has(ref.uniqueKey)) {
       // the condition ensures that only the first used [[TERM]]
       // shows up in #references section
-      uniqueRefs.set(ref.refcontent?.id ?? "", ref);
+      uniqueRefs.set(ref.uniqueKey, ref);
     }
   }
   return [...uniqueRefs.values()];
@@ -275,7 +279,7 @@ function getAliases(refs) {
   /** @type {Map<string, string[]>} */
   const aliases = new Map();
   for (const ref of refs) {
-    const key = ref.refcontent?.id ?? "";
+    const key = ref.uniqueKey;
     const keys = !aliases.has(key)
       ? aliases.set(key, []).get(key)
       : aliases.get(key);
@@ -292,9 +296,9 @@ function getAliases(refs) {
  */
 function decorateInlineReference(refs, aliases) {
   refs
-    .map(({ ref, refcontent }) => {
+    .map(({ ref, refcontent, uniqueKey }) => {
       const refUrl = `#${bibRefId(ref)}`;
-      const selectors = (aliases.get(refcontent.id ?? "") ?? [])
+      const selectors = (aliases.get(uniqueKey) ?? [])
         .map(alias => `a.bibref[href="#${bibRefId(alias)}"]`)
         .join(",");
       /** @type {NodeListOf<HTMLAnchorElement>} */
@@ -304,7 +308,9 @@ function decorateInlineReference(refs, aliases) {
     .forEach(({ refUrl, elems, refcontent }) => {
       elems.forEach(a => {
         a.setAttribute("href", refUrl);
-        a.setAttribute("title", refcontent.title);
+        if (typeof refcontent !== "string") {
+          a.setAttribute("title", refcontent.title);
+        }
         a.dataset.linkType = "biblio";
       });
     });
