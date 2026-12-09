@@ -7,17 +7,19 @@
 import {
   addHashId,
   docLink,
+  getDfnTitles,
+  norm,
   showError,
   showWarning,
   wrapInner,
   xmlEscape,
 } from "./utils.js";
 import { decorateDfn, findDfn } from "./dfn-finder.js";
+import { definitionMap, registerDefinition } from "./dfn-map.js";
 import { html, webidl2 } from "./import-maps.js";
 import { createCopyButton } from "./clipboard.js";
 import css from "../styles/webidl.css.js";
 import { insertStyle } from "./insert-style.js";
-import { registerDefinition } from "./dfn-map.js";
 
 export const name = "core/webidl";
 const pluginName = name;
@@ -318,10 +320,9 @@ const topLevelIdlTypes = [
  * @param {Element} idlElement
  * @param {number} index
  */
-function renderWebIDL(idlElement, index) {
-  let parse;
+function parseWebIDL(idlElement, index) {
   try {
-    parse = webidl2.parse(idlElement.textContent, {
+    return webidl2.parse(idlElement.textContent, {
       sourceName: String(index),
     });
   } catch (e) {
@@ -332,8 +333,110 @@ function renderWebIDL(idlElement, index) {
       elements: [idlElement],
     });
     // Skip this <pre> and move on to the next one.
-    return [];
+    return null;
   }
+}
+
+/**
+ * @param {(object[] | null)[]} parsedAsts
+ */
+function claimQuotedEnumDfns(parsedAsts) {
+  /** @type {Map<string, Set<string>>} */
+  const owners = new Map();
+  for (const ast of parsedAsts) {
+    if (!ast) continue;
+    for (const defn of ast) {
+      if (defn.type !== "enum") continue;
+      for (const { value } of defn.values) {
+        let enumNames = owners.get(value);
+        if (!enumNames) {
+          enumNames = new Set();
+          owners.set(value, enumNames);
+        }
+        enumNames.add(defn.name);
+      }
+    }
+  }
+  if (!owners.size) return;
+
+  // Collect candidates before mutating definitionMap so multiple candidates for
+  // the same enum all claim and surface the duplicate definition error.
+  /** @type {{ dfn: HTMLElement, targetEnum: string, hasFor: boolean }[]} */
+  const toClaim = [];
+  for (const dfn of document.querySelectorAll("dfn")) {
+    if (dfn.closest("del, pre.idl, pre.webidl")) continue;
+    if ("cite" in dfn.dataset) continue;
+    if ("ltNodefault" in dfn.dataset && !dfn.dataset.lt) continue;
+
+    const quoted = norm(dfn.textContent);
+    if (!/^"[^"]*"$/.test(quoted)) continue;
+    const value = quoted.slice(1, -1);
+    // getDfnTitles only adds "the-empty-string" for exact '""' textContent.
+    if (value === "" && dfn.textContent !== '""') continue;
+
+    const { dfnType } = dfn.dataset;
+    if (dfnType && dfnType !== "enum-value") continue;
+
+    if (dfn.dataset.lt) {
+      const allowedLt = new Set(
+        value === "" ? [quoted, "the-empty-string"] : [quoted, value]
+      );
+      const lts = dfn.dataset.lt.split("|").map(norm);
+      if (lts.some(lt => !allowedLt.has(lt))) continue;
+    }
+
+    const valueOwners = owners.get(value);
+    if (!valueOwners) continue;
+
+    const closestFor = dfn.closest("[data-dfn-for]");
+    let targetEnum;
+    if (closestFor) {
+      const forName = closestFor.getAttribute("data-dfn-for");
+      if (!forName || !valueOwners.has(forName)) continue;
+      targetEnum = forName;
+    } else {
+      if (valueOwners.size !== 1) continue;
+      [targetEnum] = valueOwners;
+    }
+
+    const lookupKey = value === "" ? "the-empty-string" : value;
+    const existing = definitionMap.get(lookupKey);
+    if (
+      existing &&
+      [...existing].some(
+        other =>
+          other !== dfn &&
+          !other.closest("pre.idl, pre.webidl") &&
+          other.closest("[data-dfn-for]")?.getAttribute("data-dfn-for") ===
+            targetEnum
+      )
+    ) {
+      continue;
+    }
+
+    toClaim.push({ dfn, targetEnum, hasFor: Boolean(closestFor) });
+  }
+
+  for (const { dfn, targetEnum, hasFor } of toClaim) {
+    dfn.dataset.dfnType = "enum-value";
+    if (!hasFor) {
+      dfn.dataset.dfnFor = targetEnum;
+    }
+    const titles = getDfnTitles(dfn);
+    registerDefinition(dfn, titles);
+    const localLt = (dfn.dataset.localLt || "").split("|").map(norm);
+    const lt = titles.filter(t => !localLt.includes(t));
+    if (lt.length > 1 || titles[0] !== norm(dfn.textContent)) {
+      dfn.dataset.lt = lt.join("|");
+    }
+  }
+}
+
+/**
+ * @param {Element} idlElement
+ * @param {object[]} parse
+ */
+function renderWebIDL(idlElement, parse) {
   // we add "idl" as the canonical match, so both "webidl" and "idl" work
   idlElement.classList.add("def", "idl");
   const highlights = webidl2.write(parse, { templates });
@@ -365,7 +468,6 @@ function renderWebIDL(idlElement, index) {
     dataset.cite = ["WEBIDL", ...cites].join(" ");
   }
   addIDLHeader(idlElement);
-  return parse;
 }
 /**
  * Adds a "WebIDL" decorative header/permalink to a block of WebIDL.
@@ -389,7 +491,13 @@ export async function run() {
     before: document.querySelector("head link, head > *:last-child"),
   });
 
-  const astArray = [...idls].map(renderWebIDL);
+  const parsed = [...idls].map(parseWebIDL);
+  claimQuotedEnumDfns(parsed);
+  const astArray = parsed.map((parse, index) => {
+    if (!parse) return [];
+    renderWebIDL(idls[index], parse);
+    return parse;
+  });
 
   const validations = webidl2.validate(astArray);
   for (const validation of validations) {
