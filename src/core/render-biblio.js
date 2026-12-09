@@ -308,7 +308,7 @@ function decorateInlineReference(refs, aliases) {
     .forEach(({ refUrl, elems, refcontent }) => {
       elems.forEach(a => {
         a.setAttribute("href", refUrl);
-        if (typeof refcontent !== "string") {
+        if (refcontent.title) {
           a.setAttribute("title", refcontent.title);
         }
         a.dataset.linkType = "biblio";

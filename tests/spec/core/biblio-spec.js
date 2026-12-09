@@ -394,6 +394,26 @@ describe("W3C — Bibliographic References", () => {
       expect(link.hasAttribute("title")).withContext(`title ${id}`).toBeFalse();
     }
   });
+
+  it("omits the title attribute for an object localBiblio entry without a title", async () => {
+    const body = `
+      <section id="conformance">
+        <p>[[NoTitle]]</p>
+      </section>
+    `;
+    const localBiblio = {
+      NoTitle: {
+        href: "https://example.com/no-title",
+        publisher: "Example Publisher",
+      },
+    };
+    const ops = makeStandardOps({ localBiblio }, body);
+    const doc = await makeRSDoc(ops);
+
+    const link = doc.querySelector('a.bibref[href="#bib-notitle"]');
+    expect(link).toBeTruthy();
+    expect(link.hasAttribute("title")).toBeFalse();
+  });
 });
 
 it("makes sure references section has expected localization text", async () => {
