@@ -45,7 +45,7 @@ export default css`
   display: flex;
   flex: 1;
   flex-direction: column-reverse;
-  justify-content: flex-end;
+  justify-content: flex-start;
   flex-basis: auto;
 }
 
@@ -75,9 +75,9 @@ export default css`
 }
 
 /* The background must match the page so the label masks the rule behind it.
-   Canvas/CanvasText follow the used color-scheme. */
+   W3C styles set --bg (white, black in dark.css); other pages use Canvas. */
 .caniuse-type span {
-  background-color: Canvas;
+  background-color: var(--bg, Canvas);
   color: CanvasText;
   padding: 0 0.4em;
 }
