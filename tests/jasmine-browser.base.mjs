@@ -3,6 +3,7 @@
 // Run a suite with: npx jasmine-browser-runner runSpecs --config=tests/<suite>/jasmine-browser.mjs
 import { LiveSpecReporter } from "./live-spec-reporter.mjs";
 import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
@@ -121,13 +122,21 @@ const middleware = {
   "/support-files": dir("tests/support-files"),
 };
 
+// The runner drops a helper path that matches no file, so a renamed helper would
+// quietly turn its check off.
+const helpers = ["tests/fail-on-script-load-error.js"];
+for (const helper of helpers) {
+  if (!existsSync(at(helper)))
+    throw new Error(`Missing test helper: ${helper}`);
+}
+
 /** @param {string[]} specFiles */
 export function createConfig(specFiles) {
   return {
     specDir: ".",
     srcDir: ".",
     specFiles,
-    helpers: ["tests/fail-on-script-load-error.js"],
+    helpers,
     env: { failSpecWithNoExpectations: true },
     // The specs are ES modules with a .js extension.
     esmFilenameExtension: ".js",
