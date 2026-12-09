@@ -40,6 +40,8 @@ npx jasmine-browser-runner runSpecs --config=tests/unit/jasmine-browser.mjs
 
 `--filter` is a literal string match on a spec's full name. Alternation does not work, and only the last `--filter` counts, so run separate invocations instead.
 
+To debug a spec in a browser you open yourself, such as Safari, run `pnpm test:unit:serve` or `pnpm test:integration:serve` and open the URL it prints. The integration page reads `builds/`, so build first.
+
 ### Testing against a local respec-web-services or specref
 
 The suite resolves cross-references, W3C group data, caniuse, baseline and bibliography against `respec.org` and `api.specref.org`. Two environment variables send those requests somewhere else instead, so you can check a service change against this suite before it deploys:

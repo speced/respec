@@ -77,7 +77,9 @@
     "test:headless": "jasmine --random=false ./tests/headless.cjs ./tests/darkmode-race.cjs",
     "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "jasmine-browser-runner runSpecs --config=tests/unit/jasmine-browser.mjs",
-    "test:integration": "jasmine-browser-runner runSpecs --config=tests/spec/jasmine-browser.mjs"
+    "test:integration": "jasmine-browser-runner runSpecs --config=tests/spec/jasmine-browser.mjs",
+    "test:unit:serve": "jasmine-browser-runner serve --config=tests/unit/jasmine-browser.mjs",
+    "test:integration:serve": "jasmine-browser-runner serve --config=tests/spec/jasmine-browser.mjs"
   },
   "dependencies": {
     "finalhandler": "^2.1.1",
