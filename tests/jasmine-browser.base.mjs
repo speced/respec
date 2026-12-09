@@ -104,7 +104,6 @@ if (process.env.GITHUB_WORKFLOW) {
   reporters.push(createReporter());
 }
 
-// More specific mounts come first: the runner uses the first match.
 const middleware = {
   "/respec-test-config.js": (_req, res) => {
     res.writeHead(200, { "Content-Type": "text/javascript", ...noCache });
@@ -113,23 +112,12 @@ const middleware = {
   // Root path, or the worker's scope would not cover the runner page and the
   // spec iframes that inherit control from it.
   "/respec-test-sw.js": file("tests/spec/respec-test-sw.js", "text/javascript"),
-  "/about-blank.html": file("tests/about-blank.html", "text/html"),
-  "/worker/respec-worker.js": file(
-    "worker/respec-worker.js",
-    "text/javascript"
-  ),
-  "/base/deps": dir("js/deps"),
   "/js/deps": dir("js/deps"),
-  "/deps": dir("js/deps"),
   "/base": dir("."),
-  "/assets": dir("assets"),
-  "/js": dir("js"),
   "/src": dir("src"),
   "/node_modules": dir("node_modules"),
-  "/builds": dir("builds"),
   "/tests": dir("tests"),
   "/spec": dir("tests/spec"),
-  "/unit": dir("tests/unit"),
   "/support-files": dir("tests/support-files"),
 };
 
