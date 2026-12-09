@@ -128,6 +128,7 @@ export function createConfig(specFiles) {
     srcDir: ".",
     specFiles,
     helpers: ["tests/fail-on-script-load-error.js"],
+    env: { failSpecWithNoExpectations: true },
     // The specs are ES modules with a .js extension.
     esmFilenameExtension: ".js",
     browser,
