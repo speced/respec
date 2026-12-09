@@ -2,8 +2,7 @@
 // error, so a missing static-server mount leaves the suite green with fewer
 // specs. A script's error event does not bubble to window, so listen in the
 // capture phase and throw where Jasmine reports uncaught errors.
-function failOnScriptLoadError(event) {
-  const { target } = event;
+function failOnScriptLoadError({ target }) {
   if (target instanceof HTMLScriptElement) {
     throw new Error(`Failed to load ${target.src}`);
   }
