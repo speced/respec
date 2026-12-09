@@ -1,0 +1,69 @@
+{
+  "result": [
+    {
+      "browser": "desk0",
+      "caniuse": "y",
+      "version": "1"
+    },
+    {
+      "browser": "desk1",
+      "caniuse": "y",
+      "version": "2"
+    },
+    {
+      "browser": "desk2",
+      "caniuse": "y",
+      "version": "3"
+    },
+    {
+      "browser": "desk3",
+      "caniuse": "y",
+      "version": "4"
+    },
+    {
+      "browser": "desk4",
+      "caniuse": "y",
+      "version": "5"
+    },
+    {
+      "browser": "desk5",
+      "caniuse": "y",
+      "version": "6"
+    },
+    {
+      "browser": "desk6",
+      "caniuse": "y",
+      "version": "7"
+    },
+    {
+      "browser": "desk7",
+      "caniuse": "y",
+      "version": "8"
+    },
+    {
+      "browser": "desk8",
+      "caniuse": "y",
+      "version": "9"
+    },
+    {
+      "browser": "desk9",
+      "caniuse": "y",
+      "version": "10"
+    },
+    {
+      "browser": "desk10",
+      "caniuse": "y",
+      "version": "11"
+    },
+    {
+      "browser": "desk11",
+      "caniuse": "y",
+      "version": "12"
+    },
+    {
+      "browser": "and_chr",
+      "caniuse": "y",
+      "version": "78"
+    }
+  ]
+}
