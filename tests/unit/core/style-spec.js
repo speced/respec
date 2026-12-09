@@ -110,8 +110,12 @@ describe("Core - style", () => {
 
   describe("stylesheet order", () => {
     const meta = `<meta charset="UTF-8" />`;
+    // Other ReSpec styles (ui.js) share the slot before the author sheet, so assert order, not adjacency.
+    const precedes = (a, b) =>
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const follows = (a, b) => precedes(b, a);
 
-    it("inserts the main stylesheet directly before the first author <link rel=stylesheet>", async () => {
+    it("inserts the main stylesheet before the first author <link rel=stylesheet>", async () => {
       const doc = await makePluginDoc(["/src/core/style.js"], {
         head: `${meta}
           <link rel="preconnect" href="https://example.com" class="hint">
@@ -119,8 +123,8 @@ describe("Core - style", () => {
       });
       const main = doc.getElementById("respec-mainstyle");
       expect(main).toBeTruthy();
-      expect(main.previousElementSibling).toBe(doc.querySelector(".hint"));
-      expect(main.nextElementSibling).toBe(doc.querySelector(".author-sheet"));
+      expect(follows(main, doc.querySelector(".hint"))).toBeTrue();
+      expect(precedes(main, doc.querySelector(".author-sheet"))).toBeTrue();
     });
 
     it("lets an author <style> rule of equal specificity override ReSpec's", async () => {
@@ -150,7 +154,7 @@ describe("Core - style", () => {
       const main = doc.getElementById("respec-mainstyle");
       expect(main).toBeTruthy();
       expect(main.parentElement).toBe(doc.head);
-      expect(main.nextElementSibling).toBe(doc.querySelector(".author-sheet"));
+      expect(precedes(main, doc.querySelector(".author-sheet"))).toBeTrue();
     });
   });
 });

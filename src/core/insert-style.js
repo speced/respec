@@ -43,13 +43,31 @@ function stripDarkMediaBlocks(css) {
 }
 
 /**
- * Add one of ReSpec's stylesheets to the head.
+ * The first stylesheet in the head that the spec author wrote: a `<style>` or a
+ * `<link rel=stylesheet>` that is a direct child of the head, is not one of ReSpec's own
+ * (`inserted`), and is not a W3C-owned sheet. The W3C sheets are skipped by URL, because an
+ * author can also put `class="removeOnSave"` on their own element.
+ * Local mirrors of the W3C sheets are not recognized.
+ *
+ * @returns {Element|null}
+ */
+function firstAuthorSheet() {
+  const candidates = document.head.querySelectorAll(
+    ":scope > style, :scope > link[rel~='stylesheet']:not([href*='www.w3.org/StyleSheets/'])"
+  );
+  return [...candidates].find(el => !inserted.has(el)) ?? null;
+}
+
+/**
+ * Add one of ReSpec's stylesheets to the head, ahead of the author's stylesheets so that an
+ * author rule of equal specificity wins. With no author stylesheet it is appended.
  *
  * @param {string} css
  * @param {object} [options]
  * @param {string} [options.id] when something needs to find the element again
  * @param {string} [options.className]
- * @param {Element|null} [options.before] insert ahead of this node; a null anchor appends
+ * @param {Element|null} [options.before] insert ahead of this node, unless an author
+ * stylesheet comes first; null or omitted means "ahead of the first author stylesheet"
  * @returns {HTMLStyleElement} the inserted element
  */
 export function insertStyle(css, { id, className, before } = {}) {
@@ -59,9 +77,20 @@ export function insertStyle(css, { id, className, before } = {}) {
   // `class="undefined"`, and callers pass "" to mean "no classes".
   if (className !== undefined) style.className = className;
   style.textContent = darkStylesDisabled ? stripDarkMediaBlocks(css) : css;
-  // Insert through `head` rather than `before.before(style)`, which would let the anchor
+  const author = firstAuthorSheet();
+  let anchor = before ?? author;
+  // Only compare positions for a child of the head: a node elsewhere gets `insertBefore`'s
+  // own error, and `compareDocumentPosition` would report DISCONNECTED for a detached one.
+  if (
+    before?.parentNode === document.head &&
+    author &&
+    author.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING
+  ) {
+    anchor = author;
+  }
+  // Insert through `head` rather than `anchor.before(style)`, which would let the anchor
   // choose the parent and put ReSpec's CSS in the body for an anchor that lives there.
-  document.head.insertBefore(style, before ?? null);
+  document.head.insertBefore(style, anchor);
   inserted.add(style);
   return style;
 }

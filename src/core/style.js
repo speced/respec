@@ -15,13 +15,7 @@ import css from "../styles/respec.css.js";
 import { insertStyle } from "./insert-style.js";
 
 // Opportunistically inserts the style to reduce some FOUC.
-// Goes ahead of author stylesheets so their rules win ties.
-const styleElement = insertStyle(css, {
-  id: "respec-mainstyle",
-  before: document.head.querySelector(
-    ":scope > link[rel~='stylesheet'], :scope > style"
-  ),
-});
+const styleElement = insertStyle(css, { id: "respec-mainstyle" });
 
 /**
  * Removes the ReSpec CSS if the `noReSpecCSS` configuration option is `true`.
