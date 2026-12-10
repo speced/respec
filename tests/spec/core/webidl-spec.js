@@ -1396,7 +1396,7 @@ enum EnumBasic {
       expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
     });
 
-    it("does not claim a quoted dfn inside an ignored pre.idl or pre.webidl", async () => {
+    it("does not claim a quoted dfn inside an unparseable pre.idl or pre.webidl", async () => {
       const body = `
         <pre class="idl">enum Foo { "standard" }; enum Bar { "other" };</pre>
         <pre class="idl nohighlight" id="broken-idl">not valid idl <dfn>"standard"</dfn></pre>
