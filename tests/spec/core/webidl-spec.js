@@ -1049,6 +1049,18 @@ enum EnumBasic {
       expect(doc.getElementById("idl-def-enumbasic")).toBeTruthy();
     });
 
+    const renderBody = body => makeRSDoc(makeStandardOps(null, body));
+    const findStandardDfns = doc =>
+      [...doc.querySelectorAll("dfn")].filter(dfn =>
+        dfn.textContent.includes("standard")
+      );
+    const standardMessages = doc =>
+      [...doc.respec.errors, ...doc.respec.warnings].filter(({ message }) =>
+        message.includes("standard")
+      );
+    const idlDefines = (doc, id) =>
+      doc.getElementById(id).closest("pre.idl") !== null;
+
     it("links quoted enum value definitions to IDL", async () => {
       const body = `
         <pre class="idl">
@@ -1065,8 +1077,7 @@ enum EnumBasic {
           <a>alpha</a> — <a>beta with spaces</a>
         </p>
       `;
-      const ops = makeStandardOps(null, body);
-      const doc = await makeRSDoc(ops);
+      const doc = await renderBody(body);
 
       const idlBlock = doc.querySelector("pre.idl code");
       const linkTest = doc.getElementById("link-test");
@@ -1104,10 +1115,8 @@ enum EnumBasic {
           ${dfnMarkup}
           <p id="links"><a data-link-for="Foo">standard</a> {{Foo/"standard"}}</p>
         `;
-        const doc = await makeRSDoc(makeStandardOps(null, body));
-        const standardDfns = [...doc.querySelectorAll("dfn")].filter(dfn =>
-          dfn.textContent.includes("standard")
-        );
+        const doc = await renderBody(body);
+        const standardDfns = findStandardDfns(doc);
         expect(standardDfns).toHaveSize(1);
         expect(standardDfns[0].closest("pre.idl")).toBeNull();
         expect(standardDfns[0].id).toBe("dom-foo-standard");
@@ -1117,8 +1126,7 @@ enum EnumBasic {
         expect(
           doc.querySelectorAll("#links a[href='#dom-foo-standard']")
         ).toHaveSize(2);
-        const messages = [...doc.respec.errors, ...doc.respec.warnings];
-        expect(messages.filter(({ message }) => message.includes("standard")))
+        expect(standardMessages(doc))
           .withContext("no error or warning mentions the enum value")
           .toEqual([]);
       });
@@ -1131,10 +1139,8 @@ enum EnumBasic {
         <pre class="idl">enum Foo { "standard" };</pre>
         <p id="links"><a data-link-for="Foo">standard</a> {{Foo/"standard"}}</p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
-      const standardDfns = [...doc.querySelectorAll("dfn")].filter(dfn =>
-        dfn.textContent.includes("standard")
-      );
+      const doc = await renderBody(body);
+      const standardDfns = findStandardDfns(doc);
       expect(standardDfns).toHaveSize(1);
       expect(standardDfns[0].closest("pre.idl")).toBeNull();
       expect(standardDfns[0].id).toBe("dom-foo-standard");
@@ -1144,10 +1150,7 @@ enum EnumBasic {
       expect(
         doc.querySelectorAll("#links a[href='#dom-foo-standard']")
       ).toHaveSize(2);
-      const messages = [...doc.respec.errors, ...doc.respec.warnings];
-      expect(
-        messages.filter(({ message }) => message.includes("standard"))
-      ).toEqual([]);
+      expect(standardMessages(doc)).toEqual([]);
     });
 
     it("claims a bare quoted empty-string enum dfn", async () => {
@@ -1155,7 +1158,7 @@ enum EnumBasic {
         <pre class="idl">enum E { "" };</pre>
         <dfn>""</dfn>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const emptyDfns = [...doc.querySelectorAll("dfn")].filter(
         dfn => dfn.textContent === '""'
       );
@@ -1172,12 +1175,10 @@ enum EnumBasic {
         <pre class="idl">enum E { "" };</pre>
         <p id="padded"><dfn> "" </dfn></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const paddedDfn = doc.querySelector("#padded dfn");
       expect(paddedDfn.dataset.dfnType).toBe("dfn");
-      expect(
-        doc.getElementById("dom-e-the-empty-string").closest("pre.idl")
-      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-e-the-empty-string")).toBeTrue();
     });
 
     it("resolves quoted link text to a claimed quoted enum dfn", async () => {
@@ -1186,7 +1187,7 @@ enum EnumBasic {
         <dfn>"standard"</dfn>
         <p id="links"><a data-link-for="Foo">"standard"</a></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       expect(doc.querySelector("#links a").getAttribute("href")).toBe(
         "#dom-foo-standard"
       );
@@ -1198,7 +1199,7 @@ enum EnumBasic {
         <dfn data-dfn-for="Foo" data-dfn-type="enum-value">"standard"</dfn>
         <p id="links"><a data-link-for="Bar">standard</a></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       expect(doc.getElementById("dom-foo-standard").closest("pre.idl"))
         .withContext("author dfn defines Foo's value")
         .toBeNull();
@@ -1212,16 +1213,12 @@ enum EnumBasic {
         <pre class="idl">enum Foo { "standard" }; enum Bar { "standard" };</pre>
         <p id="author"><dfn>"standard"</dfn></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const authorDfn = doc.querySelector("#author dfn");
       expect(authorDfn.dataset.dfnType).toBe("dfn");
       expect(authorDfn.dataset.dfnFor).toBeUndefined();
-      expect(
-        doc.getElementById("dom-foo-standard").closest("pre.idl")
-      ).toBeTruthy();
-      expect(
-        doc.getElementById("dom-bar-standard").closest("pre.idl")
-      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+      expect(idlDefines(doc, "dom-bar-standard")).toBeTrue();
     });
 
     it("claims a quoted dfn for the matching ancestor enum when two enums share the value", async () => {
@@ -1230,16 +1227,14 @@ enum EnumBasic {
         <section data-dfn-for="Foo"><dfn>"standard"</dfn></section>
         <p id="links"><a data-link-for="Bar">standard</a></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       expect(
         doc.getElementById("dom-foo-standard").closest("pre.idl")
       ).toBeNull();
       expect(
         doc.querySelector("pre.idl a[href='#dom-foo-standard']")
       ).toBeTruthy();
-      expect(
-        doc.getElementById("dom-bar-standard").closest("pre.idl")
-      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-bar-standard")).toBeTrue();
       expect(doc.querySelector("#links a").getAttribute("href")).toBe(
         "#dom-bar-standard"
       );
@@ -1251,7 +1246,7 @@ enum EnumBasic {
         <p id="other"><dfn>"quoted"</dfn></p>
         <p id="links"><a>quoted</a></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const otherDfn = doc.querySelector("#other dfn");
       expect(otherDfn.textContent).toBe('"quoted"');
       expect(otherDfn.dataset.dfnType).toBe("dfn");
@@ -1291,15 +1286,13 @@ enum EnumBasic {
           <pre class="idl">enum Foo { "standard" };</pre>
           <div id="author">${markup}</div>
         `;
-        const doc = await makeRSDoc(makeStandardOps(null, body));
+        const doc = await renderBody(body);
         const authorDfn = doc.querySelector("#author dfn");
         expect(authorDfn.dataset.dfnType).not.toBe("enum-value");
         if (expectedType) {
           expect(authorDfn.dataset.dfnType).toBe(expectedType);
         }
-        expect(
-          doc.getElementById("dom-foo-standard").closest("pre.idl")
-        ).toBeTruthy();
+        expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
       });
     }
 
@@ -1318,7 +1311,7 @@ enum EnumBasic {
           <pre class="idl">enum Foo { "standard" };</pre>
           ${markup}
         `;
-        const doc = await makeRSDoc(makeStandardOps(null, body));
+        const doc = await renderBody(body);
         const explicitDfn = doc.querySelector("#explicit dfn");
         const quotedDfn = doc.querySelector("#quoted dfn");
         expect(explicitDfn.id).toBe("dom-foo-standard");
@@ -1328,10 +1321,7 @@ enum EnumBasic {
         ).toBeTruthy();
         expect(quotedDfn.dataset.dfnType).toBe("dfn");
         expect(quotedDfn.dataset.dfnFor).toBeUndefined();
-        const messages = [...doc.respec.errors, ...doc.respec.warnings];
-        expect(
-          messages.filter(({ message }) => message.includes("standard"))
-        ).toEqual([]);
+        expect(standardMessages(doc)).toEqual([]);
       });
     }
 
@@ -1341,7 +1331,7 @@ enum EnumBasic {
         <p id="first"><dfn>"standard"</dfn></p>
         <p id="second"><dfn>"standard"</dfn></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       expect(doc.querySelector("#first dfn").dataset.dfnType).toBe(
         "enum-value"
       );
@@ -1354,16 +1344,10 @@ enum EnumBasic {
 
     it("is idempotent when re-processing an already claimed quoted enum dfn", async () => {
       const idl = `<pre class="idl">enum Foo { "standard" };</pre>`;
-      const doc1 = await makeRSDoc(
-        makeStandardOps(null, `${idl}<dfn>"standard"</dfn>`)
-      );
+      const doc1 = await renderBody(`${idl}<dfn>"standard"</dfn>`);
       const claimed = doc1.getElementById("dom-foo-standard");
-      const doc2 = await makeRSDoc(
-        makeStandardOps(null, `${idl}${claimed.outerHTML}`)
-      );
-      const standardDfns = [...doc2.querySelectorAll("dfn")].filter(dfn =>
-        dfn.textContent.includes("standard")
-      );
+      const doc2 = await renderBody(`${idl}${claimed.outerHTML}`);
+      const standardDfns = findStandardDfns(doc2);
       expect(standardDfns).toHaveSize(1);
       expect(standardDfns[0].closest("pre.idl")).toBeNull();
       expect(standardDfns[0].id).toBe("dom-foo-standard");
@@ -1373,10 +1357,7 @@ enum EnumBasic {
       expect(
         doc2.querySelector("pre.idl a[href='#dom-foo-standard']")
       ).toBeTruthy();
-      const messages = [...doc2.respec.errors, ...doc2.respec.warnings];
-      expect(
-        messages.filter(({ message }) => message.includes("standard"))
-      ).toEqual([]);
+      expect(standardMessages(doc2)).toEqual([]);
     });
 
     it("does not claim a quoted dfn inside an ancestor data-dfn-for for a non-owning enum", async () => {
@@ -1384,13 +1365,11 @@ enum EnumBasic {
         <pre class="idl">enum Foo { "standard" }; enum Bar { "other" };</pre>
         <section id="author" data-dfn-for="Bar"><dfn>"standard"</dfn></section>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const authorDfn = doc.querySelector("#author dfn");
       expect(authorDfn.dataset.dfnType).toBe("dfn");
       expect(authorDfn.dataset.lt).toBeUndefined();
-      expect(
-        doc.getElementById("dom-foo-standard").closest("pre.idl")
-      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
     });
 
     it("does not claim a dfn wrapped in non-double-quote characters", async () => {
@@ -1398,13 +1377,11 @@ enum EnumBasic {
         <pre class="idl">enum Foo { "standard" };</pre>
         <p id="author"><dfn>'standard'</dfn></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const authorDfn = doc.querySelector("#author dfn");
       expect(authorDfn.dataset.dfnType).toBe("dfn");
       expect(authorDfn.dataset.dfnFor).toBeUndefined();
-      expect(
-        doc.getElementById("dom-foo-standard").closest("pre.idl")
-      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
     });
 
     it("does not claim a quoted dfn inside del", async () => {
@@ -1412,13 +1389,11 @@ enum EnumBasic {
         <pre class="idl">enum Foo { "standard" };</pre>
         <del id="deleted"><dfn>"standard"</dfn></del>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const deletedDfn = doc.querySelector("#deleted dfn");
       expect(deletedDfn.dataset.dfnType).not.toBe("enum-value");
       expect(deletedDfn.dataset.dfnFor).toBeUndefined();
-      expect(
-        doc.getElementById("dom-foo-standard").closest("pre.idl")
-      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
     });
 
     it("does not claim a quoted dfn inside an ignored pre.idl or pre.webidl", async () => {
@@ -1427,7 +1402,7 @@ enum EnumBasic {
         <pre class="idl nohighlight" id="broken-idl">not valid idl <dfn>"standard"</dfn></pre>
         <pre class="webidl nohighlight" id="broken-webidl">not valid idl <dfn>"other"</dfn></pre>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const idlDfn = doc.querySelector("#broken-idl dfn");
       const webidlDfn = doc.querySelector("#broken-webidl dfn");
       expect(idlDfn.dataset.dfnType).not.toBe("enum-value");
@@ -1447,13 +1422,11 @@ enum EnumBasic {
         <pre class="idl">enum Foo { "standard" };</pre>
         <p id="author"><dfn data-lt-nodefault>"standard"</dfn></p>
       `;
-      const doc = await makeRSDoc(makeStandardOps(null, body));
+      const doc = await renderBody(body);
       const authorDfn = doc.querySelector("#author dfn");
       expect(authorDfn.dataset.dfnType).not.toBe("enum-value");
       expect(authorDfn.dataset.dfnFor).toBeUndefined();
-      expect(
-        doc.getElementById("dom-foo-standard").closest("pre.idl")
-      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
     });
   });
 

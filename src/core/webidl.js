@@ -9,6 +9,7 @@ import {
   docLink,
   getDfnTitles,
   norm,
+  setDfnLt,
   showError,
   showWarning,
   wrapInner,
@@ -348,12 +349,8 @@ function claimQuotedEnumDfns(parsedAsts) {
     for (const defn of ast) {
       if (defn.type !== "enum") continue;
       for (const { value } of defn.values) {
-        let enumNames = owners.get(value);
-        if (!enumNames) {
-          enumNames = new Set();
-          owners.set(value, enumNames);
-        }
-        enumNames.add(defn.name);
+        if (!owners.has(value)) owners.set(value, new Set());
+        owners.get(value)?.add(defn.name);
       }
     }
   }
@@ -364,12 +361,12 @@ function claimQuotedEnumDfns(parsedAsts) {
   /** @type {{ dfn: HTMLElement, targetEnum: string, hasFor: boolean }[]} */
   const toClaim = [];
   for (const dfn of document.querySelectorAll("dfn")) {
+    const quoted = norm(dfn.textContent);
+    if (!/^"[^"]*"$/.test(quoted)) continue;
     if (dfn.closest("del, pre.idl, pre.webidl")) continue;
     if ("cite" in dfn.dataset) continue;
     if ("ltNodefault" in dfn.dataset && !dfn.dataset.lt) continue;
 
-    const quoted = norm(dfn.textContent);
-    if (!/^"[^"]*"$/.test(quoted)) continue;
     const value = quoted.slice(1, -1);
     // getDfnTitles only adds "the-empty-string" for exact '""' textContent.
     if (value === "" && dfn.textContent !== '""') continue;
@@ -424,11 +421,7 @@ function claimQuotedEnumDfns(parsedAsts) {
     }
     const titles = getDfnTitles(dfn);
     registerDefinition(dfn, titles);
-    const localLt = (dfn.dataset.localLt || "").split("|").map(norm);
-    const lt = titles.filter(t => !localLt.includes(t));
-    if (lt.length > 1 || titles[0] !== norm(dfn.textContent)) {
-      dfn.dataset.lt = lt.join("|");
-    }
+    setDfnLt(dfn, titles);
   }
 }
 
