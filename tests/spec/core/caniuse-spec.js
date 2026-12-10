@@ -253,6 +253,9 @@ describe("Core — Can I Use", () => {
       expect(group.firstElementChild.matches("dt.caniuse-type")).toBeTrue();
       expect(group.lastElementChild.matches("dd.caniuse-browsers")).toBeTrue();
     }
+    const moreInfo = stats.querySelector("a.caniuse-more-info");
+    expect(moreInfo).not.toBeNull();
+    expect(list.contains(moreInfo)).toBeFalse();
   });
 
   describe("layout", () => {
