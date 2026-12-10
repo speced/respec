@@ -43,16 +43,14 @@ export function run(conf) {
   const elems = document.querySelectorAll("a[href^='#']");
   const offendingElements = [...elems].filter(isBrokenHyperlink);
   if (offendingElements.length) {
-    // Dedupe the escaped code spans, so fragments that escape to the same text appear once.
+    // Dedupe after escaping: different fragments can escape to the same span.
     const targets = new Set(
       offendingElements.map(el =>
-        // The selector above guarantees every offending anchor has an href.
         toMDCode(/** @type {string} */ (el.getAttribute("href")))
       )
     );
-    const hint = l10n.hint(joinAnd([...targets]));
     showWarning(l10n.msg, name, {
-      hint,
+      hint: l10n.hint(joinAnd([...targets])),
       elements: offendingElements,
     });
   }
