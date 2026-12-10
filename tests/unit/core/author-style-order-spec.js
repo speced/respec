@@ -94,28 +94,33 @@ const authors = {
   "<link rel=stylesheet>": `<link rel="stylesheet" href="data:text/css," class="author">`,
 };
 
+const scenarios = cases.flatMap(testCase =>
+  Object.entries(authors).map(([kind, author]) => ({
+    ...testCase,
+    kind,
+    author,
+  }))
+);
+
 describe("Core - ReSpec stylesheets go before author stylesheets", () => {
   afterAll(flushIframes);
 
-  for (const { module, cssPath, config, body } of cases) {
-    for (const [kind, author] of Object.entries(authors)) {
-      it(`core/${module}: before an author ${kind}`, async () => {
-        const { default: css } = await import(`/src/styles/${cssPath}`);
-        const doc = await makePluginDoc([`/src/core/${module}.js`], {
-          config,
-          body,
-          head: `<meta charset="UTF-8" />${author}`,
-        });
-        const own = [...doc.head.querySelectorAll("style")].find(
-          el => el.textContent === css
-        );
-        expect(own).withContext(`${module}'s <style> in the head`).toBeTruthy();
-        const authorEl = doc.querySelector(".author");
-        expect(
-          own.compareDocumentPosition(authorEl) &
-            Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
+  for (const { module, cssPath, config, body, kind, author } of scenarios) {
+    it(`core/${module}: before an author ${kind}`, async () => {
+      const { default: css } = await import(`/src/styles/${cssPath}`);
+      const doc = await makePluginDoc([`/src/core/${module}.js`], {
+        config,
+        body,
+        head: `<meta charset="UTF-8" />${author}`,
       });
-    }
+      const own = [...doc.head.querySelectorAll("style")].find(
+        el => el.textContent === css
+      );
+      expect(own).withContext(`${module}'s <style> in the head`).toBeTruthy();
+      const authorEl = doc.querySelector(".author");
+      expect(
+        own.compareDocumentPosition(authorEl) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
   }
 });
