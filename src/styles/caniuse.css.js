@@ -45,7 +45,6 @@ export default css`
   display: flex;
   flex: 1;
   flex-direction: column-reverse;
-  justify-content: flex-start;
   flex-basis: auto;
 }
 
