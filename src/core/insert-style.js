@@ -59,6 +59,20 @@ function firstAuthorSheet() {
 }
 
 /**
+ * Both nodes must be in the same tree: for a detached node the DOM still reports
+ * a direction, which says nothing about document order.
+ *
+ * @param {Node} node
+ * @param {Node} other
+ * @returns {boolean} whether `node` comes before `other` in document order
+ */
+function precedes(node, other) {
+  return !!(
+    node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING
+  );
+}
+
+/**
  * Add one of ReSpec's stylesheets to the head, ahead of the author's stylesheets so that an
  * author rule of equal specificity wins. With no author stylesheet it is appended.
  *
@@ -84,7 +98,7 @@ export function insertStyle(css, { id, className, before } = {}) {
   if (
     before?.parentNode === document.head &&
     author &&
-    author.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING
+    precedes(author, before)
   ) {
     anchor = author;
   }
