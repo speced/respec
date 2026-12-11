@@ -31,7 +31,6 @@ span.warning {
 
 #issue-summary li.closed {
   text-decoration: line-through;
-  opacity: 0.6;
 }
 
 #issue-summary li.closed a::after {
