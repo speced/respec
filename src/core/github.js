@@ -64,23 +64,25 @@ const l10n = getIntlData(localizationStrings);
 
 /**
  * Parses a custom GitHub URL option. Rejects the github promise and returns
- * null if the value is not a valid URL or if `check` returns an error message.
+ * null if the value is not a valid HTTPS URL or if `check` throws a message.
  * @param {string} option name of the option under `github`.
  * @param {string} value
- * @param {(url: URL) => string | undefined} check returns a falsy value when OK.
+ * @param {(url: URL) => void} [check] throws a message string when invalid.
  * @returns {URL | null}
  */
 function parseConfigURL(option, value, check) {
   const key = `[github.${option}]`;
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
+  const url = URL.parse(value);
+  if (!url) {
     rejectGithubPromise(docLink`${key} is not a valid URL. (${value}).`);
     return null;
   }
-  const problem = check(url);
-  if (problem) {
+  try {
+    if (url.protocol !== "https:") throw "must use HTTPS.";
+    check?.(url);
+  } catch (problem) {
+    // Anything but a message is a bug in `check`, so let it surface.
+    if (typeof problem !== "string") throw problem;
     rejectGithubPromise(docLink`${key} ${problem} (${value}).`);
     return null;
   }
@@ -132,9 +134,7 @@ export async function run(conf) {
   const issueBase = new URL("./issues/", ghURL).href;
   let newIssuesURL = new URL("./new/choose", issueBase).href;
   if (ghConf.newIssuesURL !== undefined) {
-    const url = parseConfigURL("newIssuesURL", ghConf.newIssuesURL, u =>
-      u.protocol === "https:" ? "" : "must use HTTPS."
-    );
+    const url = parseConfigURL("newIssuesURL", ghConf.newIssuesURL);
     if (!url) return;
     newIssuesURL = url.href;
   }
@@ -153,10 +153,8 @@ export async function run(conf) {
   // Validate pullsURL if it's provided
   if (pullsURL) {
     const url = parseConfigURL("pullsURL", pullsURL, u => {
-      if (u.origin !== "https://github.com") {
-        return "must be HTTPS and pointing to GitHub.";
-      }
-      if (!u.pathname.includes("/pulls")) return "must point to pull requests.";
+      if (u.origin !== "https://github.com") throw "must point to GitHub.";
+      if (!u.pathname.includes("/pulls")) throw "must point to pull requests.";
     });
     if (!url) return;
   }
@@ -175,10 +173,8 @@ export async function run(conf) {
   // Validate commitHistoryURL if it's provided
   if (commitHistoryURL) {
     const url = parseConfigURL("commitHistoryURL", commitHistoryURL, u => {
-      if (u.origin !== "https://github.com") {
-        return "must be HTTPS and pointing to GitHub.";
-      }
-      if (!u.pathname.includes("/commits")) return "must point to commits.";
+      if (u.origin !== "https://github.com") throw "must point to GitHub.";
+      if (!u.pathname.includes("/commits")) throw "must point to commits.";
     });
     if (!url) return;
   }
