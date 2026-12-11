@@ -1,6 +1,11 @@
 "use strict";
 
-import { flushIframes, makeRSDoc, makeStandardOps } from "../SpecHelper.js";
+import {
+  errorFilters,
+  flushIframes,
+  makeRSDoc,
+  makeStandardOps,
+} from "../SpecHelper.js";
 import { clearHeadingsData } from "../../../src/core/xref-headings-db.js";
 
 describe("Core - Inlines", () => {
@@ -1216,9 +1221,12 @@ describe("Core - Inlines", () => {
     expect(link("p-bar").getAttribute("href")).toBe("#bar-slot");
     expect(link("p-foo").textContent).toBe("[[internal slot]]");
     expect(link("p-foo").classList).not.toContain("respec-offending-element");
-    const unrelatedToGroup = doc.respec.errors.filter(
-      e => !e.message.includes("not associated with a [W3C group]")
-    );
-    expect(unrelatedToGroup).toHaveSize(0);
+    const errors = [
+      ...errorFilters.filter("core/inlines")(doc),
+      ...errorFilters.filter("core/link-to-dfn")(doc),
+      ...errorFilters.filter("core/xref")(doc),
+      ...errorFilters.filter("core/webidl")(doc),
+    ];
+    expect(errors).toHaveSize(0);
   });
 });
