@@ -44,6 +44,20 @@ describe("Core — Best Practices", () => {
     expect(selfLink.textContent).toBe("Best Practice 1");
   });
 
+  it("falls back to the built-in summary heading when data-label is blank", async () => {
+    const body = `
+      <section id="bps">
+        <h2>Section</h2>
+        <span class='practicelab'>BP1</span>
+        <section id='bp-summary' data-label=" ">
+        </section>
+      </section>
+    `;
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const heading = doc.querySelector("#bp-summary h3");
+    expect(heading.textContent).toContain("Best Practices Summary");
+  });
+
   it("generates a summary when bp-summary is present", async () => {
     const body = `
       <section id="bps">
@@ -80,5 +94,64 @@ describe("Core — Best Practices", () => {
       "Best Practices Summary"
     );
     expect(bps.querySelectorAll("ul li")).toHaveSize(3);
+  });
+
+  it("uses custom labels from data-label attribute", async () => {
+    const body = `
+      <section id="principles">
+        <h2>Section</h2>
+        <span class='practicelab' data-label="Principle ">P1</span>
+        <div>
+          <p class='practicelab' data-label="Principle">P2</p>
+        </div>
+        <section id='bp-summary' data-label="Principles Summary">
+        </section>
+      </section>
+    `;
+    const ops = {
+      config: makeBasicConfig(),
+      body,
+    };
+    const doc = await makeRSDoc(ops);
+    const summary = doc.getElementById("bp-summary");
+    expect(summary).toBeTruthy();
+    const listItems = summary.querySelectorAll("li");
+    expect(listItems[0].textContent.trim()).toBe("Principle 1: P1");
+    expect(listItems[1].textContent.trim()).toBe("Principle 2: P2");
+    const heading = summary.querySelector("h3");
+    expect(heading.textContent).toContain("Principles Summary");
+
+    const selfLink = doc.querySelector(".advisement .self-link");
+    expect(selfLink.textContent).toBe("Principle 2");
+  });
+
+  it("sets lang attribute on bdi only for built-in localized labels", async () => {
+    const body = `
+      <section id="bps">
+        <h2>Section</h2>
+        <div>
+          <p class='practicelab'>BP1</p>
+        </div>
+        <div>
+          <p class='practicelab' data-label="Principle">P2</p>
+        </div>
+        <div>
+          <p class='practicelab' data-label=" ">P3</p>
+        </div>
+      </section>
+    `;
+    const ops = {
+      config: makeBasicConfig(),
+      body,
+    };
+    const doc = await makeRSDoc(ops);
+    const [builtIn, custom, blank] = doc.querySelectorAll(
+      ".advisement .self-link bdi"
+    );
+    expect(builtIn.lang).toBe("en");
+    expect(custom.hasAttribute("lang")).toBeFalse();
+    // A blank label counts as no label, so it gets the built-in text.
+    expect(blank.lang).toBe("en");
+    expect(blank.textContent).toBe("Best Practice 3");
   });
 });
