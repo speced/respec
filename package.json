@@ -1,6 +1,6 @@
 {
   "name": "respec",
-  "version": "37.8.1",
+  "version": "37.8.2",
   "license": "W3C",
   "description": "A technical specification pre-processor.",
   "engines": {
