@@ -9,7 +9,6 @@ import {
   getIntlData,
   getPreviousSections,
   makeSafeCopy,
-  renameElement,
   showWarning,
   wrapInner,
 } from "./utils.js";
@@ -53,17 +52,6 @@ const localizationStrings = {
 };
 
 const l10n = getIntlData(localizationStrings);
-
-const linkAttributes = [
-  "download",
-  "href",
-  "hreflang",
-  "ping",
-  "referrerpolicy",
-  "rel",
-  "target",
-  "type",
-];
 
 export function run() {
   const tof = collectFigures();
@@ -125,11 +113,7 @@ function decorateFigure(figure, caption, i) {
  * @return {HTMLElement}
  */
 function getTableOfFiguresListItem(figureId, caption) {
-  const tofCaption = makeSafeCopy(caption);
-  tofCaption.querySelectorAll("a").forEach(anchor => {
-    const span = renameElement(anchor, "span");
-    linkAttributes.forEach(attr => span.removeAttribute(attr));
-  });
+  const tofCaption = makeSafeCopy(caption, { unlinkAnchors: true });
   return html`<li class="tofline">
     <a class="tocxref" href="${`#${figureId}`}">${tofCaption.childNodes}</a>
   </li>`;
