@@ -164,6 +164,33 @@ describe("Core - Github", () => {
         expect(errors[0].message).toContain(message);
       });
     }
+    for (const [option, path] of [
+      ["pullsURL", "pulls"],
+      ["commitHistoryURL", "commits"],
+    ]) {
+      for (const [label, host, message] of [
+        ["is not HTTPS", "http://github.com", "must use HTTPS"],
+        ["is not on GitHub", "https://example.com", "must point to GitHub"],
+      ]) {
+        it(`reports an error when ${option} ${label}`, async () => {
+          const opts = {
+            config: Object.assign(makeBasicConfig(), {
+              github: {
+                repoURL: "https://github.com/speced/respec/",
+                [option]: `${host}/speced/respec/${path}/`,
+              },
+            }),
+            body: makeDefaultBody(),
+          };
+          const doc = await makeRSDoc(opts);
+          const errors = doc.respec.errors.filter(err =>
+            err.message.includes(`github.${option}`)
+          );
+          expect(errors).toHaveSize(1);
+          expect(errors[0].message).toContain(message);
+        });
+      }
+    }
     it("keeps custom pullsURL and commitHistoryURL in the normalized github object", async () => {
       const opts = {
         config: Object.assign(makeBasicConfig(), {
