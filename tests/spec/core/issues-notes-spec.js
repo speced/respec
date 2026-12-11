@@ -305,6 +305,7 @@ describe("Core — Issues and Notes", () => {
     expect(getComputedStyle(closedItem).textDecorationLine).toContain(
       "line-through"
     );
+    expect(getComputedStyle(closedItem).opacity).toBe("1");
     expect(getComputedStyle(closedLink, "::after").content).toContain(
       "(Closed)"
     );
