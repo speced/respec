@@ -388,6 +388,35 @@ describe("Core — Link to definitions", () => {
     expect(codeElem.querySelector("code")).toBeNull();
   });
 
+  it("wraps links in code when dfn has only a code child and whitespace", async () => {
+    const bodyText = `
+      <section>
+        <h2>Test Section</h2>
+        <p><dfn>
+          <code>myTerm</code>
+        </dfn></p>
+        <p id="whitespace"><a>myTerm</a></p>
+        <p><dfn>\`thing\`</dfn></p>
+        <p id="backtick">[=thing=]</p>
+        <p><dfn>some \`Coded\` thing</dfn></p>
+        <p id="mixed">[=some Coded thing=]</p>
+        <p><dfn><code>two</code><b></b></dfn></p>
+        <p id="sibling">[=two=]</p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, bodyText));
+    expect(doc.querySelector("#whitespace a > code")?.textContent).toBe(
+      "myTerm"
+    );
+    expect(doc.querySelector("#backtick a > code")?.textContent).toBe("thing");
+    const dfns = doc.querySelectorAll("dfn");
+    const mixedLink = doc.querySelector("#mixed a");
+    expect(mixedLink.getAttribute("href")).toBe(`#${dfns[2].id}`);
+    expect(mixedLink.querySelector("code")).toBeNull();
+    const siblingLink = doc.querySelector("#sibling a");
+    expect(siblingLink.getAttribute("href")).toBe(`#${dfns[3].id}`);
+    expect(siblingLink.querySelector("code")).toBeNull();
+  });
+
   it("does not corrupt data-cite values when shortName is missing", async () => {
     const body = `
       <section>

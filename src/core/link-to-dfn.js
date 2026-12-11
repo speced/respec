@@ -256,14 +256,12 @@ function isCode(dfn) {
   if (dfn.closest("code,pre")) {
     return true;
   }
-  // Note that childNodes.length === 1 excludes
-  // definitions that have either other text, or other
-  // whitespace, inside the <dfn>.
-  if (dfn.childNodes.length !== 1) {
-    return false;
-  }
-  const [first] = /** @type {NodeListOf<HTMLElement>} */ (dfn.childNodes);
-  return first.localName === "code";
+  const first = dfn.firstElementChild;
+  return (
+    first?.localName === "code" &&
+    !first.nextElementSibling &&
+    dfn.textContent.trim() === first.textContent.trim()
+  );
 }
 
 /**
