@@ -1494,7 +1494,7 @@ describe("W3C — Headers", () => {
       it("warns once when HEAD answers 404", async () => {
         const { warnings, calls } = await run(
           { shortName: "png-4", specStatus: "ED", group: "webapps" },
-          "notok"
+          "not-ok"
         );
         expect(calls).toEqual(["https://www.w3.org/TR/png-4/"]);
         expect(warnings).toHaveSize(1);
@@ -1523,7 +1523,7 @@ describe("W3C — Headers", () => {
       it("sends no HEAD for FPWD", async () => {
         const { calls, warnings } = await run(
           { shortName: "foo", specStatus: "FPWD", group: "webapps" },
-          "notok"
+          "not-ok"
         );
         expect(calls).toHaveSize(0);
         expect(warnings).toHaveSize(0);
@@ -1532,7 +1532,7 @@ describe("W3C — Headers", () => {
       it("sends no HEAD for a no-track status (unofficial)", async () => {
         const { calls, warnings } = await run(
           { shortName: "foo", specStatus: "unofficial" },
-          "notok"
+          "not-ok"
         );
         expect(calls).toHaveSize(0);
         expect(warnings).toHaveSize(0);
@@ -1546,7 +1546,7 @@ describe("W3C — Headers", () => {
             group: "webapps",
             latestVersion: null,
           },
-          "notok"
+          "not-ok"
         );
         expect(calls).toHaveSize(0);
         expect(warnings).toHaveSize(0);
