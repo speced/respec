@@ -152,7 +152,8 @@ describe("Core - Figures", () => {
     );
     const doc = await makeRSDoc(ops);
     const span = doc.querySelector("#tof .tocxref span.keep");
-    expect(span.getAttributeNames().sort()).toEqual(["class", "id", "lang"]);
+    expect(span.getAttributeNames().sort()).toEqual(["class", "lang"]);
+    expect(doc.querySelectorAll("#caption-link")).toHaveSize(1);
     expect(doc.getElementById("caption-link").target).toBe("_blank");
   });
 

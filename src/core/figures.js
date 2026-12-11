@@ -8,6 +8,7 @@ import {
   addId,
   getIntlData,
   getPreviousSections,
+  makeSafeCopy,
   renameElement,
   showWarning,
   wrapInner,
@@ -124,7 +125,7 @@ function decorateFigure(figure, caption, i) {
  * @return {HTMLElement}
  */
 function getTableOfFiguresListItem(figureId, caption) {
-  const tofCaption = caption.cloneNode(true);
+  const tofCaption = makeSafeCopy(caption);
   tofCaption.querySelectorAll("a").forEach(anchor => {
     const span = renameElement(anchor, "span");
     linkAttributes.forEach(attr => span.removeAttribute(attr));
