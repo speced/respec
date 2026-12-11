@@ -280,7 +280,8 @@ describe("Core — Issues and Notes", () => {
         <section id='issue-summary'></section>
       `,
     };
-    const doc = await makeRSDoc(ops);
+    // Firefox computes no styles inside a hidden iframe.
+    const doc = await makeRSDoc(ops, null, "display: block");
     const issueDiv1 = doc.getElementById("this-should-exist");
     expect(issueDiv1).toBeTruthy();
     expect(issueDiv1.classList).toContain("closed");
