@@ -121,6 +121,9 @@ describe("Core — Best Practices", () => {
         <div>
           <p class='practicelab' data-label="Principle">P2</p>
         </div>
+        <div>
+          <p class='practicelab' data-label=" ">P3</p>
+        </div>
       </section>
     `;
     const ops = {
@@ -128,10 +131,13 @@ describe("Core — Best Practices", () => {
       body,
     };
     const doc = await makeRSDoc(ops);
-    const [builtIn, custom] = doc.querySelectorAll(
+    const [builtIn, custom, blank] = doc.querySelectorAll(
       ".advisement .self-link bdi"
     );
     expect(builtIn.lang).toBe("en");
     expect(custom.hasAttribute("lang")).toBeFalse();
+    // A blank label counts as no label, so it gets the built-in text.
+    expect(blank.lang).toBe("en");
+    expect(blank.textContent).toBe("Best Practice 3");
   });
 });

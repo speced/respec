@@ -38,8 +38,8 @@ export function run() {
   const summaryItems = bpSummary ? document.createElement("ul") : null;
   [...bps].forEach((bp, num) => {
     const id = addId(bp, "bp");
-    const customLabel = bp.dataset.label;
-    const label = customLabel ? customLabel.trimEnd() : l10n.best_practice;
+    const customLabel = bp.dataset.label?.trimEnd();
+    const label = customLabel || l10n.best_practice;
     const bdi = html`<bdi>${label} ${num + 1}</bdi>`;
     if (!customLabel) bdi.lang = lang;
     const localizedBpName = html`<a class="marker self-link" href="${`#${id}`}"
