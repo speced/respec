@@ -487,8 +487,8 @@ describe("Core — dfn-index", () => {
       expect(panel.querySelector("a.self-link").href).toBe(
         "https://dom.spec.whatwg.org/#event"
       );
-      expect(panel.querySelectorAll("ul li")).toHaveSize(1);
-      const reference = panel.querySelector("ul li a");
+      expect(panel.querySelectorAll(".dfn-panel-refs li")).toHaveSize(1);
+      const reference = panel.querySelector(".dfn-panel-refs li a");
       expect(reference.textContent).toBe("§ 1. TEST");
       expect(reference.hash).toBe("#ref-for-index-term-event-interface-1");
     });
@@ -501,6 +501,25 @@ describe("Core — dfn-index", () => {
       const [, parsing1, parsing2] = termsInEcma;
       expect(parsing1.id).toBe("index-term-parsing");
       expect(parsing2.id).toBe("index-term-parsing-0");
+    });
+
+    it("excludes terms with data-noindex from the external index", async () => {
+      const body = `<section data-cite="DOM">
+          <h2>TEST</h2>
+          <p>{{ Event }} {{ Event/type }}</p>
+          <p><a data-cite="DOM#interface-event" data-noindex>Event (noindex)</a></p>
+        </section>
+        <section id="index"></section>`;
+      const ops = makeStandardOps({ xref: "web-platform" }, body);
+      const doc = await makeRSDoc(ops);
+      const externalIndex = doc.getElementById("index-defined-elsewhere");
+      expect(externalIndex).toBeTruthy();
+      const terms = [...externalIndex.querySelectorAll(".index-term")].map(el =>
+        el.textContent.trim()
+      );
+      expect(terms.length).toBeGreaterThan(0);
+      expect(terms).toContain("Event interface");
+      expect(terms).not.toContain("Event (noindex)");
     });
   });
 });

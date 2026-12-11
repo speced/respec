@@ -11,10 +11,10 @@ Contributions written with AI are welcome and have a policy: read `AI_POLICY.md`
 - **`src/core/`** — profile-agnostic modules (markdown, xref, dfn, biblio, etc.)
 - **`src/w3c/`** — W3C-specific modules (headers, SoTD, conformance, SEO)
 - **`profiles/w3c.js`** — entry point that wires modules together
-- **`worker/respec-worker.js`** — Web Worker for syntax highlighting (built to `builds/`); inlined as a string in the bundle via Rollup's `text!` plugin — not loaded as a separate module at runtime
+- **`worker/respec-worker.js`** — Web Worker for syntax highlighting (built to `builds/`); inlined as a string in the bundle via the builder's `text!` alias — not loaded as a separate module at runtime
 - **`src/core/base-runner.js`** — sequential module pipeline (`run()` called on each module)
 
-The build output is an IIFE (`builds/respec-w3c.js`). Rollup captures `document.currentScript` at bundle time for `import.meta.url` resolution.
+The build output is an IIFE (`builds/respec-w3c.js`). Rolldown captures `document.currentScript` at bundle time for `import.meta.url` resolution.
 
 ## Key modules
 
@@ -73,13 +73,12 @@ After any rebase with conflicts, verify the working tree matches expectations:
 
 ### CI lint failures on PRs
 
-Almost always the branch being behind main. When the conflict is under `builds/`, do not resolve it: take main's bundles and rebuild if you need them, which is faster and cheaper than reading a diff of generated code.
+Almost always the branch being behind main.
 
 1. `git rebase main`
-2. For any conflict under `builds/`: `git checkout origin/main -- builds/ && git add builds/`, then `pnpm build:w3c` only if you need to run the integration suite locally
-3. `git diff main...HEAD --name-only | xargs pnpm format --write` — three dots, so it lists only what this branch changed. With one dot it also lists everything main changed, and on a stale branch that reformats files you never touched.
+2. `git diff main...HEAD --name-only | xargs pnpm format --write` — three dots, so it lists only what this branch changed. With one dot it also lists everything main changed, and on a stale branch that reformats files you never touched.
 
-Never commit `builds/`: CI rebuilds it, and a dedicated check fails a pull request that touches it.
+`builds/` is gitignored on `main`; `tools/release.cjs` commits it to `gh-pages` only. If a rebase conflicts under `builds/`, accept the deletion (`git rm -r --cached builds`).
 
 ## Pre-PR checklist
 

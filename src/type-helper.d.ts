@@ -8,6 +8,9 @@ interface Element {
    * const parent = / @type {HTMLElement} / (child.closest(selector));
    */
   closest<T extends Element>(selector: string): T | null;
+
+  /** Missing from TypeScript's DOM types, and from older browsers. */
+  ariaNotify?(message: string): void;
 }
 
 /**
@@ -34,6 +37,8 @@ interface AxeViolation {
 
 declare var respecConfig: Conf;
 interface Window {
+  /** The Pele renderer, defined once core/diagrams has loaded it. */
+  pele?: typeof import("pele");
   respecVersion: string;
   respecUI: {
     show(): void;
@@ -364,6 +369,8 @@ interface Conf {
     removeOnSave?: boolean;
     [key: string]: unknown;
   };
+  /** Whether Mermaid fences and `pre.mermaid` blocks become diagram cards. The W3C profile turns this on. */
+  diagrams?: boolean;
   /** External cross-reference configuration */
   xref?: boolean | string | string[] | { url?: string; specs?: string[]; profile?: string; headingApiUrl?: string };
   /** Whether to include JSON-LD metadata */

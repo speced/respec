@@ -5,8 +5,6 @@ allowBuilds:
   vnu-jar: false
 
 overrides:
-  '@rollup/plugin-commonjs>picomatch': '^4.0.4'
-  '@rollup/pluginutils>picomatch': '^2.3.2'
   'anymatch>picomatch': '^2.3.2'
   'body-parser': '^1.20.9'
   'brace-expansion@<1.1.18': '^1.1.18'
@@ -18,10 +16,10 @@ overrides:
   'fast-uri': '^3.1.9'
   'flatted': '>=3.4.2'
   'follow-redirects': '>=1.16.2'
-  'html-minifier': 'npm:html-minifier-terser@^7.2.0'
-  'jasmine>glob': '>=10.5.0'
+  'jasmine>glob': '>=14.0.6'
   'js-yaml@>=4.0.0 <=4.1.1': '>=4.2.0'
   'lodash': '>=4.18.0'
+  'minimatch@>=7.0.0 <11.0.1': '>=11.0.1'
   'qs': '>=6.16.1'
   'socket.io-parser': '>=4.2.7'
   'tmp': '>=0.2.4'
