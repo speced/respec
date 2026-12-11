@@ -67,7 +67,7 @@ export function run() {
   if (bps.length) {
     if (bpSummary) {
       const summaryLabel =
-        bpSummary.dataset.label || l10n.best_practice_summary;
+        bpSummary.dataset.label?.trimEnd() || l10n.best_practice_summary;
       bpSummary.appendChild(html`<h1>${summaryLabel}</h1>`);
       if (summaryItems) bpSummary.appendChild(summaryItems);
     }

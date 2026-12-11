@@ -44,6 +44,20 @@ describe("Core — Best Practices", () => {
     expect(selfLink.textContent).toBe("Best Practice 1");
   });
 
+  it("falls back to the built-in summary heading when data-label is blank", async () => {
+    const body = `
+      <section id="bps">
+        <h2>Section</h2>
+        <span class='practicelab'>BP1</span>
+        <section id='bp-summary' data-label=" ">
+        </section>
+      </section>
+    `;
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const heading = doc.querySelector("#bp-summary h3");
+    expect(heading.textContent).toContain("Best Practices Summary");
+  });
+
   it("generates a summary when bp-summary is present", async () => {
     const body = `
       <section id="bps">
