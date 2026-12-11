@@ -41,6 +41,7 @@ async function getMultipleGroupDetails(groups) {
     wgPatentURI: [],
     wgPatentPolicy: [],
     groupType: [],
+    groupHomeURI: [],
   };
   for (const groupDetails of details.filter(Boolean)) {
     for (const key of Object.keys(result)) {
@@ -74,8 +75,17 @@ async function getGroupDetails(group) {
       patentPolicy: wgPatentPolicy,
       type: groupType,
       wgURI,
+      URI: groupHomeURI,
     } = json;
-    return { wg, wgId, wgURI, wgPatentURI, wgPatentPolicy, groupType };
+    return {
+      wg,
+      wgId,
+      wgURI,
+      wgPatentURI,
+      wgPatentPolicy,
+      groupType,
+      groupHomeURI,
+    };
   }
 
   const text = await res.text();
