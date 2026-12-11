@@ -23,6 +23,36 @@ describe("Core - Utils", () => {
       expect(span.textContent).toBe("RTCIceTransport");
       expect(copy.attributes).toHaveSize(0);
     });
+
+    it("keeps anchors by default", () => {
+      const p = document.createElement("p");
+      p.innerHTML = `<a class="keep" href="https://example.com/">link</a>`;
+      const copy = utils.makeSafeCopy(p);
+      const anchor = copy.querySelector("a.keep");
+      expect(anchor.getAttribute("href")).toBe("https://example.com/");
+    });
+
+    it("renames anchors to spans without link attributes when unlinkAnchors is set", () => {
+      const p = document.createElement("p");
+      p.innerHTML = `<a
+          class="keep"
+          lang="en"
+          href="https://example.com/"
+          target="_blank"
+          download="file"
+          ping="https://example.com/ping"
+          rel="noopener"
+          hreflang="en"
+          type="text/html"
+          referrerpolicy="no-referrer"
+          >link</a
+        >`;
+      const copy = utils.makeSafeCopy(p, { unlinkAnchors: true });
+      expect(copy.querySelector("a")).toBeNull();
+      const span = copy.querySelector("span.keep");
+      expect(span.textContent).toBe("link");
+      expect(span.getAttributeNames().sort()).toEqual(["class", "lang"]);
+    });
   });
 
   describe("fetchAndCache", () => {
