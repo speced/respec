@@ -117,6 +117,28 @@ const templates = {
   },
 };
 
+/** Local dfns of partial declarations, checked once every IDL block is parsed. */
+const partialDfns = new Map();
+
+/**
+ * Warns about each local dfn whose name the document only declares as partial.
+ * @param {import("webidl2").IDLRootType[]} definitions
+ */
+function warnPartialDfns(definitions) {
+  const declared = new Set(
+    definitions
+      .filter(def => !def.partial)
+      .map(def => `${def.type} ${def.name}`)
+  );
+  for (const [dfn, { name, type }] of partialDfns) {
+    if (declared.has(`${type} ${name}`)) continue;
+    const msg = `Found a \`<dfn>\` for "${name}", but the IDL declares it as a \`partial\` ${type}.`;
+    const hint = docLink`Remove the \`<dfn>\` (partials don't define the ${type}) or use ${"[data-cite]"} to reference the defining spec.`;
+    showWarning(msg, pluginName, { elements: [dfn], hint });
+  }
+  partialDfns.clear();
+}
+
 /**
  * Returns a link to existing <dfn> or creates one if doesn’t exists.
  */
@@ -131,6 +153,8 @@ function defineIdlName(escaped, data, parent) {
     if (!data.partial) {
       if (!dfn.matches("[data-noexport]")) dfn.dataset.export = "";
       dfn.dataset.dfnType = linkType;
+    } else if (!dfn.dataset.cite) {
+      partialDfns.set(dfn, data);
     }
     decorateDfn(dfn, data, parentName, name);
     const href = `#${dfn.id}`;
@@ -390,6 +414,7 @@ export async function run() {
   });
 
   const astArray = [...idls].map(renderWebIDL);
+  warnPartialDfns(astArray.flat());
 
   const validations = webidl2.validate(astArray);
   for (const validation of validations) {
