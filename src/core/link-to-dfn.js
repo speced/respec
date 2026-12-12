@@ -117,15 +117,30 @@ export async function run(conf) {
 function mapTitleToDfns() {
   /** @type {CaseInsensitiveMap<Map<string, Map<string, HTMLElement>>>} */
   const titleToDfns = new CaseInsensitiveMap();
+  const slashKeys = [];
   for (const key of definitionMap.keys()) {
     const { result, duplicates } = collectDfns(key);
     titleToDfns.set(key, result);
+    const slash = key.lastIndexOf("/");
+    if (slash > 0 && slash < key.length - 1) slashKeys.push(key);
     if (duplicates.length > 0) {
       showError(l10n.duplicateMsg(key), name, {
         title: l10n.duplicateTitle,
         elements: duplicates,
       });
     }
+  }
+  // Run after the loop above: a plain `src` key set later would replace the map.
+  // `data-lt="script/src"` also defines `src` for `script`, so [^ script/src ^] resolves.
+  for (const key of slashKeys) {
+    const slash = key.lastIndexOf("/");
+    const typeMap = titleToDfns.get(key)?.get("");
+    if (!typeMap) continue;
+    const shortTitle = key.slice(slash + 1);
+    const forContext = key.slice(0, slash);
+    const byFor = titleToDfns.get(shortTitle) ?? new Map();
+    titleToDfns.set(shortTitle, byFor);
+    if (!byFor.has(forContext)) byFor.set(forContext, typeMap);
   }
   return titleToDfns;
 }
