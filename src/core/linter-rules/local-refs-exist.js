@@ -3,19 +3,29 @@
  * Linter rule "warn-local-ref".
  * Warns about href's that link to nonexistent id's in a spec
  */
-import { getIntlData, showWarning } from "../utils.js";
+import { getIntlData, joinAnd, showWarning, toMDCode } from "../utils.js";
 
 const ruleName = "local-refs-exist";
 export const name = "core/linter-rules/local-refs-exist";
 
+/**
+ * @satisfies {Record<string, {
+ *  msg: string,
+ *  hint: (targets: string) => string}
+ * >}
+ */
 const localizationStrings = {
   en: {
     msg: "Broken local reference found in document.",
-    hint: "Please fix the links mentioned.",
+    hint(targets) {
+      return `Please update the following link fragments: ${targets}.`;
+    },
   },
   cs: {
     msg: "V dokumentu byla nalezena nefunkční lokální reference.",
-    hint: "Opravte prosím uvedené odkazy.",
+    hint(targets) {
+      return `Opravte prosím uvedené odkazy: ${targets}.`;
+    },
   },
 };
 const l10n = getIntlData(localizationStrings);
@@ -33,8 +43,14 @@ export function run(conf) {
   const elems = document.querySelectorAll("a[href^='#']");
   const offendingElements = [...elems].filter(isBrokenHyperlink);
   if (offendingElements.length) {
+    // Dedupe after escaping: different fragments can escape to the same span.
+    const targets = new Set(
+      offendingElements.map(el =>
+        toMDCode(/** @type {string} */ (el.getAttribute("href")))
+      )
+    );
     showWarning(l10n.msg, name, {
-      hint: l10n.hint,
+      hint: l10n.hint(joinAnd([...targets])),
       elements: offendingElements,
     });
   }
