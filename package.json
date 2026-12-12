@@ -73,7 +73,7 @@
     "release": "node ./tools/release.cjs",
     "server": "serve",
     "start": "node ./tools/dev-server.cjs",
-    "test:build": "jasmine --random=false ./tests/test-build.cjs ./tests/live-spec-reporter.test.mjs",
+    "test:build": "jasmine --random=false ./tests/test-build.cjs ./tests/live-spec-reporter.test.mjs ./tests/github-action-reporter.test.cjs",
     "test:headless": "jasmine --random=false ./tests/headless.cjs ./tests/darkmode-race.cjs",
     "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "jasmine-browser-runner runSpecs --config=tests/unit/jasmine-browser.mjs",

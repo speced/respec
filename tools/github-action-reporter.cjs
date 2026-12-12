@@ -11,9 +11,12 @@ function createReporter() {
     specDone(result) {
       if (result.status === "failed") failures.push(parseFailure(result));
     },
-    jasmineDone() {
+    jasmineDone(result) {
+      // A script that fails to load, or an afterAll that throws, belongs to no
+      // spec, so only the run result carries it.
+      const global = result.failedExpectations.map(parseGlobalFailure);
       print("group", "Failed tests");
-      failures.forEach(printFailure);
+      failures.concat(global).forEach(printFailure);
       print("endgroup");
       // dev-server.cjs runs several suites with one reporter; do not print
       // an earlier suite's failures again.
@@ -39,6 +42,12 @@ function parseFailure(result) {
     ? [prefix.trim(), result.description]
     : [result.description];
   return { test, file, line, col, message };
+}
+
+/** @returns {Failure} */
+function parseGlobalFailure(expectation) {
+  const { file, line, col } = parseLocation(expectation.stack ?? "");
+  return { test: [], file, line, col, message: expectation.message ?? "" };
 }
 
 /**
