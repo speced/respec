@@ -1,0 +1,79 @@
+"use strict";
+
+import {
+  flushIframes,
+  makeDefaultBody,
+  makeRSDoc,
+  makeStandardOps,
+} from "../SpecHelper.js";
+
+describe("Core - Title", () => {
+  afterAll(flushIframes);
+
+  const fromTitlePlugin = item => item.plugin === "core/title";
+
+  async function build(markup) {
+    return await makeRSDoc(
+      makeStandardOps(null, `${markup}${makeDefaultBody()}`)
+    );
+  }
+
+  it("uses id='title' for the generated heading when nothing else uses it", async () => {
+    const doc = await build("");
+    expect(doc.querySelector("h1.title").id).toBe("title");
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(0);
+    expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(0);
+  });
+
+  it("keeps the author's section at #title, gives the heading another id, and warns", async () => {
+    const doc = await build(
+      `<section id="title"><h4>title</h4><p>A vocabulary term.</p></section>`
+    );
+
+    expect(doc.querySelectorAll('[id="title"]')).toHaveSize(1);
+    expect(doc.getElementById("title").localName).toBe("section");
+
+    const h1 = doc.querySelector("h1.title");
+    expect(h1.id).toBe("document-title");
+    expect(doc.querySelector(".head h1.title")).toBe(h1);
+
+    const warnings = doc.respec.warnings.filter(fromTitlePlugin);
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain('id="title"');
+    expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(0);
+
+    const href = doc.querySelector("#back-to-top a").getAttribute("href");
+    expect(href).toBe("#document-title");
+  });
+
+  it("picks a free id when 'document-title' is already taken", async () => {
+    const doc = await build(
+      `<span id="title"></span><span id="document-title"></span>`
+    );
+    const h1 = doc.querySelector("h1.title");
+    expect(h1.id).toBe("document-title-0");
+  });
+
+  it("generates its own heading instead of adopting a bare <h1> when another element uses id='title'", async () => {
+    const doc = await build(
+      `<span id="title">not the title</span><h1>My Spec Title</h1>`
+    );
+    const generated = doc.querySelector("h1.title");
+    expect(generated.id).toBe("document-title");
+    expect(generated.textContent).not.toContain("My Spec Title");
+    expect(doc.getElementById("title").localName).toBe("span");
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
+  });
+
+  it("keeps both ids and warns when the author writes h1#title and a section with id='title'", async () => {
+    const doc = await build(
+      `<h1 id="title">My Spec Title</h1>
+       <section id="title"><h4>title</h4></section>`
+    );
+    const owners = [...doc.querySelectorAll('[id="title"]')].map(
+      elem => elem.localName
+    );
+    expect(owners).toEqual(["h1", "section"]);
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
+  });
+});
