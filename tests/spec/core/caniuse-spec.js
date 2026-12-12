@@ -83,7 +83,7 @@ describe("Core — Can I Use", () => {
     const doc = await makeRSDoc(ops);
     const stats = doc.querySelector(".caniuse-stats");
     const cells = stats.querySelectorAll(".caniuse-cell");
-    expect(cells).toHaveSize(4);
+    expect(cells).toHaveSize(3);
 
     // Check a cell
     const [cell] = cells;
@@ -123,9 +123,12 @@ describe("Core — Can I Use", () => {
     );
 
     // More info link
-    const moreInfoLink = cells.item(3);
+    const moreInfoLink = stats.querySelector("a.caniuse-more-info");
     expect(moreInfoLink.href).toBe("https://caniuse.com/FEATURE");
     expect(moreInfoLink.textContent.trim()).toBe("More info");
+    // .caniuse-cell would give the link white text on an undefined gradient.
+    expect(moreInfoLink.classList.contains("caniuse-cell")).toBeFalse();
+    expect(moreInfoLink.parentElement).toBe(stats);
   });
 
   it("removes irrelevant config for caniuse feature", async () => {
@@ -230,5 +233,105 @@ describe("Core — Can I Use", () => {
     expect(mobile.querySelector(".caniuse-type > span").textContent).toBe(
       "mobile"
     );
+  });
+
+  it("marks up the groups as a dl, with the More info link outside it", async () => {
+    const ops = makeStandardOps({
+      caniuse: {
+        feature: "FEATURE",
+        apiURL,
+      },
+    });
+    const doc = await makeRSDoc(ops);
+    const stats = doc.querySelector(".caniuse-stats");
+    const list = stats.querySelector("dl.caniuse-groups");
+    expect(list).not.toBeNull();
+    expect(list.children).toHaveSize(2);
+    for (const group of list.children) {
+      expect(group.matches("div.caniuse-group")).toBeTrue();
+      expect(group.children).toHaveSize(2);
+      expect(group.firstElementChild.matches("dt.caniuse-type")).toBeTrue();
+      expect(group.lastElementChild.matches("dd.caniuse-browsers")).toBeTrue();
+    }
+    const moreInfo = stats.querySelector("a.caniuse-more-info");
+    expect(moreInfo).not.toBeNull();
+    expect(list.contains(moreInfo)).toBeFalse();
+  });
+
+  describe("layout", () => {
+    const visible = width => `width: ${width}px; height: 900px; border: 0`;
+    const rect = elem => elem.getBoundingClientRect();
+
+    async function makeDoc(width, feature = "FEATURE") {
+      const ops = makeStandardOps({
+        caniuse: {
+          feature,
+          apiURL: `${window.location.origin}/tests/data/caniuse/${feature}.json`,
+          browsers: ["chrome", "firefox", "and_chr", "ios_saf"],
+        },
+      });
+      return await makeRSDoc(ops, undefined, visible(width));
+    }
+
+    it("puts the More info link on its own row under 768px", async () => {
+      const doc = await makeDoc(600);
+      const link = doc.querySelector(".caniuse-stats .caniuse-more-info");
+      expect(link).not.toBeNull();
+      const groups = rect(doc.querySelector(".caniuse-groups"));
+      expect(groups.height).toBeGreaterThan(0);
+      expect(rect(link).top).toBeGreaterThanOrEqual(groups.bottom);
+    });
+
+    it("keeps the More info link beside the groups at 900px", async () => {
+      const doc = await makeDoc(900);
+      const link = doc.querySelector(".caniuse-stats .caniuse-more-info");
+      expect(link).not.toBeNull();
+      const groups = rect(doc.querySelector(".caniuse-groups"));
+      expect(groups.height).toBeGreaterThan(0);
+      expect(rect(link).top).toBeLessThan(groups.bottom);
+      expect(rect(link).left).toBeGreaterThanOrEqual(groups.right);
+    });
+
+    it("aligns the group labels when pill counts differ", async () => {
+      const doc = await makeDoc(900, "UNEQUAL");
+      const [desktop, mobile] = [...doc.querySelectorAll(".caniuse-browsers")];
+      // Guard: the groups must wrap to different row counts.
+      expect(rect(desktop).height).toBeGreaterThan(rect(mobile).height * 1.5);
+      const [desktopLabel, mobileLabel] = [
+        ...doc.querySelectorAll(".caniuse-type"),
+      ];
+      expect(
+        Math.abs(rect(desktopLabel).top - rect(mobileLabel).top)
+      ).toBeLessThan(1);
+    });
+
+    it("paints the label background from the page's --bg", async () => {
+      const doc = await makeDoc(900);
+      doc.documentElement.style.setProperty("--bg", "rgb(1, 2, 3)");
+      const span = doc.querySelector(".caniuse-type span");
+      expect(doc.defaultView.getComputedStyle(span).backgroundColor).toBe(
+        "rgb(1, 2, 3)"
+      );
+    });
+
+    it("reserves a 20x20 box for logos that fail to load", async () => {
+      const doc = await makeDoc(900);
+      const images = [...doc.querySelectorAll("img.caniuse-browser")];
+      expect(images.length).toBeGreaterThan(0);
+      await Promise.all(
+        images.map(
+          img =>
+            new Promise(resolve => {
+              img.addEventListener("error", resolve, { once: true });
+              img.src = "http://127.0.0.1:1/unreachable.png";
+            })
+        )
+      );
+      for (const img of images) {
+        expect(img.getAttribute("alt")).toBe("");
+        expect(rect(img).width).toBe(20);
+        expect(rect(img).height).toBe(20);
+      }
+    });
   });
 });
