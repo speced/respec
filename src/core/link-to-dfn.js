@@ -130,6 +130,10 @@ function mapTitleToDfns() {
   return titleToDfns;
 }
 
+/** @param {HTMLElement} dfn */
+const getDfnFors = dfn =>
+  dfn.dataset.dfnFor?.split(",").map(s => s.trim()) ?? [""];
+
 /**
  * @param {string} title
  */
@@ -140,11 +144,16 @@ function collectDfns(title) {
   const dfns = definitionMap.get(title) ?? [];
   // Only a term defined for several different things needs its "for" in the
   // id; every other term keeps the id it always had, so old links still work.
+  // A dfn with an id of its own never takes a generated one, so it cannot clash.
   const needsFor =
-    new Set(Array.from(dfns, dfn => dfn.dataset.dfnFor ?? "")).size > 1;
+    new Set(
+      Array.from(dfns)
+        .filter(dfn => !dfn.id || dfn.id.startsWith("dfn-"))
+        .map(dfn => getDfnFors(dfn).join(","))
+    ).size > 1;
   for (const dfn of dfns) {
     const { dfnType = "dfn" } = dfn.dataset;
-    const dfnFors = dfn.dataset.dfnFor?.split(",").map(s => s.trim()) ?? [""];
+    const dfnFors = getDfnFors(dfn);
     for (const dfnFor of dfnFors) {
       // check for potential duplicate definition
       if (result.has(dfnFor) && result.get(dfnFor)?.has(dfnType)) {
