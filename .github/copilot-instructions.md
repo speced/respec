@@ -18,7 +18,7 @@ pnpm test:build                          # the builder tool
 pnpm test:headless                       # renders examples through puppeteer
 ```
 
-**`BROWSERS` picks the browser** and defaults to `headlessChrome`. Use `headlessFirefox` or `safari` for the others. The runner starts one browser per run, so run the suite once per browser. Safari runs headed and needs `safaridriver --enable` once.
+**`BROWSERS` picks the browser** and defaults to `headlessChrome`. Use `headlessFirefox` or `safari` for the others, or pass `--browser=headlessFirefox` after the command, which wins over `BROWSERS`. The runner starts one browser per run, so run the suite once per browser. Safari runs headed and needs `safaridriver --enable` once.
 
 **Set `PUPPETEER_CACHE_DIR` to `$PWD/.cache/puppeteer` for anything that launches a browser**, which includes `pnpm test:headless` via `tools/respecDocWriter.js`. The agent environment provisions the browser there rather than in the default home cache, so puppeteer will not find it unless pointed at the same place.
 

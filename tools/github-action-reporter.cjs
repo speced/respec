@@ -12,8 +12,8 @@ function createReporter() {
       if (result.status === "failed") failures.push(parseFailure(result));
     },
     jasmineDone(result) {
-      // A script that fails to load, or an afterAll that throws, belongs to no
-      // spec, so only the run result carries it.
+      // A script that fails to load belongs to no spec, so only the run result
+      // carries it.
       const global = result.failedExpectations.map(parseGlobalFailure);
       print("group", "Failed tests");
       failures.concat(global).forEach(printFailure);
