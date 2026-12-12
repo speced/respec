@@ -129,8 +129,11 @@ for (const helper of helpers) {
     throw new Error(`Missing test helper: ${helper}`);
 }
 
-/** @param {string[]} specFiles */
-export function createConfig(specFiles) {
+/**
+ * @param {string[]} specFiles
+ * @param {string} configFile path of the config that calls this, for the seed hint
+ */
+export function createConfig(specFiles, configFile) {
   return {
     // Resolve paths from the repository root, wherever the command runs from.
     projectBaseDir: root,
@@ -147,7 +150,7 @@ export function createConfig(specFiles) {
     // console reporter so failures and pending specs cannot carry over.
     useConsoleReporter: false,
     get reporters() {
-      return [new LiveSpecReporter(), ...reporters];
+      return [new LiveSpecReporter(configFile), ...reporters];
     },
   };
 }

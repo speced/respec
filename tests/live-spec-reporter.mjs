@@ -20,12 +20,17 @@ const toStdout = (...args) => process.stdout.write(format(...args));
 const discard = () => {};
 
 export class LiveSpecReporter extends ConsoleReporter {
-  constructor() {
+  /** @param {string} configFile this suite's config, so the seed hint can rerun it */
+  constructor(configFile) {
     super();
-    // Same seed hint jasmine-browser-runner gives its own console reporter.
+    // Same seed hint jasmine-browser-runner gives its own console reporter, but
+    // with the config and browser the run used, or the command cannot start.
     this.configure({
-      randomSeedReproductionCmd: seed =>
-        `jasmine-browser-runner runSpecs --seed=${seed}`,
+      randomSeedReproductionCmd: seed => {
+        const { BROWSERS } = process.env;
+        const browser = BROWSERS ? `BROWSERS=${BROWSERS} ` : "";
+        return `${browser}npx jasmine-browser-runner runSpecs --config=${configFile} --seed=${seed}`;
+      },
     });
   }
 
