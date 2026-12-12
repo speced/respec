@@ -536,6 +536,15 @@ export function getDfnTitles(elem) {
   }
 
   titleSet.add(normText);
+
+  // Also register the unquoted form so the IDL block and {{ Enum/"value" }} find <dfn>"value"</dfn>.
+  if (
+    elem.dataset.dfnType === "enum-value" &&
+    normText.startsWith('"') &&
+    normText.endsWith('"')
+  ) {
+    titleSet.add(normText.slice(1, -1));
+  }
   titleSet.delete("");
 
   // We could have done this with @data-lt (as the logic is same), but if
@@ -548,6 +557,19 @@ export function getDfnTitles(elem) {
 
   const titles = [...titleSet];
   return titles;
+}
+
+/**
+ * Sets data-lt to the titles that differ from the text content and local-lts.
+ * @param {HTMLElement} dfn
+ * @param {string[]} titles result of getDfnTitles(dfn)
+ */
+export function setDfnLt(dfn, titles) {
+  const localLt = (dfn.dataset.localLt || "").split("|").map(norm);
+  const lt = titles.filter(t => !localLt.includes(t));
+  if (lt.length > 1 || titles[0] !== norm(dfn.textContent)) {
+    dfn.dataset.lt = lt.join("|");
+  }
 }
 
 /**
