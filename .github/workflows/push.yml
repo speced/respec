@@ -37,9 +37,8 @@ jobs:
       - name: Calculate size and update on server
         run: |
           timestamp=$(git show --no-patch --pretty='%cd' --date='format:%s')
-          npx brrr builds/respec-w3c.js -o builds
           file_size=$(stat -c%s "builds/respec-w3c.js")
-          xfer_file_size=$(stat -c%s "builds/respec-w3c.js.br")
+          xfer_file_size=$(node -p 'require("node:zlib").brotliCompressSync(require("node:fs").readFileSync("builds/respec-w3c.js")).length')
           curl -L -X PUT "https://respec.org/respec/size" \
             -H "Authorization: $RESPEC_SECRET" \
             -s -w "HTTP Response Code: %{http_code}\n" \

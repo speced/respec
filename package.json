@@ -97,7 +97,7 @@
     "tools/respecDocWriter.js"
   ],
   "simple-git-hooks": {
-    "pre-commit": "npx lint-staged"
+    "pre-commit": "pnpm exec lint-staged"
   },
   "lint-staged": {
     "*.js": "eslint --fix",

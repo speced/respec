@@ -40,7 +40,7 @@ jobs:
       # fact that a build script ran, but the browser that script downloads lands
       # outside node_modules, so on a warm store the install completes in seconds
       # and no browser appears. This command is idempotent.
-      - run: npx puppeteer browsers install chrome
+      - run: pnpm exec puppeteer browsers install chrome
         env:
           PUPPETEER_CACHE_DIR: ${{ github.workspace }}/.cache/puppeteer
 
