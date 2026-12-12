@@ -35,13 +35,13 @@ Every bug-fix PR description should contain a block like this:
 ```md
 <!-- ai-proof:start -->
 
-Proof: `BROWSERS=ChromeHeadless npx jasmine-browser-runner runSpecs --config=tests/spec/jasmine-browser.mjs --filter="Core - Inlines"` fails in `reverted-fix` mode with `AssertionError: expected "foo" to equal "bar"` and passes on `def5678`. [before log](../blob/pr-assets/pr-123/before.txt?raw=1) [after log](../blob/pr-assets/pr-123/after.txt?raw=1) [before artifact](../blob/pr-assets/pr-123/before.png?raw=1) [after artifact](../blob/pr-assets/pr-123/after.png?raw=1)
+Proof: `BROWSERS=headlessChrome npx jasmine-browser-runner runSpecs --config=tests/spec/jasmine-browser.mjs --filter="Core - Inlines"` fails in `reverted-fix` mode with `AssertionError: expected "foo" to equal "bar"` and passes on `def5678`. [before log](../blob/pr-assets/pr-123/before.txt?raw=1) [after log](../blob/pr-assets/pr-123/after.txt?raw=1) [before artifact](../blob/pr-assets/pr-123/before.png?raw=1) [after artifact](../blob/pr-assets/pr-123/after.png?raw=1)
 <!-- ai-proof:
 {
    "mode": "reverted-fix",
    "base": "abc1234",
    "head": "def5678",
-   "repro": "BROWSERS=ChromeHeadless npx jasmine-browser-runner runSpecs --config=tests/spec/jasmine-browser.mjs --filter=\"Core - Inlines\"",
+   "repro": "BROWSERS=headlessChrome npx jasmine-browser-runner runSpecs --config=tests/spec/jasmine-browser.mjs --filter=\"Core - Inlines\"",
    "before": "failed",
    "after": "passed",
    "blocker": "base commit does not build with the new test harness"

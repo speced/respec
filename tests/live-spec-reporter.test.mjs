@@ -36,12 +36,12 @@ describe("LiveSpecReporter seed hint", () => {
   });
 
   it("starts the command with the browser the run used", () => {
-    process.env.BROWSERS = "FirefoxHeadless";
+    process.env.BROWSERS = "headlessFirefox";
     const output = seedHint(
       new LiveSpecReporter("tests/x/jasmine-browser.mjs")
     );
     expect(output).toContain(
-      "(BROWSERS=FirefoxHeadless npx jasmine-browser-runner runSpecs"
+      "(BROWSERS=headlessFirefox npx jasmine-browser-runner runSpecs"
     );
   });
 
