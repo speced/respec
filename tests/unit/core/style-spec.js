@@ -107,4 +107,54 @@ describe("Core - style", () => {
     expect(heading).toBeTruthy();
     expect(doc.defaultView.getComputedStyle(heading).left).toBe("0px");
   });
+
+  describe("stylesheet order", () => {
+    const meta = `<meta charset="UTF-8" />`;
+    // Other ReSpec styles (ui.js) share the slot before the author sheet, so assert order, not adjacency.
+    const precedes = (a, b) =>
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const follows = (a, b) => precedes(b, a);
+
+    it("inserts the main stylesheet before the first author <link rel=stylesheet>", async () => {
+      const doc = await makePluginDoc(["/src/core/style.js"], {
+        head: `${meta}
+          <link rel="preconnect" href="https://example.com" class="hint">
+          <link rel="stylesheet" href="data:text/css," class="author-sheet">`,
+      });
+      const main = doc.getElementById("respec-mainstyle");
+      expect(main).toBeTruthy();
+      expect(follows(main, doc.querySelector(".hint"))).toBeTrue();
+      expect(precedes(main, doc.querySelector(".author-sheet"))).toBeTrue();
+    });
+
+    it("lets an author <style> rule of equal specificity override ReSpec's", async () => {
+      const doc = await makePluginDoc(["/src/core/style.js"], {
+        head: `${meta}<style>.caption { font-style: normal; }</style>`,
+        body: `<div class="caption">caption</div>`,
+        style: "display: block",
+      });
+      const computed = doc.defaultView.getComputedStyle(
+        doc.querySelector(".caption")
+      );
+      // A <div> has no UA margin, so a non-zero margin-top proves ReSpec's `.caption` rule applied.
+      expect(computed.marginTop).not.toBe("0px");
+      expect(computed.fontStyle).toBe("normal");
+    });
+
+    it("ignores a <link rel=stylesheet> nested below <head>", async () => {
+      const doc = await makePluginDoc(["/src/core/style.js"], {
+        head: `${meta}
+          <script>
+            const wrapper = document.createElement("div");
+            wrapper.innerHTML = '<link rel="stylesheet" href="data:text/css,">';
+            document.head.prepend(wrapper);
+          </script>
+          <link rel="stylesheet" href="data:text/css," class="author-sheet">`,
+      });
+      const main = doc.getElementById("respec-mainstyle");
+      expect(main).toBeTruthy();
+      expect(main.parentElement).toBe(doc.head);
+      expect(precedes(main, doc.querySelector(".author-sheet"))).toBeTrue();
+    });
+  });
 });

@@ -55,6 +55,131 @@ describe("Core - insertStyle", () => {
     }
   });
 
+  describe("placement relative to author stylesheets", () => {
+    /** Adds an element to the head and registers it for cleanup. */
+    function addToHead(html, { atTop = false } = {}) {
+      const el = document
+        .createRange()
+        .createContextualFragment(html).firstElementChild;
+      if (atTop) document.head.prepend(el);
+      else document.head.append(el);
+      added.push(el);
+      return el;
+    }
+    const authorStyle = () =>
+      addToHead(`<style class="author">.x{color:red}</style>`);
+    const authorLink = () =>
+      addToHead(`<link rel="stylesheet" href="data:text/css," class="author">`);
+
+    it("inserts directly before an author <style> when given no anchor", () => {
+      const author = authorStyle();
+      const style = insert("a{color:red}");
+      expect(style.nextElementSibling).toBe(author);
+    });
+
+    it("inserts directly before an author <link rel=stylesheet> when given no anchor", () => {
+      const author = authorLink();
+      const style = insert("a{color:red}");
+      expect(style.nextElementSibling).toBe(author);
+    });
+
+    it("matches rel=stylesheet whatever its letter case", () => {
+      const author = addToHead(`<link rel="STYLESHEET" href="data:text/css,">`);
+      expect(insert("a{color:red}").nextElementSibling).toBe(author);
+    });
+
+    it("keeps insertion order among styles inserted without an anchor", () => {
+      const author = authorStyle();
+      const first = insert("a{color:red}");
+      const second = insert("b{color:red}");
+      expect(
+        [...document.head.children].filter(
+          e => e === first || e === second || e === author
+        )
+      ).toEqual([first, second, author]);
+    });
+
+    it("treats a null anchor like no anchor", () => {
+      const author = authorStyle();
+      const style = insert("a{color:red}", { before: null });
+      expect(style.nextElementSibling).toBe(author);
+    });
+
+    it("clamps an anchor that comes after an author sheet to the author sheet", () => {
+      const author = authorStyle();
+      const late = addToHead(`<meta name="late">`);
+      const style = insert("a{color:red}", { before: late });
+      expect(style.nextElementSibling).toBe(author);
+    });
+
+    it("keeps an anchor that comes before the author sheet", () => {
+      const early = addToHead(`<meta name="early">`, { atTop: true });
+      authorStyle();
+      const style = insert("a{color:red}", { before: early });
+      expect(style.nextElementSibling).toBe(early);
+    });
+
+    it("keeps an anchor that is itself the author sheet", () => {
+      const author = authorStyle();
+      const style = insert("a{color:red}", { before: author });
+      expect(style.nextElementSibling).toBe(author);
+    });
+
+    it("skips a class=removeOnSave <style> that ReSpec inserted when looking for the author sheet", () => {
+      const mine = insert("a{color:red}", { className: "removeOnSave" });
+      const author = authorStyle();
+      const style = insert("b{color:red}");
+      expect(mine.nextElementSibling).toBe(style);
+      expect(style.nextElementSibling).toBe(author);
+    });
+
+    it("does not treat an author element that merely has class=removeOnSave as ReSpec's", () => {
+      const author = addToHead(
+        `<style class="removeOnSave">.x{color:red}</style>`
+      );
+      expect(insert("a{color:red}").nextElementSibling).toBe(author);
+    });
+
+    it("skips W3C-owned stylesheet links that sit before the author sheet", () => {
+      const w3c = addToHead(
+        `<link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/base.css" class="removeOnSave">`,
+        { atTop: true }
+      );
+      const author = authorStyle();
+      const style = insert("a{color:red}");
+      expect(style.previousElementSibling).not.toBe(w3c);
+      expect(style.nextElementSibling).toBe(author);
+    });
+
+    it("appends after a W3C-owned link when there is no author sheet", () => {
+      addToHead(
+        `<link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-WD">`
+      );
+      const style = insert("a{color:red}");
+      expect(document.head.lastElementChild).toBe(style);
+    });
+
+    it("ignores stylesheets that are not direct children of the head", () => {
+      const wrapper = addToHead(
+        `<div><style class="nested">.x{color:red}</style></div>`
+      );
+      const style = insert("a{color:red}");
+      expect(document.head.lastElementChild).toBe(style);
+      expect(wrapper.nextElementSibling).toBe(style);
+    });
+
+    it("still throws for an anchor outside the head when an author sheet exists", () => {
+      authorStyle();
+      const stray = document.createElement("link");
+      document.body.appendChild(stray);
+      try {
+        expect(() => insert("a{color:red}", { before: stray })).toThrowError();
+      } finally {
+        stray.remove();
+      }
+    });
+  });
+
   it("sets the css as text, without escaping", () => {
     const css = 'a[data-x="1"] > b::after{content:"&"}';
     const style = insert(css);
