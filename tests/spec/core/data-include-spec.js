@@ -370,6 +370,77 @@ describe("Core — Data Include", () => {
       expect(doc.getElementById("abstract")).toBeTruthy();
     });
 
+    it("does not turn &gt; in raw markdown content into a blockquote", async () => {
+      // Included markdown is raw text, so &gt; must stay literal.
+      const includeBody = `
+        ## Test
+
+        &gt; This is not a blockquote.
+
+        > This is a blockquote.
+      `;
+      const body = `<section
+        id="includes"
+        data-include-format="markdown"
+        data-include="${generateDataUrl(includeBody)}"
+      ></section>`;
+
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+
+      const p = doc.querySelector("#includes > p");
+      expect(p).toBeTruthy();
+      expect(p.textContent.trim()).toBe("> This is not a blockquote.");
+
+      const blockquote = doc.querySelector("#includes > blockquote");
+      expect(blockquote).toBeTruthy();
+      expect(blockquote.textContent.trim()).toBe("This is a blockquote.");
+    });
+
+    describe("entities in code of included markdown (issue 4096)", () => {
+      const includeBody = [
+        "## Entities",
+        "",
+        "Span `&rightarrow;` and `&amp;rightarrow;` and `&amp;amp;rightarrow;`.",
+        "",
+        "Control `&amp;` and `&lt;` and `&gt;`.",
+        "",
+        "```",
+        "&rightarrow; &amp;rightarrow; &amp;",
+        "```",
+      ].join("\n");
+      const body = `<section id="wrap">
+        <div id="includes"
+          data-include="${generateDataUrl(includeBody)}"
+          data-include-format="markdown"
+          data-include-replace="true"></div>
+      </section>`;
+
+      for (const [pageKind, config] of [
+        ["is not markdown", null],
+        ["is markdown", { format: "markdown" }],
+      ]) {
+        it(`keeps entity text literal in code when the page ${pageKind}`, async () => {
+          const doc = await makeRSDoc(makeStandardOps(config, body));
+          const spans = Array.from(
+            doc.querySelectorAll("#wrap p code"),
+            c => c.textContent
+          );
+          expect(spans).toEqual([
+            "&rightarrow;",
+            "&amp;rightarrow;",
+            "&amp;amp;rightarrow;",
+            "&amp;",
+            "&lt;",
+            "&gt;",
+          ]);
+          const block = doc.querySelector("#wrap pre code");
+          expect(block.textContent.trim()).toBe(
+            "&rightarrow; &amp;rightarrow; &amp;"
+          );
+        });
+      }
+    });
+
     it("processes markdown with unescaped html code blocks", async () => {
       const includeBody = `
         ## Test
