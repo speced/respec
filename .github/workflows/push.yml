@@ -38,7 +38,7 @@ jobs:
         run: |
           timestamp=$(git show --no-patch --pretty='%cd' --date='format:%s')
           file_size=$(stat -c%s "builds/respec-w3c.js")
-          xfer_file_size=$(node -p 'require("node:zlib").brotliCompressSync(require("node:fs").readFileSync("builds/respec-w3c.js")).length')
+          xfer_file_size=$(node -e 'process.stdout.write(String(require("node:zlib").brotliCompressSync(require("node:fs").readFileSync("builds/respec-w3c.js")).length))')
           curl -L -X PUT "https://respec.org/respec/size" \
             -H "Authorization: $RESPEC_SECRET" \
             -s -w "HTTP Response Code: %{http_code}\n" \
