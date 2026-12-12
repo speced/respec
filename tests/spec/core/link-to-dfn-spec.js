@@ -10,14 +10,14 @@ describe("Core — Link to definitions", () => {
       <section>
         <h2>Test section</h2>
         <p>
-          <dfn data-dfn-for="[[Win dow]]">[[\\test]]</dfn>
-          <a data-link-for="[[Win dow]]" id="testAnchor">[[\\test]]</a>
+          <dfn data-dfn-for="Window">[[\\test]]</dfn>
+          <a data-link-for="Window" id="testAnchor">[[\\test]]</a>
       </section>`;
     const ops = makeStandardOps(null, bodyText);
     const doc = await makeRSDoc(ops);
     const a = doc.getElementById("testAnchor");
     expect(a).toBeTruthy();
-    expect(a.hash).toBe("#dfn-win-dow-test");
+    expect(a.hash).toBe("#dfn-test");
     const decodedHash = decodeURIComponent(a.hash);
     expect(doc.getElementById(decodedHash.slice(1))).toBeTruthy();
   });
@@ -43,6 +43,21 @@ describe("Core — Link to definitions", () => {
     const responseStateLink = doc.getElementById("responseState");
     expect(requestStateLink.hash).toBe("#dfn-request-state");
     expect(responseStateLink.hash).toBe("#dfn-response-state");
+  });
+
+  it("keeps the plain id of a term and prefixes only the one that shares its title", async () => {
+    const body = `
+      <section>
+        <h2>Test section</h2>
+        <p>
+          <dfn>state</dfn>
+          <dfn data-dfn-for="Request">state</dfn>
+        </p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const [plain, requestState] = doc.querySelectorAll("dfn");
+    expect(plain.id).toBe("dfn-state");
+    expect(requestState.id).toBe("dfn-request-state");
   });
 
   it("gives same-text dfns with different multi-word data-dfn-for values stable ids", async () => {
