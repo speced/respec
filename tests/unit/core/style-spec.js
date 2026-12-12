@@ -107,4 +107,22 @@ describe("Core - style", () => {
     expect(heading).toBeTruthy();
     expect(doc.defaultView.getComputedStyle(heading).left).toBe("0px");
   });
+
+  it("makes the header wrapper span the whole row of a wrapping flex section", async () => {
+    const doc = await makePluginDoc(["/src/core/style.js"], {
+      body: `
+        <section id="flex" style="display: flex; flex-wrap: wrap">
+          <div class="header-wrapper"><h4>Short</h4></div>
+          <p id="after">x</p>
+        </section>`,
+      style: "display: block; width: 600px",
+    });
+    const wrapperBox = doc
+      .querySelector(".header-wrapper")
+      .getBoundingClientRect();
+    const sectionBox = doc.getElementById("flex").getBoundingClientRect();
+    expect(wrapperBox.width).toBeCloseTo(sectionBox.width, 0);
+    const afterBox = doc.getElementById("after").getBoundingClientRect();
+    expect(afterBox.top).toBeGreaterThanOrEqual(wrapperBox.bottom - 1);
+  });
 });
