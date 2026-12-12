@@ -34,8 +34,8 @@ To run a single integration suite, rebuild first, then pass the describe block. 
 
 ```bash
 pnpm build:w3c
-npx jasmine-browser-runner runSpecs --config=tests/spec/jasmine-browser.mjs --filter="Core - Inlines"
-npx jasmine-browser-runner runSpecs --config=tests/unit/jasmine-browser.mjs
+pnpm test:integration --filter="Core - Inlines"
+pnpm test:unit
 ```
 
 `--filter` is a literal string match on a spec's full name. Alternation does not work, and only the last `--filter` counts, so run separate invocations instead.

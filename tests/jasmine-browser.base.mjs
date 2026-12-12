@@ -1,6 +1,6 @@
 // @ts-check
 // Shared jasmine-browser-runner settings for the unit and integration suites.
-// Run a suite with: npx jasmine-browser-runner runSpecs --config=tests/<suite>/jasmine-browser.mjs
+// Run a suite with: pnpm test:unit or pnpm test:integration
 import { LiveSpecReporter } from "./live-spec-reporter.mjs";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
