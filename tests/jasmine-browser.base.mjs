@@ -131,9 +131,9 @@ for (const helper of helpers) {
 
 /**
  * @param {string[]} specFiles
- * @param {string} configFile path of the config that calls this, for the seed hint
+ * @param {string} command how to run this suite, such as "pnpm test:unit", for the seed hint
  */
-export function createConfig(specFiles, configFile) {
+export function createConfig(specFiles, command) {
   return {
     // Resolve paths from the repository root, wherever the command runs from.
     projectBaseDir: root,
@@ -150,7 +150,7 @@ export function createConfig(specFiles, configFile) {
     // console reporter so failures and pending specs cannot carry over.
     useConsoleReporter: false,
     get reporters() {
-      return [new LiveSpecReporter(configFile), ...reporters];
+      return [new LiveSpecReporter(command, browser), ...reporters];
     },
   };
 }

@@ -9,6 +9,7 @@ const { ConsoleReporter } = createRequire(import.meta.url)(
 );
 
 const SLOW_SPEC_MS = 300;
+const BROWSER_FLAG = /^--browser=(.+)$/;
 const RESULT_LABEL = {
   passed: "ok",
   failed: "FAIL",
@@ -20,20 +21,26 @@ const toStdout = (...args) => process.stdout.write(format(...args));
 const discard = () => {};
 
 export class LiveSpecReporter extends ConsoleReporter {
-  /** @param {string} configFile this suite's config, so the seed hint can rerun it */
-  constructor(configFile) {
+  /**
+   * @param {string} command how to run this suite, such as "pnpm test:unit"
+   * @param {string} browser the browser the config chose
+   * @param {string[]} [argv] the runner's command line arguments
+   */
+  constructor(command, browser, argv = process.argv.slice(2)) {
     super();
-    if (!configFile) {
-      throw new Error("LiveSpecReporter needs the path of the config file.");
+    if (!command || !browser) {
+      throw new Error(
+        "LiveSpecReporter needs the command that runs the suite and its browser."
+      );
     }
-    // Same seed hint jasmine-browser-runner gives its own console reporter, but
-    // with the config and browser the run used, or the command cannot start.
+    // Print the browser the run used: the runner lets the last --browser= flag
+    // override the config, so reading only the config reruns another browser.
+    const [, flagged] =
+      argv.map(arg => arg.match(BROWSER_FLAG)).findLast(Boolean) ?? [];
+    const used = flagged ?? browser;
     this.configure({
-      randomSeedReproductionCmd: seed => {
-        const { BROWSERS } = process.env;
-        const browser = BROWSERS ? `BROWSERS=${BROWSERS} ` : "";
-        return `${browser}npx jasmine-browser-runner runSpecs --config=${configFile} --seed=${seed}`;
-      },
+      randomSeedReproductionCmd: seed =>
+        `${command} --seed=${seed} --browser=${used}`,
     });
   }
 

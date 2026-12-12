@@ -3,7 +3,6 @@ import { LiveSpecReporter } from "./live-spec-reporter.mjs";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.join(here, "..");
 
 /** The line the reporter prints after a run, for the seed `12345`. */
 function seedHint(reporter) {
@@ -16,46 +15,76 @@ function seedHint(reporter) {
 }
 
 describe("LiveSpecReporter seed hint", () => {
-  let savedBrowsers;
-  beforeEach(() => {
-    savedBrowsers = process.env.BROWSERS;
-    delete process.env.BROWSERS;
-  });
-  afterEach(() => {
-    if (savedBrowsers === undefined) delete process.env.BROWSERS;
-    else process.env.BROWSERS = savedBrowsers;
-  });
-
-  it("prints a command that names the config to run", () => {
+  it("prints a command that reruns the suite in the config's browser", () => {
     const output = seedHint(
-      new LiveSpecReporter("tests/x/jasmine-browser.mjs")
+      new LiveSpecReporter("pnpm test:x", "headlessChrome", [])
     );
     expect(output).toContain(
-      "(npx jasmine-browser-runner runSpecs --config=tests/x/jasmine-browser.mjs --seed=12345)"
+      "(pnpm test:x --seed=12345 --browser=headlessChrome)"
     );
   });
 
-  it("starts the command with the browser the run used", () => {
-    process.env.BROWSERS = "headlessFirefox";
+  it("prints the browser from the command line instead of the config's", () => {
+    const argv = ["--config=x.mjs", "--browser=headlessFirefox"];
     const output = seedHint(
-      new LiveSpecReporter("tests/x/jasmine-browser.mjs")
+      new LiveSpecReporter("pnpm test:x", "headlessChrome", argv)
     );
-    expect(output).toContain(
-      "(BROWSERS=headlessFirefox npx jasmine-browser-runner runSpecs"
-    );
+    expect(output).toContain("--browser=headlessFirefox)");
+    expect(output).not.toContain("headlessChrome");
   });
 
-  it("refuses to be created without a config file", () => {
-    expect(() => new LiveSpecReporter()).toThrowError(/config file/);
+  it("prints the last --browser flag, as the runner uses", () => {
+    const argv = ["--browser=safari", "--browser=headlessFirefox"];
+    const output = seedHint(
+      new LiveSpecReporter("pnpm test:x", "headlessChrome", argv)
+    );
+    expect(output).toContain("--browser=headlessFirefox)");
   });
 
-  for (const suite of ["unit", "spec"]) {
-    it(`names the real ${suite} config file`, async () => {
+  it("ignores a --browser flag with no value", () => {
+    const output = seedHint(
+      new LiveSpecReporter("pnpm test:x", "headlessChrome", ["--browser="])
+    );
+    expect(output).toContain("--browser=headlessChrome)");
+  });
+
+  it("refuses to be created without a command", () => {
+    expect(
+      () => new LiveSpecReporter(undefined, "headlessChrome")
+    ).toThrowError(/command/);
+  });
+
+  it("refuses to be created without a browser", () => {
+    expect(() => new LiveSpecReporter("pnpm test:x")).toThrowError(/browser/);
+  });
+
+  for (const [suite, command] of [
+    ["unit", "pnpm test:unit"],
+    ["spec", "pnpm test:integration"],
+  ]) {
+    it(`names the command that runs the real ${suite} suite`, async () => {
       const file = path.join(here, suite, "jasmine-browser.mjs");
       const { default: config } = await import(pathToFileURL(file).href);
       const [reporter] = config.reporters;
-      const [, printed] = seedHint(reporter).match(/--config=(\S+) /) ?? [];
-      expect(path.join(root, printed ?? "")).toBe(file);
+      expect(seedHint(reporter)).toContain(
+        `(${command} --seed=12345 --browser=`
+      );
     });
   }
+
+  it("maps the browser name CI sets in BROWSERS to the runner's name", async () => {
+    const saved = process.env.BROWSERS;
+    process.env.BROWSERS = "FirefoxHeadless";
+    try {
+      const base = path.join(here, "jasmine-browser.base.mjs");
+      const { createConfig } = await import(
+        `${pathToFileURL(base).href}?alias`
+      );
+      const [reporter] = createConfig(["x"], "pnpm test:x").reporters;
+      expect(seedHint(reporter)).toContain("--browser=headlessFirefox)");
+    } finally {
+      if (saved === undefined) delete process.env.BROWSERS;
+      else process.env.BROWSERS = saved;
+    }
+  });
 });
