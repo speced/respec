@@ -58,16 +58,16 @@ export default [
       "spaced-comment": ["error", "always", { block: { balanced: true } }],
     },
   },
-  // CommonJS files (tools, karma configs)
+  // CommonJS files (tools)
   {
     files: ["**/*.cjs"],
     languageOptions: {
       sourceType: "commonjs",
     },
   },
-  // Test files (headless.cjs and test-build.cjs also use jasmine)
+  // Test files (headless.cjs, test-build.cjs and live-spec-reporter.test.mjs also use jasmine)
   {
-    files: ["tests/**/*.js", "tests/**/*.cjs"],
+    files: ["tests/**/*.js", "tests/**/*.cjs", "tests/**/*.test.mjs"],
     plugins: { jasmine: jasminePlugin },
     languageOptions: {
       globals: {
