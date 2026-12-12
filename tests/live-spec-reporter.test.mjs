@@ -1,5 +1,5 @@
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { LiveSpecReporter } from "./live-spec-reporter.mjs";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -45,10 +45,14 @@ describe("LiveSpecReporter seed hint", () => {
     );
   });
 
+  it("refuses to be created without a config file", () => {
+    expect(() => new LiveSpecReporter()).toThrowError(/config file/);
+  });
+
   for (const suite of ["unit", "spec"]) {
     it(`names the real ${suite} config file`, async () => {
       const file = path.join(here, suite, "jasmine-browser.mjs");
-      const { default: config } = await import(file);
+      const { default: config } = await import(pathToFileURL(file).href);
       const [reporter] = config.reporters;
       const [, printed] = seedHint(reporter).match(/--config=(\S+) /) ?? [];
       expect(path.join(root, printed ?? "")).toBe(file);

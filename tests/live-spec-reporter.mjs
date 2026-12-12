@@ -23,6 +23,9 @@ export class LiveSpecReporter extends ConsoleReporter {
   /** @param {string} configFile this suite's config, so the seed hint can rerun it */
   constructor(configFile) {
     super();
+    if (!configFile) {
+      throw new Error("LiveSpecReporter needs the path of the config file.");
+    }
     // Same seed hint jasmine-browser-runner gives its own console reporter, but
     // with the config and browser the run used, or the command cannot start.
     this.configure({
