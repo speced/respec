@@ -60,6 +60,41 @@ describe("Core — Link to definitions", () => {
     expect(requestState.id).toBe("dfn-request-state");
   });
 
+  it("keeps the plain id when one dfn lists several data-dfn-for values", async () => {
+    const body = `<section><h2>Test section</h2><p><dfn data-dfn-for="Request, Response">state</dfn></p></section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("dfn").id).toBe("dfn-state");
+  });
+
+  it("treats data-dfn-for lists that differ only in spacing as the same", async () => {
+    const body = `
+      <section>
+        <h2>Test section</h2>
+        <p>
+          <dfn data-dfn-type="attribute" data-dfn-for="A, B">value</dfn>
+          <dfn data-dfn-type="method" data-dfn-for="A,B">value</dfn>
+        </p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const [first, second] = doc.querySelectorAll("dfn");
+    expect(first.id).toBe("dfn-value");
+    expect(second.id).toBe("dfn-value-0");
+  });
+
+  it("does not prefix a dfn because another one has an id of its own", async () => {
+    const body = `
+      <section>
+        <h2>Test section</h2>
+        <p>
+          <dfn id="my-own-id" data-dfn-for="Window">type</dfn>
+          <dfn data-dfn-for="Event">type</dfn>
+        </p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.getElementById("my-own-id")).toBeTruthy();
+    expect(doc.querySelectorAll("dfn")[1].id).toBe("dfn-type");
+  });
+
   it("gives same-text dfns with different multi-word data-dfn-for values stable ids", async () => {
     const wall = `<p><dfn data-export="" data-dfn-for="wall clock">unsafe current time</dfn></p>`;
     const monotonic = `<p><dfn data-export="" data-dfn-for="monotonic clock">unsafe current time</dfn></p>`;
