@@ -31,6 +31,24 @@ export async function run() {
   if (panels.querySelector(".dfn-panel-copy-btn")) {
     panels.append(createCopyIconSprite());
   }
+
+  /** @type {Map<string, boolean>} bibId -> whether a panel exists */
+  const hasBiblioPanel = new Map();
+  /** @type {NodeListOf<HTMLAnchorElement>} */
+  const bibrefLinks = document.querySelectorAll("a.bibref[href^='#bib-']");
+  for (const link of bibrefLinks) {
+    const bibId = link.hash.slice(1);
+    // Aliases share one bibId: create the panel once.
+    if (!hasBiblioPanel.has(bibId)) {
+      const panel = createBiblioPanel(bibId);
+      if (panel) panels.append(panel);
+      hasBiblioPanel.set(bibId, !!panel);
+    }
+    if (hasBiblioPanel.get(bibId)) {
+      link.setAttribute("aria-haspopup", "dialog");
+    }
+  }
+
   const firstScript = document.body.querySelector("script");
   if (firstScript) {
     firstScript.before(panels);
@@ -76,6 +94,48 @@ function createPanel(dfn) {
       </div>
       <p><b>Referenced in:</b></p>
       ${referencesToHTML(id, links)} ${linkingSyntaxesToHTML(dfn)}
+    </div>
+  `;
+  return panel;
+}
+
+/**
+ * Creates a popup panel showing the rendered references entry for `bibId`.
+ *
+ * @param {string} bibId e.g. "bib-html"
+ * @returns {HTMLElement | null}
+ */
+function createBiblioPanel(bibId) {
+  const dt = document.getElementById(bibId);
+  if (!dt) return null;
+  const dd = dt.nextElementSibling;
+  if (!dd || dd.tagName !== "DD") return null;
+  // Unresolved references render an error entry: a panel would only repeat it.
+  if (dd.querySelector(".respec-offending-element")) return null;
+
+  const panelId = `biblio-panel-for-${bibId}`;
+  const refKey = dt.textContent?.trim() ?? "";
+
+  /** @type {HTMLElement} */
+  const panel = html`
+    <div
+      class="dfn-panel"
+      id="${panelId}"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="Citation details for ${refKey}"
+    >
+      <span class="caret"></span>
+      <div>
+        <a
+          class="self-link"
+          href="#${bibId}"
+          aria-label="Go to reference ${refKey}. Activate to close this dialog."
+          >Reference</a
+        >
+      </div>
+      <p class="biblio-ref">${{ html: dd.innerHTML }}</p>
     </div>
   `;
   return panel;

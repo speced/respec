@@ -191,4 +191,7 @@ dfn {
   border: 0;
 }
 
+.dfn-panel .biblio-ref {
+  margin-top: 0.5em;
+}
 `;

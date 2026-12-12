@@ -47,6 +47,23 @@ function panelListener() {
         displayPanel(dfn, panel, coords);
         break;
       }
+      case "showBiblio": {
+        hidePanel(panel);
+        const bibLink = /** @type {HTMLAnchorElement | null} */ (
+          target.closest("a.bibref[href^='#bib-']")
+        );
+        if (!bibLink) break;
+        panel = document.getElementById(
+          `biblio-panel-for-${bibLink.hash.slice(1)}`
+        );
+        if (!panel) break;
+        event.preventDefault();
+        const bibCoords = deriveCoordinates(
+          /** @type {MouseEvent|KeyboardEvent} */ (event)
+        );
+        displayPanel(bibLink, panel, bibCoords);
+        break;
+      }
       case "dock": {
         if (panel) {
           panel.style.left = "";
@@ -99,9 +116,12 @@ function deriveAction(event) {
   if (target.closest("dfn:not([data-cite]), .index-term")) {
     return hitALink ? "none" : "show";
   }
+  if (target.closest("a.bibref[href^='#bib-']")) {
+    return "showBiblio";
+  }
   if (target.closest(".dfn-panel")) {
-    // Copy buttons keep the panel open regardless of docked state.
-    if (target.closest(".dfn-panel-copy-btn")) {
+    // Copy buttons and citation text keep the panel open regardless of docked state.
+    if (target.closest(".dfn-panel-copy-btn, .biblio-ref")) {
       return "none";
     }
     if (hitALink) {
