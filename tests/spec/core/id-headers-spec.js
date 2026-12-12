@@ -46,15 +46,21 @@ describe("Core - ID headers", () => {
       let ariaLabel = anchor.getAttribute("aria-label");
       expect(ariaLabel).toBe("Permalink for this Section");
 
-      const custom = doc.querySelector("#custom-id + a.self-link");
+      const custom = doc.querySelector(
+        "#custom-id > div.header-wrapper > h2 + a.self-link"
+      );
       ariaLabel = custom.getAttribute("aria-label");
       expect(ariaLabel).toBe("Permalink for Section 3.");
 
-      const appendix = doc.querySelector("#a1 + a.self-link");
+      const appendix = doc.querySelector(
+        "#a1 > div.header-wrapper > h2 + a.self-link"
+      );
       ariaLabel = appendix.getAttribute("aria-label");
       expect(ariaLabel).toBe("Permalink for Appendix A.");
 
-      const deepAppendix = doc.querySelector("#a2 + a.self-link");
+      const deepAppendix = doc.querySelector(
+        "#a2 > div.header-wrapper > h3 + a.self-link"
+      );
       ariaLabel = deepAppendix.getAttribute("aria-label");
       expect(ariaLabel).toBe("Permalink for Appendix A.1");
 
@@ -85,7 +91,7 @@ describe("Core - ID headers", () => {
       expect(test1.getAttribute("href")).toBe("#test-1");
 
       const test2 = doc.querySelector(
-        "#pass > div.header-wrapper > h2 + a.self-link"
+        "#custom-id > div.header-wrapper > h2 + a.self-link"
       );
       expect(test2.getAttribute("href")).toBe("#custom-id");
     });
@@ -94,6 +100,42 @@ describe("Core - ID headers", () => {
       const [h3, h4] = doc.querySelectorAll("#sotd h3, #sotd h4");
       expect(h3.id).toBe("level-3-heading");
       expect(h4.id).toBe("level-4-heading");
+    });
+  });
+
+  describe("custom heading ids", () => {
+    /**
+     * @param {Document} doc
+     * @param {string} id
+     */
+    function expectSingleId(doc, id) {
+      const withId = doc.querySelectorAll(`[id="${id}"]`);
+      expect(withId).withContext(`elements with id ${id}`).toHaveSize(1);
+      const [section] = withId;
+      expect(section.localName).toBe("section");
+      expect(section.querySelector("h2, h3").hasAttribute("id")).toBeFalse();
+      const selfLink = section.querySelector("a.self-link");
+      expect(selfLink.getAttribute("href")).toBe(`#${id}`);
+    }
+
+    it("puts the custom id of an HTML heading on its section only", async () => {
+      const body = `<section><h2 id="html-custom">Custom</h2></section>`;
+      const doc = await makeRSDoc(
+        makeStandardOps({ addSectionLinks: true }, body)
+      );
+      expectSingleId(doc, "html-custom");
+    });
+
+    it("puts the custom id of a markdown heading on its section only", async () => {
+      const body = `<section>
+
+## Sensitive Information {#hl-sensitive-information}
+
+</section>`;
+      const doc = await makeRSDoc(
+        makeStandardOps({ addSectionLinks: true, format: "markdown" }, body)
+      );
+      expectSingleId(doc, "hl-sensitive-information");
     });
   });
 });
