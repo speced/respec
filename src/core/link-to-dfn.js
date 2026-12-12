@@ -137,7 +137,12 @@ function collectDfns(title) {
   /** @type {Map<string, Map<string, HTMLElement>>} */
   const result = new Map();
   const duplicates = [];
-  for (const dfn of definitionMap.get(title) ?? []) {
+  const dfns = definitionMap.get(title) ?? [];
+  // Only a term defined for several different things needs its "for" in the
+  // id; every other term keeps the id it always had, so old links still work.
+  const needsFor =
+    new Set(Array.from(dfns, dfn => dfn.dataset.dfnFor ?? "")).size > 1;
+  for (const dfn of dfns) {
     const { dfnType = "dfn" } = dfn.dataset;
     const dfnFors = dfn.dataset.dfnFor?.split(",").map(s => s.trim()) ?? [""];
     for (const dfnFor of dfnFors) {
@@ -170,7 +175,7 @@ function collectDfns(title) {
       if ("idl" in dfn.dataset || dfnType !== "dfn") {
         result.get(dfnFor)?.set("idl", dfn);
       }
-      const idText = dfnFor ? `${dfnFor}-${title}` : title;
+      const idText = needsFor && dfnFor ? `${dfnFor}-${title}` : title;
       addId(dfn, "dfn", idText);
     }
   }
