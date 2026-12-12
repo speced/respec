@@ -170,11 +170,28 @@ function collectDfns(title) {
       if ("idl" in dfn.dataset || dfnType !== "dfn") {
         result.get(dfnFor)?.set("idl", dfn);
       }
-      addId(dfn, "dfn", title);
+      addLinkTargetId(dfn, title);
     }
   }
 
   return { result, duplicates };
+}
+
+/**
+ * @param {HTMLElement} dfn
+ * @param {string} title
+ */
+function addLinkTargetId(dfn, title) {
+  if (!/^h[2-6]$/.test(dfn.localName)) {
+    addId(dfn, "dfn", title);
+    return;
+  }
+  // Give a heading the same id core/structure would later give its section,
+  // so links, the table of contents, and section self-links share one anchor.
+  const { parentElement } = dfn;
+  const target =
+    !dfn.id && parentElement?.localName === "section" ? parentElement : dfn;
+  addId(target, "", dfn.textContent);
 }
 
 /**
@@ -234,7 +251,7 @@ function processAnchor(anchor, dfn, titleToDfns) {
     anchor.dataset.lt = lt[0] || dfn.textContent;
     noLocalMatch = true;
   } else if (anchor.dataset.idl !== "partial") {
-    anchor.href = `#${dfn.id}`;
+    anchor.href = `#${dfn.id || dfn.parentElement?.id}`;
     anchor.classList.add("internalDFN");
   } else {
     noLocalMatch = true;

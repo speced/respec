@@ -1,6 +1,11 @@
 "use strict";
 
-import { flushIframes, makeRSDoc, makeStandardOps } from "../SpecHelper.js";
+import {
+  flushIframes,
+  makeRSDoc,
+  makeStandardOps,
+  warningFilters,
+} from "../SpecHelper.js";
 
 describe("Core — Link to definitions", () => {
   afterAll(flushIframes);
@@ -403,5 +408,54 @@ describe("Core — Link to definitions", () => {
     // Check there is no element with __SPEC__ in its data-cite
     const corrupt = doc.querySelector("[data-cite*='__SPEC__']");
     expect(corrupt).toBeNull();
+  });
+
+  it("links [=term=] to a section through its heading's data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The Digital Credentials API</h2>
+        <p id="link">The [=API=].</p>
+      </section>
+      <section id="explicit">
+        <h2 data-local-lt="explicit section">Explicit id</h2>
+        <p id="explicit-link">See the [=explicit section=].</p>
+      </section>
+      <section>
+        <h2 id="own-id" data-local-lt="own id|own heading">Own id</h2>
+        <p id="own-links">[=own id=] and [=own heading=].</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+
+    const link = doc.querySelector("#link a");
+    const heading = [...doc.querySelectorAll("h2")].find(h =>
+      h.textContent.includes("The Digital Credentials API")
+    );
+    const section = heading.closest("section");
+    expect(link.hash).toBe(`#${section.id}`);
+    expect(link.classList).toContain("internalDFN");
+    const tocLink = doc.querySelector(`#toc a[href="#${section.id}"]`);
+    expect(tocLink).toBeTruthy();
+
+    expect(doc.querySelector("#explicit-link a").hash).toBe("#explicit");
+
+    const ownLinks = doc.querySelectorAll("#own-links a");
+    expect(ownLinks).toHaveSize(2);
+    ownLinks.forEach(a => expect(a.hash).toBe("#own-id"));
+
+    expect(warningFilters.filter("core/link-to-dfn")(doc)).toHaveSize(0);
+  });
+
+  it("does not make heading text linkable when the heading has data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The Digital Credentials API</h2>
+        <p id="link">[=The Digital Credentials API=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const link = doc.querySelector("#link a");
+    expect(link.hasAttribute("href")).toBeFalse();
+    expect(link.classList).not.toContain("internalDFN");
   });
 });
