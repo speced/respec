@@ -29,6 +29,15 @@ span.warning {
   font-size: smaller;
 }
 
+#issue-summary li.closed {
+  text-decoration: line-through;
+}
+
+#issue-summary li.closed a::after {
+  content: " (Closed)";
+  font-size: smaller;
+}
+
 .warning {
   border-color: #f11;
   border-color: var(--warning-border, #f11);
