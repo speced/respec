@@ -200,13 +200,13 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
   });
 
   for (const os of ["dark", "light"]) {
-    it(`lets the spec's --def-border and --defrow-border style the header on a ${os} OS`, async () => {
+    it(`lets the spec's --def-border and --idl-header-text style the header on a ${os} OS`, async () => {
       const page = await load({
         os,
         params: {
           ...OPT_IN,
           style:
-            ":root{--def-border:rgb(1,2,3)!important;--defrow-border:rgb(250,250,250)!important}",
+            ":root{--def-border:rgb(1,2,3)!important;--idl-header-text:rgb(250,250,250)!important}",
         },
       });
       const m = await measure(page, [".idlHeader", ".idlHeader a.self-link"]);
