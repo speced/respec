@@ -2,7 +2,7 @@
 // Parses an inline IDL string (`{{ idl string }}`)
 //  and renders its components as HTML
 
-import { htmlJoinComma, showError } from "./utils.js";
+import { codedJoinOr, htmlJoinComma, showError, showWarning } from "./utils.js";
 import { html } from "./import-maps.js";
 const idlPrimitiveRegex = /^[a-z]+(\s+[a-z]+)+\??$/; // {{unrestricted double?}} {{ double }}
 const exceptionRegex = /\B"([^"]*)"\B/; // {{ "SomeException" }}
@@ -30,6 +30,10 @@ const enumRegex = /^(\w+)\["([\w- ]*)"\]$/;
 const methodSplitRegex = /\.?(\w+\(.*\)$)/;
 const slotSplitRegex = /\/(.+)/;
 const isProbablySlotRegex = /\[\[.+\]\]/;
+
+/** Types that `renderAttribute` can use as a `!!type` suffix in `{{ }}` */
+const validTypeHints = new Set(["attribute", "const", "dict-member", "event"]);
+
 /**
  * @typedef {object} IdlBase
  * @property {"base"} type
@@ -275,13 +279,16 @@ function htmlArgMapper(str, i, array) {
 /**
  * Attribute: .identifier
  * @param {IdlAttribute} details
+ * @param {string} [typeHint]
  */
-function renderAttribute(details) {
+function renderAttribute(details, typeHint) {
   const { parent, identifier, renderParent } = details;
   const { identifier: linkFor } = parent || {};
+  const xrefType = typeHint || "attribute|dict-member|const";
+  const linkType = typeHint || "idl";
   const element = html`${renderParent ? "." : ""}<a
-      data-link-type="idl"
-      data-xref-type="attribute|dict-member|const"
+      data-link-type="${linkType}"
+      data-xref-type="${xrefType}"
       data-link-for="${linkFor}"
       data-xref-for="${linkFor}"
       ><code>${identifier}</code></a
@@ -369,9 +376,14 @@ function renderIdlPrimitiveType(details) {
  * @return {Node} html output
  */
 export function idlStringToHtml(str) {
+  let idl = str;
+  let typeHint = "";
+  if (str.includes("!!")) {
+    [idl, typeHint] = str.split("!!", 2).map(s => s.trim());
+  }
   let results;
   try {
-    results = parseInlineIDL(str);
+    results = parseInlineIDL(idl);
   } catch (error) {
     const el = html`<span>{{ ${str} }}</span>`;
     const title = "Error: Invalid inline IDL string.";
@@ -380,6 +392,18 @@ export function idlStringToHtml(str) {
       elements: [el],
     });
     return el;
+  }
+  if (typeHint && !validTypeHints.has(typeHint)) {
+    showWarning(
+      `Unsupported type hint "!!${typeHint}" in \`{{ ${str} }}\`. Falling back to default type resolution.`,
+      "core/inlines",
+      {
+        hint: `Supported types: ${codedJoinOr([...validTypeHints], {
+          quotes: true,
+        })}.`,
+      }
+    );
+    typeHint = "";
   }
   const render = html(document.createDocumentFragment());
   const output = [];
@@ -391,7 +415,7 @@ export function idlStringToHtml(str) {
         break;
       }
       case "attribute":
-        output.push(renderAttribute(details));
+        output.push(renderAttribute(details, typeHint));
         break;
       case "internal-slot":
         output.push(renderInternalSlot(details));
