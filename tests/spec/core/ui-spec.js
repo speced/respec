@@ -7,6 +7,21 @@ describe("Core - UI", () => {
   afterAll(flushIframes);
   beforeAll(seedGroupCache);
 
+  /**
+   * @param {EventTarget} target
+   * @param {Document} doc
+   * @param {string} key
+   */
+  function pressKey(target, doc, key) {
+    target.dispatchEvent(
+      new doc.defaultView.KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  }
+
   it("shows and hides the UI", async () => {
     const doc = await makeRSDoc(makeStandardOps());
     const ui = doc.defaultView.respecUI;
@@ -45,6 +60,20 @@ describe("Core - UI", () => {
     expect(closeButton.getAttribute("aria-label")).toBe("Close");
   });
 
+  it("resets aria-expanded when menu is closed by outside click", async () => {
+    const doc = await makeRSDoc(makeStandardOps(), null, "display: block");
+    const pill = doc.getElementById("respec-pill");
+    const menu = doc.getElementById("respec-menu");
+    pill.click();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(menu.hidden).toBe(false);
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    doc.body.click();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(menu.hidden).toBe(true);
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("shows errors", async () => {
     const doc = await makeRSDoc(makeStandardOps({ group: "webapps" }));
     const ui = doc.defaultView.respecUI;
@@ -79,5 +108,118 @@ describe("Core - UI", () => {
     ui.warning("test 2");
     expect(button.textContent).toBe("2");
     expect(button.getAttribute("aria-label")).toBe("2 ReSpec Warnings");
+  });
+
+  describe("keyboard navigation", () => {
+    async function openMenu() {
+      const doc = await makeRSDoc(makeStandardOps(), null, "display: block");
+      const menu = doc.getElementById("respec-menu");
+      const pill = doc.getElementById("respec-pill");
+      pill.click();
+      await new Promise(resolve => setTimeout(resolve));
+      const buttons = [...menu.querySelectorAll("button:not([disabled])")];
+      expect(buttons.length).toBeGreaterThan(2);
+      return { doc, menu, pill, buttons };
+    }
+
+    it("moves focus down with ArrowDown", async () => {
+      const { doc, menu, buttons } = await openMenu();
+      buttons[0].focus();
+
+      pressKey(menu, doc, "ArrowDown");
+      expect(doc.activeElement).toBe(buttons[1]);
+
+      pressKey(menu, doc, "ArrowDown");
+      expect(doc.activeElement).toBe(buttons[2]);
+    });
+
+    it("wraps from the last item to the first with one ArrowDown", async () => {
+      const { doc, menu, buttons } = await openMenu();
+      buttons[buttons.length - 1].focus();
+
+      pressKey(menu, doc, "ArrowDown");
+      expect(doc.activeElement).toBe(buttons[0]);
+    });
+
+    it("moves focus up with ArrowUp and wraps around", async () => {
+      const { doc, menu, buttons } = await openMenu();
+      buttons[0].focus();
+
+      pressKey(menu, doc, "ArrowUp");
+      expect(doc.activeElement).toBe(buttons[buttons.length - 1]);
+
+      pressKey(menu, doc, "ArrowUp");
+      expect(doc.activeElement).toBe(buttons[buttons.length - 2]);
+    });
+
+    it("moves focus to the last item with ArrowUp when no item has focus", async () => {
+      const { doc, menu, buttons } = await openMenu();
+      doc.activeElement.blur();
+      expect(buttons).not.toContain(doc.activeElement);
+
+      pressKey(menu, doc, "ArrowUp");
+      expect(doc.activeElement).toBe(buttons[buttons.length - 1]);
+    });
+
+    it("moves focus to first item with Home", async () => {
+      const { doc, menu, buttons } = await openMenu();
+      buttons[2].focus();
+
+      pressKey(menu, doc, "Home");
+      expect(doc.activeElement).toBe(buttons[0]);
+    });
+
+    it("moves focus to last item with End", async () => {
+      const { doc, menu, buttons } = await openMenu();
+      buttons[0].focus();
+
+      pressKey(menu, doc, "End");
+      expect(doc.activeElement).toBe(buttons[buttons.length - 1]);
+    });
+
+    it("closes the menu and focuses the pill on Escape", async () => {
+      const { doc, menu, pill } = await openMenu();
+      expect(menu.hidden).toBe(false);
+      expect(pill.getAttribute("aria-expanded")).toBe("true");
+
+      pressKey(menu, doc, "Escape");
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(menu.hidden).toBe(true);
+      expect(pill.getAttribute("aria-expanded")).toBe("false");
+      expect(doc.activeElement).toBe(pill);
+    });
+  });
+
+  describe("modal aria-expanded", () => {
+    async function openErrorModal() {
+      const doc = await makeRSDoc(makeStandardOps());
+      doc.defaultView.respecUI.error("<p>test error</p>");
+      const errorButton = doc.getElementById("respec-pill-error");
+      expect(errorButton).toBeTruthy();
+      errorButton.click();
+      await new Promise(resolve => setTimeout(resolve));
+      expect(errorButton.getAttribute("aria-expanded")).toBe("true");
+      expect(doc.querySelector(".respec-modal")).toBeTruthy();
+      return { doc, errorButton };
+    }
+
+    it("resets aria-expanded on error pill when modal is closed via close button", async () => {
+      const { doc, errorButton } = await openErrorModal();
+      const closeBtn = doc.querySelector(".close-button");
+      expect(closeBtn).toBeTruthy();
+      closeBtn.click();
+      await new Promise(resolve => setTimeout(resolve));
+      expect(doc.querySelector(".respec-modal")).toBeNull();
+      expect(errorButton.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("resets aria-expanded on error pill when modal is closed via Escape", async () => {
+      const { doc, errorButton } = await openErrorModal();
+      pressKey(doc, doc, "Escape");
+      await new Promise(resolve => setTimeout(resolve));
+      expect(doc.querySelector(".respec-modal")).toBeNull();
+      expect(errorButton.getAttribute("aria-expanded")).toBe("false");
+    });
   });
 });
