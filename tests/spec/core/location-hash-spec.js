@@ -29,6 +29,9 @@ describe("Core — Location Hash", () => {
       ["#dfn-unsafe-current-time", "#dfn-window-unsafe-current-time"],
       ["#dfn-unsafe-current-time-0", "#dfn-worker-unsafe-current-time"],
       ["#dfn-unsafe-current-time-1", "#dfn-global-unsafe-current-time"],
+      // "ready state" also ends in "state" but is a different term.
+      ["#dfn-state", "#dfn-request-state"],
+      ["#dfn-state-0", "#dfn-response-state"],
     ]) {
       it(`recovers legacy dfn hash ${legacyHash}`, async () => {
         const doc = await makeRSDoc(ops, `${legacyIndexedURL}${legacyHash}`);
