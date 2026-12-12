@@ -377,7 +377,7 @@ async function preflight() {
   } catch {
     errors.push(
       "Puppeteer Chrome not found (required by respec2html).\n" +
-        "    Install: npx puppeteer browsers install chrome"
+        "    Install: pnpm exec puppeteer browsers install chrome"
     );
   }
 
