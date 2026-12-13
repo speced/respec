@@ -72,7 +72,14 @@ const l10n = getIntlData(localizationStrings);
  */
 function parseConfigURL(option, value, check) {
   const key = `[github.${option}]`;
-  const url = URL.parse(value);
+  // URL.parse is missing before Chrome 126, Firefox 126 and Safari 18.
+  /** @type {URL | null} */
+  let url = null;
+  try {
+    url = new URL(value);
+  } catch {
+    // Reported below as an invalid URL.
+  }
   if (!url) {
     rejectGithubPromise(docLink`${key} is not a valid URL. (${value}).`);
     return null;
