@@ -177,7 +177,7 @@ describe("Core - right-to-left documents", () => {
     eachDir("floats the warning icon to the start of the title", (doc, dir) => {
       const title = doc.querySelector("#w1 .warning-title");
       const range = doc.createRange();
-      range.selectNodeContents(title.querySelector("span"));
+      range.selectNodeContents(title);
       const text = range.getBoundingClientRect();
       const box = title.getBoundingClientRect();
       const gap = dir === "rtl" ? box.right - text.right : text.left - box.left;
