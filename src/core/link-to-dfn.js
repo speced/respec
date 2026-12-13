@@ -280,7 +280,7 @@ function findMatchingDfn(anchor, titleToDfns) {
     const dfn =
       exact(byType, isScoped, !!parent) ??
       exact(alias, true) ??
-      (byType && linkType ? byType.get("dfn") : undefined);
+      (linkType ? (byType?.get("dfn") ?? alias?.get("dfn")) : undefined);
     if (dfn) return dfn;
     if (!byType || parent) continue;
     if (!split(target.title)) return undefined;

@@ -591,13 +591,17 @@ describe("Core — Link to definitions", () => {
     expect(href).toBe("#d2");
   });
 
-  it("does not widen a typed link to a plain slash alias", async () => {
-    const body = `<section>
-        <p><dfn id="d1" data-lt="Foo/bar">bar alias</dfn></p>
-        <section data-link-for="Foo"><p id="t"><a data-link-type="attribute">bar</a></p></section></section>`;
+  it("resolves a typed link to a plain slash dfn through its scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="script/src">The src attribute</dfn></p>
+        <section data-link-for="script"><p id="link-test"><a data-link-type="element-attr">src</a></p></section>
+        <p id="ref-test">[^ script/src ^]</p>
+      </section>
+    `;
     const doc = await makeRSDoc(makeStandardOps(null, body));
-    const href = doc.querySelector("#t a").getAttribute("href");
-    expect(href).not.toBe("#d1");
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    expect(doc.querySelector("#ref-test a").hash).toBe("#d1");
   });
 
   it("keeps slash alias types apart per scope spelling", async () => {
