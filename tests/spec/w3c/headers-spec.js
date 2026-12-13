@@ -1754,9 +1754,10 @@ describe("W3C — Headers", () => {
         const ops = makeStandardOps({
           shortName: "some-report",
           specStatus,
-          group: "wicg",
+          group: specStatus.startsWith("BG-") ? "publishingbg" : "wicg",
         });
         const doc = await makeRSDoc(ops);
+        expect(doc.defaultView.respecConfig.specStatus).toBe(specStatus);
         expect(contains(doc, "dt", "Latest published version:")).toHaveSize(0);
       });
     }
