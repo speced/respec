@@ -708,6 +708,20 @@ describe("Core - Utils", () => {
 
         dfn.remove();
       });
+
+      it("keeps a non-breaking space enum value alias exact", () => {
+        const dfn = document.createElement("dfn");
+        dfn.dataset.dfnType = "enum-value";
+        dfn.dataset.lt = '"a b"|a\u00a0b';
+        dfn.textContent = '"a\u00a0b"';
+        document.body.appendChild(dfn);
+
+        const titles = utils.getDfnTitles(dfn);
+        expect(titles).toContain("a\u00a0b");
+        expect(titles).not.toContain("a b");
+
+        dfn.remove();
+      });
     });
 
     describe("getElementIndentation", () => {

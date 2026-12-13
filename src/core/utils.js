@@ -509,10 +509,15 @@ export function getTextNodes(el, exclusions = [], options = { wsNodes: true }) {
  * That attribute is added by this method to `<dfn>` elements, so subsequent
  * calls to this method will return the `data-lt` based list.
  * @param {HTMLElement} elem
+ * @param {string | null} [claimedValue] the enum value the caller claimed for a quoted dfn
  * @returns {String[]} array of title strings
  */
-export function getDfnTitles(elem) {
+export function getDfnTitles(elem, claimedValue) {
   const titleSet = new Set();
+  const enumValue =
+    elem.dataset.dfnType === "enum-value"
+      ? (claimedValue ?? getQuotedEnumValue(elem))
+      : null;
   // data-lt-noDefault avoid using the text content of a definition
   // in the definition list.
   // ltNodefault is === "data-lt-noDefault"... someone screwed up 😖
@@ -522,7 +527,9 @@ export function getDfnTitles(elem) {
     // prefer @data-lt for the list of title aliases
     elem.dataset.lt
       .split("|")
-      .map(item => norm(item))
+      // norm() would collapse a non-breaking space in a claimed enum value
+      // into a plain space, which names a different value.
+      .map(item => (item === enumValue ? item : norm(item)))
       .forEach(item => titleSet.add(item));
   } else if (
     elem.childNodes.length === 1 &&
@@ -538,8 +545,7 @@ export function getDfnTitles(elem) {
   titleSet.add(normText);
 
   // Also register the unquoted form so the IDL block and {{ Enum/"value" }} find <dfn>"value"</dfn>.
-  const enumValue = getQuotedEnumValue(elem);
-  if (elem.dataset.dfnType === "enum-value" && enumValue !== null) {
+  if (enumValue !== null) {
     titleSet.add(enumValue === "" ? "the-empty-string" : enumValue);
   }
   titleSet.delete("");
@@ -560,18 +566,22 @@ export function getDfnTitles(elem) {
  * Returns the unquoted value of a <dfn>"value"</dfn> that may stand for an enum
  * value, or null when its text, data-cite or data-lt opt it out. The empty
  * string returns "" and only when the text is exactly '""'.
+ * The exact text wins over its whitespace-collapsed form when isExact accepts
+ * it; by default that means data-lt already lists it.
  * @param {HTMLElement} dfn
+ * @param {(exactValue: string) => boolean} [isExact]
  * @returns {string | null}
  */
-export function getQuotedEnumValue(dfn) {
+export function getQuotedEnumValue(dfn, isExact) {
   const quoted = norm(dfn.textContent);
   if (!/^"[^"]*"$/.test(quoted) || "cite" in dfn.dataset) return null;
   // Plain spaces inside the quotes stay exact, but any other whitespace
   // (newline, tab, nbsp...) and its neighbors is one space, as norm() did.
-  const value = dfn.textContent
-    .trim()
-    .slice(1, -1)
-    .replace(/\s*[^\S ]\s*/g, " ");
+  const exactValue = dfn.textContent.trim().slice(1, -1);
+  const collapsed = exactValue.replace(/\s*[^\S ]\s*/g, " ");
+  const listedInLt = (/** @type {string} */ lt) =>
+    (dfn.dataset.lt || "").split("|").includes(lt);
+  const value = (isExact ?? listedInLt)(exactValue) ? exactValue : collapsed;
   // Whitespace outside the quotes (<dfn> "" </dfn>) is not the empty string.
   if (value === "" && dfn.textContent !== '""') return null;
   const lookupKey = value === "" ? "the-empty-string" : value;
