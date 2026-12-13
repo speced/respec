@@ -217,8 +217,23 @@ export function getTermFromElement(elem, { isIDL = false } = {}) {
 }
 
 /**
+ * @param {string} spec
+ */
+function stripVersionSuffix(spec) {
+  return spec.replace(/-\d+$/, "");
+}
+
+/**
  * Get spec context as a fallback chain, where each level (sub-array) represents
  * decreasing priority.
+ *
+ * For versioned spec names (e.g. "service-workers-1"), the unversioned form
+ * ("service-workers") is added as a **separate lower-priority level** rather
+ * than at the same level.  Keeping them at different levels avoids returning
+ * two results for the same term when the xref data indexes the definition under
+ * both the versioned and unversioned shortname, which would otherwise trigger a
+ * spurious "ambiguous dfn" error.
+ *
  * @param {HTMLElement} elem
  */
 function getSpecContext(elem) {
@@ -236,6 +251,14 @@ function getSpecContext(elem) {
     const cites = cite.split(/\s+/).filter(s => s);
     if (cites.length) {
       specs.push(cites);
+      // Add the unversioned forms (e.g. "service-workers" for "service-workers-1")
+      // at a lower priority so the server only falls back to them when the
+      // versioned name yields no result.  This prevents ambiguous-dfn errors if
+      // a term is indexed under both shortname variants.
+      const unversioned = getUnversionedFallbacks(cites);
+      if (unversioned.length) {
+        specs.push(unversioned);
+      }
     }
     if (dataciteElem === elem) break;
     dataciteElem = dataciteElem.parentElement?.closest("[data-cite]") ?? null;
@@ -254,11 +277,24 @@ function getSpecContext(elem) {
     ];
     if (inlineRefList.length) {
       specs.push(inlineRefList);
+      const unversioned = getUnversionedFallbacks(inlineRefList);
+      if (unversioned.length) {
+        specs.push(unversioned);
+      }
     }
   }
 
   const uniqueSpecContext = dedupeSpecContext(specs);
   return uniqueSpecContext;
+}
+
+/**
+ * Returns specs whose unversioned form differs from the original,
+ * e.g., ["css-grid-2"] → ["css-grid"] (excluding "css-grid-2" itself).
+ * @param {string[]} specs
+ */
+function getUnversionedFallbacks(specs) {
+  return [...new Set(specs.map(stripVersionSuffix)).difference(new Set(specs))];
 }
 
 /**

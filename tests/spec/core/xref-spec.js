@@ -266,10 +266,12 @@ describe("Core — xref", () => {
     expect(offendingElements).toHaveSize(0);
   });
 
-  it("resolves terms with versioned data-cite on container", async () => {
+  it("strips version suffix from data-cite in spec context", async () => {
     // Regression test for https://github.com/speced/respec/issues/5224.
-    // Using a versioned shortname (e.g. SERVICE-WORKERS-1) must resolve the
-    // term without producing an "ambiguous dfn" error.
+    // Using a versioned shortname (e.g. SERVICE-WORKERS-1) must:
+    //   1. still resolve the term (unversioned fallback is used if needed), and
+    //   2. NOT produce an "ambiguous dfn" error even if the xref data indexes
+    //      the definition under both the versioned and unversioned shortname.
     const errors = errorFilters.filter("core/xref");
     const body = `
       <section data-cite="service-workers-1" id="test">
@@ -288,6 +290,41 @@ describe("Core — xref", () => {
     expect(
       xrefErrors.filter(e => e.message.includes("service worker"))
     ).toEqual([]);
+  });
+
+  it("resolves terms with unversioned data-cite on container", async () => {
+    const body = `
+      <section data-cite="service-workers" id="test">
+        <p><a id="link">service worker</a></p>
+      </section>
+    `;
+    const config = { xref: true, localBiblio };
+    const ops = makeStandardOps(config, body);
+    const doc = await makeRSDoc(ops);
+
+    const link = doc.getElementById("link");
+    expect(link.classList).not.toContain("respec-offending-element");
+    expect(link.href).toContain("service-workers");
+  });
+
+  it("sends one context level when nested ancestors repeat the same data-cite", async () => {
+    // The fixture is keyed by the hash of a query whose context is [["infra"]].
+    // An empty second level changes the hash and leaves the link unresolved.
+    const body = `
+      <section data-cite="infra">
+        <section data-cite="infra">
+          <p><a id="link">list</a></p>
+        </section>
+      </section>
+    `;
+    const config = {
+      xref: { url: `${location.origin}/tests/data/xref/dedupe-context.json` },
+      localBiblio,
+    };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+    expect(doc.getElementById("link").href).toBe(
+      "https://infra.spec.whatwg.org/#list"
+    );
   });
 
   it("shows data-cite hint in error when spec shortname is wrong", async () => {
