@@ -1618,6 +1618,20 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
       expect(warnings).toHaveSize(0);
     });
 
+    it("does not warn when the partial dfn is an externalDFN", async () => {
+      const warnings = await getPartialWarnings(`
+        <section>
+          <pre class="idl">
+            partial interface ExternalPartial {
+              undefined doStuff();
+            };
+          </pre>
+          <p><dfn class="externalDFN">ExternalPartial</dfn></p>
+        </section>
+      `);
+      expect(warnings).toHaveSize(0);
+    });
+
     it("warns when the only non-partial declaration is inside an IDL comment", async () => {
       const warnings = await getPartialWarnings(`
         <section>

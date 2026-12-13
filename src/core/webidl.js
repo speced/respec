@@ -153,7 +153,8 @@ function defineIdlName(escaped, data, parent) {
     if (!data.partial) {
       if (!dfn.matches("[data-noexport]")) dfn.dataset.export = "";
       dfn.dataset.dfnType = linkType;
-    } else if (!dfn.dataset.cite) {
+    } else if (!dfn.dataset.cite && !dfn.classList.contains("externalDFN")) {
+      // core/xref adds data-cite to dfn.externalDFN only after this module runs.
       partialDfns.set(dfn, data);
     }
     decorateDfn(dfn, data, parentName, name);
