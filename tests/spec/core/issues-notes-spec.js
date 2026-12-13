@@ -306,8 +306,10 @@ describe("Core — Issues and Notes", () => {
       "line-through"
     );
     expect(getComputedStyle(closedItem).opacity).toBe("1");
-    expect(getComputedStyle(closedLink, "::after").content).toContain(
-      "(Closed)"
+    expect(closedLink.textContent).toContain("(Closed)");
+    // The label is text in the page, so a translation can replace it.
+    expect(getComputedStyle(closedLink, "::after").content).not.toContain(
+      "Closed"
     );
     for (const id of [
       "issue-container-number-1540",
@@ -320,9 +322,7 @@ describe("Core — Issues and Notes", () => {
       expect(getComputedStyle(item).textDecorationLine)
         .withContext(id)
         .toBe("none");
-      expect(getComputedStyle(link, "::after").content)
-        .withContext(id)
-        .not.toContain("(Closed)");
+      expect(link.textContent).withContext(id).not.toContain("(Closed)");
     }
 
     const issueDiv404 = doc.getElementById("this-is-404");

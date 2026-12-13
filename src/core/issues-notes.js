@@ -19,6 +19,7 @@ export const name = "core/issues-notes";
 
 const localizationStrings = {
   en: {
+    closed: "(Closed)",
     editors_note: "Editor's note",
     feature_at_risk: "(Feature at Risk) Issue",
     issue: "Issue",
@@ -289,8 +290,12 @@ function createIssueSummaryEntry(
   const title = report.title
     ? html`<span style="text-transform: none">: ${report.title}</span>`
     : "";
+  // Text in the DOM, not a CSS ::after, so it can be translated.
+  const status = isClosed
+    ? html`<span class="closed-status"> ${l10n.closed}</span>`
+    : "";
   return html`<li class="${isClosed ? "closed" : null}">
-    <a href="${`#${id}`}">${issueNumberText}</a>${title}
+    <a href="${`#${id}`}">${issueNumberText}${status}</a>${title}
   </li>`;
 }
 

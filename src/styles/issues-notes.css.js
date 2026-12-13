@@ -33,8 +33,7 @@ span.warning {
   text-decoration: line-through;
 }
 
-#issue-summary li.closed a::after {
-  content: " (Closed)";
+#issue-summary li.closed .closed-status {
   font-size: smaller;
 }
 
