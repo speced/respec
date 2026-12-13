@@ -177,6 +177,56 @@ describe("Core — Grammar Boxes", () => {
     });
   }
 
+  for (const [name, markup, expected] of [
+    [
+      "text next to a code element",
+      `<pre class="abnf nohighlight">rule = <code>"a"</code></pre>`,
+      'rule = "a"',
+    ],
+    [
+      "two sibling code elements",
+      `<pre class="abnf nohighlight"><code>r1 = "a"</code>\n<code>r2 = "b"</code></pre>`,
+      'r1 = "a"\nr2 = "b"',
+    ],
+    [
+      "only the later code element marked nohighlight",
+      `<pre class="abnf"><code>r1 = "a"</code>\n<code class="nohighlight">r2 = "b"</code></pre>`,
+      'r1 = "a"\nr2 = "b"',
+    ],
+  ]) {
+    it(`keeps all the text with ${name}`, async () => {
+      const doc = await makeRSDoc(makeStandardOps(null, markup));
+      const codes = doc.querySelectorAll("pre.abnf > code");
+      expect(codes).toHaveSize(1);
+      expect(codes[0].textContent.trim()).toBe(expected);
+      expect(hasHighlight(codes[0])).toBeNull();
+    });
+  }
+
+  it("reuses a sole code element and drops the whitespace around it", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<pre class="abnf nohighlight">\n  <code id="keep">${abnfRule}</code>\n</pre>`
+      )
+    );
+    const pre = doc.querySelector("pre.abnf");
+    expect(doc.getElementById("keep").parentElement).toBe(pre);
+    expect(doc.getElementById("keep").textContent).toBe(abnfRule);
+  });
+
+  it("keeps an authored class on a reused code element", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<pre class="abnf"><code class="custom">${abnfRule}</code></pre>`
+      )
+    );
+    const code = doc.querySelector("pre.abnf > code");
+    expect(code.classList.contains("custom")).toBe(true);
+    expect(code.classList.contains("abnf")).toBe(true);
+  });
+
   it("keeps a child code.nohighlight unhighlighted", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(

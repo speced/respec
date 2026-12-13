@@ -27,11 +27,22 @@ export async function run() {
     );
     addHashId(pre, `${lang}-block`);
 
-    // core/highlight only picks up `pre > code`. Reuse an authored wrapper and
-    // move the original nodes so ids, links and dfns survive.
-    let code = pre.querySelector(":scope > code");
-    if (!code) {
+    // core/highlight only picks up `pre > code`. Reuse an authored code only
+    // when it is the pre's sole content (surrounding whitespace is dropped);
+    // otherwise move every original node so ids, links, dfns and siblings survive.
+    const only = pre.firstElementChild;
+    /** @type {Element} */
+    let code;
+    if (
+      only?.localName === "code" &&
+      pre.children.length === 1 &&
+      pre.textContent?.trim() === only.textContent?.trim()
+    ) {
+      code = only;
+    } else {
+      const noHighlight = pre.querySelector(":scope > code.nohighlight");
       code = document.createElement("code");
+      if (noHighlight) code.classList.add("nohighlight");
       code.append(...pre.childNodes);
     }
     code.classList.add(lang);
