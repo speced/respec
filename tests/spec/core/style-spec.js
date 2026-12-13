@@ -16,11 +16,12 @@ describe("Core — Style", () => {
         <p id="after">Following paragraph.</p>
       </section>`;
     const ops = makeStandardOps({ addSectionLinks: true }, body);
-    const doc = await makeRSDoc(ops, null, "display: block");
+    const doc = await makeRSDoc(ops, null, "display: block; width: 600px");
     const section = doc.getElementById("flex-section");
     const wrapper = section.querySelector(":scope > .header-wrapper");
     const after = doc.getElementById("after");
     const sectionWidth = section.getBoundingClientRect().width;
+    expect(sectionWidth).toBeGreaterThan(0);
     expect(wrapper.getBoundingClientRect().width).toBeCloseTo(sectionWidth, 0);
     expect(after.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       wrapper.getBoundingClientRect().bottom
