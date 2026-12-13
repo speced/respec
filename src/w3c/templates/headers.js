@@ -293,9 +293,7 @@ export default (conf, options) => {
                 <dd>
                   ${
                     conf.latestVersion
-                      ? html`<a dir="auto" href="${conf.latestVersion}"
-                          >${iri.latestVersion}</a
-                        >`
+                      ? urlLink(conf.latestVersion, iri.latestVersion)
                       : "none"
                   }
                 </dd>`
@@ -305,9 +303,7 @@ export default (conf, options) => {
           conf.edDraftURI
             ? html`
                 <dt>${l10n.latest_editors_draft}</dt>
-                <dd>
-                  <a dir="auto" href="${conf.edDraftURI}">${iri.edDraftURI}</a>
-                </dd>
+                <dd>${urlLink(conf.edDraftURI, iri.edDraftURI)}</dd>
               `
             : ""
         }
@@ -316,11 +312,7 @@ export default (conf, options) => {
             ? html`<dt>${l10n.history}</dt>
                 ${
                   conf.historyURI
-                    ? html`<dd>
-                        <a dir="auto" href="${conf.historyURI}"
-                          >${iri.historyURI}</a
-                        >
-                      </dd>`
+                    ? html`<dd>${urlLink(conf.historyURI, iri.historyURI)}</dd>`
                     : ""
                 }
                 ${
@@ -341,11 +333,7 @@ export default (conf, options) => {
           conf.testSuiteURI
             ? html`
                 <dt>${l10n.test_suite}</dt>
-                <dd>
-                  <a dir="auto" href="${conf.testSuiteURI}"
-                    >${conf.testSuiteURI}</a
-                  >
-                </dd>
+                <dd>${urlLink(conf.testSuiteURI, conf.testSuiteURI)}</dd>
               `
             : ""
         }
@@ -354,9 +342,7 @@ export default (conf, options) => {
             ? html`
                 <dt>${l10n.implementation_report}</dt>
                 <dd>
-                  <a dir="auto" href="${conf.implementationReportURI}"
-                    >${conf.implementationReportURI}</a
-                  >
+                  ${urlLink(conf.implementationReportURI, conf.implementationReportURI)}
                 </dd>
               `
             : ""
@@ -365,7 +351,7 @@ export default (conf, options) => {
           conf.prevED
             ? html`
                 <dt>${l10n.prev_editor_draft}</dt>
-                <dd><a dir="auto" href="${conf.prevED}">${conf.prevED}</a></dd>
+                <dd>${urlLink(conf.prevED, conf.prevED)}</dd>
               `
             : ""
         }
@@ -373,11 +359,7 @@ export default (conf, options) => {
           conf.showPreviousVersion
             ? html`
                 <dt>${l10n.prev_version}</dt>
-                <dd>
-                  <a dir="auto" href="${conf.prevVersion}"
-                    >${iri.prevVersion}</a
-                  >
-                </dd>
+                <dd>${urlLink(conf.prevVersion, iri.prevVersion)}</dd>
               `
             : ""
         }
@@ -387,19 +369,11 @@ export default (conf, options) => {
             : conf.isRec
               ? html`
                   <dt>${l10n.prev_recommendation}</dt>
-                  <dd>
-                    <a dir="auto" href="${conf.prevRecURI}"
-                      >${conf.prevRecURI}</a
-                    >
-                  </dd>
+                  <dd>${urlLink(conf.prevRecURI, conf.prevRecURI)}</dd>
                 `
               : html`
                   <dt>${l10n.latest_recommendation}</dt>
-                  <dd>
-                    <a dir="auto" href="${conf.prevRecURI}"
-                      >${conf.prevRecURI}</a
-                    >
-                  </dd>
+                  <dd>${urlLink(conf.prevRecURI, conf.prevRecURI)}</dd>
                 `
         }
         ${
@@ -531,6 +505,16 @@ export function renderMailingList(conf) {
     >)`;
 
   return html`<dd>${mailingListLink} ${emailSubject} ${archiveLink}</dd>`;
+}
+
+/**
+ * A URL shown as link text keeps its left-to-right order, and its trailing
+ * slash, inside a right-to-left document.
+ * @param {string | null | undefined} href
+ * @param {string | null | undefined} text
+ */
+function urlLink(href, text) {
+  return html`<a dir="auto" href="${href}">${text}</a>`;
 }
 
 /** @param {Conf} conf */
