@@ -383,7 +383,7 @@ export default css`
 
 .respec-iframe + a[href] {
   font-size: 0.9rem;
-  float: right;
+  float: inline-end;
   margin: 0 0.5em 0.5em;
   border-bottom-width: 1px;
 }
