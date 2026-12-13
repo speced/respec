@@ -202,7 +202,8 @@ aside.example .marker > a.self-link {
   min-width: 44px;
   min-height: 44px;
   text-align: center;
-  padding: 0.5em 1em;
+  padding-inline: 1em;
+  padding-block: 0.5em;
   padding-block: max(0.5em, calc((44px - 1lh) / 2));
   text-decoration: none;
 }

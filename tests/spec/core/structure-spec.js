@@ -381,6 +381,18 @@ describe("Core - Structure", () => {
     }
   });
 
+  it("keeps 1em of inline-axis padding on the back to top link in vertical writing modes", async () => {
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const anchor = doc.querySelector("#back-to-top a");
+    doc.defaultView.frameElement.style.display = "block";
+    doc.body.style.fontSize = "16px";
+    anchor.style.writingMode = "vertical-rl";
+    const style = doc.defaultView.getComputedStyle(anchor);
+    // In vertical-rl the inline axis is vertical.
+    expect(style.paddingTop).toBe("16px");
+    expect(style.paddingBottom).toBe("16px");
+  });
+
   it("localizes table of contents", async () => {
     const ops = {
       config: makeBasicConfig(),
