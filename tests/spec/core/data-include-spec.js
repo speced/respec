@@ -415,12 +415,17 @@ describe("Core — Data Include", () => {
           data-include-replace="true"></div>
       </section>`;
 
-      for (const [pageKind, config] of [
-        ["is not markdown", null],
-        ["is markdown", { format: "markdown" }],
+      const sectionBody = body.replace(
+        '<section id="wrap">',
+        '<section id="wrap" data-format="markdown">'
+      );
+      for (const [pageKind, config, pageBody] of [
+        ["is not markdown", null, body],
+        ["is markdown", { format: "markdown" }, body],
+        ["is not markdown but the wrapping section is", null, sectionBody],
       ]) {
         it(`keeps entity text literal in code when the page ${pageKind}`, async () => {
-          const doc = await makeRSDoc(makeStandardOps(config, body));
+          const doc = await makeRSDoc(makeStandardOps(config, pageBody));
           const spans = Array.from(
             doc.querySelectorAll("#wrap p code"),
             c => c.textContent
@@ -433,12 +438,28 @@ describe("Core — Data Include", () => {
             "&lt;",
             "&gt;",
           ]);
+          expect(doc.querySelector("[data-raw-code]")).toBeNull();
           const block = doc.querySelector("#wrap pre code");
           expect(block.textContent.trim()).toBe(
             "&rightarrow; &amp;rightarrow; &amp;"
           );
         });
       }
+
+      it("leaves no marker when the replaced include is itself the markdown section", async () => {
+        // The include element is removed, so nothing converts its content again.
+        const replacedBody = body.replace(
+          '<div id="includes"',
+          '<div id="includes" data-format="markdown"'
+        );
+        const doc = await makeRSDoc(makeStandardOps(null, replacedBody));
+        expect(doc.querySelector("[data-raw-code]")).toBeNull();
+        const spans = Array.from(
+          doc.querySelectorAll("#wrap p code"),
+          c => c.textContent
+        );
+        expect(spans[0]).toBe("&rightarrow;");
+      });
     });
 
     it("processes markdown with unescaped html code blocks", async () => {

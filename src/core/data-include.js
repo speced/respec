@@ -25,7 +25,13 @@ function fillWithText(el, data, { replace }) {
   const { includeFormat } = el.dataset;
   let fill = data;
   if (includeFormat === "markdown") {
-    fill = markdownToHtml(fill, { inline: false, raw: true });
+    // A replaced include is removed, so only its parent can convert the result.
+    const host = replace ? el.parentElement : el;
+    fill = markdownToHtml(fill, {
+      inline: false,
+      raw: true,
+      inMarkdownSection: !!host?.closest("[data-format='markdown']"),
+    });
   }
 
   if (includeFormat === "text") {

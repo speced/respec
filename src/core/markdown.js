@@ -24,6 +24,9 @@ export const name = "core/markdown";
 let runConf;
 // True while markdownToHtml parses text that never went through innerHTML.
 let parsingRawText = false;
+// True when that text goes into a [data-format=markdown] section, which this
+// module converts again after the include is in the page.
+let inMarkdownSection = false;
 sub("start-all", (/** @type {Conf} */ conf) => (runConf = conf), {
   once: true,
 });
@@ -34,7 +37,7 @@ const ampEntity = /&amp;/gm;
 // Marks code rendered from an include on a markdown page, so convertElement can
 // keep its entity text literal when its later markdownToHtml pass decodes it.
 const tagRawCode = (/** @type {string} */ html) =>
-  parsingRawText && runConf?.format === "markdown"
+  parsingRawText && (runConf?.format === "markdown" || inMarkdownSection)
     ? html.replace("<code", "<code data-raw-code")
     : html;
 
@@ -184,6 +187,7 @@ function normalizeIndent(text) {
  * @param {object} options
  * @param {boolean} options.inline
  * @param {boolean} [options.raw] the text is a file's contents, not innerHTML
+ * @param {boolean} [options.inMarkdownSection] the result goes into a [data-format=markdown] section
  */
 export function markdownToHtml(text, options = { inline: false }) {
   const normalizedLeftPad = normalizeIndent(text);
@@ -194,12 +198,14 @@ export function markdownToHtml(text, options = { inline: false }) {
     : normalizedLeftPad.replace(gtEntity, ">").replace(ampEntity, "&");
 
   parsingRawText = !!options.raw;
+  inMarkdownSection = !!options.inMarkdownSection;
   try {
     return options.inline
       ? marked.parseInline(potentialMarkdown, config)
       : marked.parse(potentialMarkdown, config);
   } finally {
     parsingRawText = false;
+    inMarkdownSection = false;
   }
 }
 
