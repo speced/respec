@@ -1548,10 +1548,11 @@ describe("W3C — Headers", () => {
       });
 
       it("does not warn when HEAD answers 503", async () => {
-        const { warnings } = await run(
+        const { warnings, calls } = await run(
           { shortName: "foo", specStatus: "WD", group: "webapps" },
           "server-error"
         );
+        expect(calls).toHaveSize(1);
         expect(warnings).toHaveSize(0);
       });
 
