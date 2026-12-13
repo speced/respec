@@ -25,8 +25,12 @@ function setupSortableTable() {
       Array.from(row.cells).some(cell => cell.rowSpan !== 1)
     );
 
-  /** @param {HTMLTableElement} table */
-  const hasSortableBody = table => Array.from(table.tBodies).some(isSortable);
+  /**
+   * A table with no <tbody> yet may get rows later, so it stays sortable.
+   * @param {HTMLTableElement} table
+   */
+  const hasSortableBody = table =>
+    !table.tBodies.length || Array.from(table.tBodies).some(isSortable);
 
   /**
    * @param {HTMLTableCellElement} th

@@ -352,6 +352,24 @@ describe("Core — sortable-table", () => {
       expect(doc.querySelector("table.sortable [aria-sort]")).toBeNull();
     });
 
+    it("keeps its buttons on a table that has no <tbody> yet", async () => {
+      const headOnly =
+        '<table class="sortable"><thead><tr><th>Score</th></tr></thead></table>';
+      const doc = await makeRSDoc(makeStandardOps(null, headOnly));
+      await flushRuntime(doc);
+      const table = doc.querySelector("table.sortable");
+      expect(table.querySelectorAll("thead button").length).toBe(1);
+      table.insertAdjacentHTML(
+        "beforeend",
+        "<tbody><tr><td>2</td></tr><tr><td>1</td></tr></tbody>"
+      );
+      click(table.querySelector("thead button"));
+      expect([...table.tBodies[0].rows].map(r => r.textContent)).toEqual([
+        "1",
+        "2",
+      ]);
+    });
+
     it("keeps its buttons when another <tbody> can sort", async () => {
       const mixed = body.replace(
         "</table>",
