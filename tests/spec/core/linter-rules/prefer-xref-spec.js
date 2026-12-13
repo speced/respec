@@ -31,6 +31,7 @@ describe("Core — linter-rules - prefer-xref", () => {
     ])
   );
   const lintWarnings = warningFilters.filter(name);
+  let lastDoc;
 
   afterAll(() => {
     flushIframes();
@@ -69,6 +70,7 @@ describe("Core — linter-rules - prefer-xref", () => {
           /^https:\/\/(respec\.org|api\.specref\.org)\//.test(entry.name)
       );
     expect(fetches.map(entry => entry.name)).toEqual([]);
+    lastDoc = doc;
     return lintWarnings(doc);
   }
 
@@ -244,6 +246,9 @@ describe("Core — linter-rules - prefer-xref", () => {
         specs: ["INFRA"],
       },
     });
+    expect(
+      lastDoc.getElementById("resolved").hasAttribute("data-cite")
+    ).toBeTrue();
     expect(warnings).toHaveSize(0);
   });
 
