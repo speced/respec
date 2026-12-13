@@ -1428,6 +1428,43 @@ enum EnumBasic {
       expect(authorDfn.dataset.dfnFor).toBeUndefined();
       expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
     });
+
+    for (const [name, attrs] of [
+      ["data-cite", 'data-cite="x"'],
+      ["foreign data-lt", 'data-lt="other"'],
+    ]) {
+      it(`does not let an enum-value dfn with ${name} replace the IDL definition`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          <p id="author"><dfn data-dfn-for="Foo" data-dfn-type="enum-value" ${attrs}>"standard"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+      });
+    }
+
+    it("does not claim a nodefault dfn whose data-lt lacks the unquoted key", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="author"><dfn data-lt-nodefault data-lt='"standard"'>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+    });
+
+    it("claims a bare quoted dfn next to a concept-typed dfn of the same word", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p><dfn data-dfn-for="Foo" data-dfn-type="dfn">standard</dfn></p>
+        <p id="author"><dfn>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).toBe("enum-value");
+      expect(idlDefines(doc, "dom-foo-standard")).toBeFalse();
+    });
   });
 
   it("should handle enumeration value definitions", () => {

@@ -8,7 +8,7 @@ import {
   addHashId,
   docLink,
   getDfnTitles,
-  norm,
+  getQuotedEnumValue,
   setDfnLt,
   showError,
   showWarning,
@@ -386,26 +386,12 @@ function claimQuotedEnumDfns(parsedAsts) {
   /** @type {{ dfn: HTMLElement, targetEnum: string, hasFor: boolean }[]} */
   const toClaim = [];
   for (const dfn of document.querySelectorAll("dfn")) {
-    const quoted = norm(dfn.textContent);
-    if (!/^"[^"]*"$/.test(quoted)) continue;
     if (dfn.closest("del, pre.idl, pre.webidl")) continue;
-    if ("cite" in dfn.dataset) continue;
-    if ("ltNodefault" in dfn.dataset && !dfn.dataset.lt) continue;
-
-    const value = quoted.slice(1, -1);
-    // getDfnTitles only adds "the-empty-string" for exact '""' textContent.
-    if (value === "" && dfn.textContent !== '""') continue;
+    const value = getQuotedEnumValue(dfn);
+    if (value === null) continue;
 
     const { dfnType } = dfn.dataset;
     if (dfnType && dfnType !== "enum-value") continue;
-
-    if (dfn.dataset.lt) {
-      const allowedLt = new Set(
-        value === "" ? [quoted, "the-empty-string"] : [quoted, value]
-      );
-      const lts = dfn.dataset.lt.split("|").map(norm);
-      if (lts.some(lt => !allowedLt.has(lt))) continue;
-    }
 
     const valueOwners = owners.get(value);
     if (!valueOwners) continue;
@@ -428,6 +414,8 @@ function claimQuotedEnumDfns(parsedAsts) {
       [...existing].some(
         other =>
           other !== dfn &&
+          // findDfn ignores concept dfns, so they cannot supply the enum value.
+          other.dataset.dfnType !== "dfn" &&
           !other.closest("pre.idl, pre.webidl") &&
           other.closest("[data-dfn-for]")?.getAttribute("data-dfn-for") ===
             targetEnum
