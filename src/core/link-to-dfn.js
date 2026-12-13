@@ -140,7 +140,14 @@ function mapTitleToDfns() {
     const forContext = key.slice(0, slash);
     const byFor = titleToDfns.get(shortTitle) ?? new Map();
     titleToDfns.set(shortTitle, byFor);
-    if (!byFor.has(forContext)) byFor.set(forContext, typeMap);
+    const existing = byFor.get(forContext);
+    if (!existing) {
+      byFor.set(forContext, typeMap);
+      continue;
+    }
+    for (const [type, dfn] of typeMap) {
+      if (!existing.has(type)) existing.set(type, dfn);
+    }
   }
   return titleToDfns;
 }
@@ -199,6 +206,16 @@ function collectDfns(title) {
  */
 function findMatchingDfn(anchor, titleToDfns) {
   const linkTargets = getLinkTargets(anchor);
+  // "script/src" also means title "src" for "script"; literal titles win.
+  for (const { title } of [...linkTargets]) {
+    const slash = title.lastIndexOf("/");
+    if (slash > 0 && slash < title.length - 1) {
+      linkTargets.push({
+        for: title.slice(0, slash),
+        title: title.slice(slash + 1),
+      });
+    }
+  }
   const target = linkTargets.find(
     target =>
       titleToDfns.has(target.title) &&

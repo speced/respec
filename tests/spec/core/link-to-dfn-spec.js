@@ -439,4 +439,46 @@ describe("Core — Link to definitions", () => {
     expect(doc.querySelector("#link-test a").hash).toBe("#d1");
     expect(doc.querySelector("#plain-test a").hash).toBe("#d2");
   });
+
+  it("links an anchor with data-lt slash notation to a scoped dfn", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p id="link-test"><a data-lt="script/src">src</a></p>
+        <p id="text-test"><a>script/src</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    expect(doc.querySelector("#text-test a").hash).toBe("#d1");
+  });
+
+  it("prefers a literal slash dfn over the scoped split of an anchor title", async () => {
+    const body = `
+      <section>
+        <p><dfn id="lit">script/src</dfn></p>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p id="link-test"><a data-lt="script/src">src</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#lit");
+  });
+
+  it("keeps a data-lt slash definition when a scoped generic dfn exists", async () => {
+    for (const order of ["generic first", "generic last"]) {
+      const generic = `<p><dfn id="g" data-dfn-for="script">src</dfn></p>`;
+      const attr = `<p><dfn id="d1" data-lt="script/src" data-dfn-type="element-attr">The src</dfn></p>`;
+      const body = `
+        <section>
+          ${order === "generic first" ? generic + attr : attr + generic}
+          <p id="link-test">[^ script/src ^]</p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      expect(doc.querySelector("#link-test a").hash)
+        .withContext(order)
+        .toBe("#d1");
+    }
+  });
 });
