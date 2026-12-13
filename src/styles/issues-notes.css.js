@@ -13,8 +13,8 @@ export default css`
 }
 .warning {
   padding: 0.5em;
-  border-left-width: 0.5em;
-  border-left-style: solid;
+  border-inline-start-width: 0.5em;
+  border-inline-start-style: solid;
 }
 span.warning {
   padding: 0.1em 0.5em 0.15em;
@@ -51,8 +51,8 @@ span.warning {
 .warning-title:before {
   content: "⚠"; /*U+26A0 WARNING SIGN*/
   font-size: 1.3em;
-  float: left;
-  padding-right: 0.3em;
+  float: inline-start;
+  padding-inline-end: 0.3em;
   margin-top: -0.3em;
 }
 
@@ -61,7 +61,8 @@ li.task-list-item {
 }
 
 input.task-list-item-checkbox {
-  margin: 0 0.35em 0.25em -1.6em;
+  margin-block: 0 0.25em;
+  margin-inline: -1.6em 0.35em;
   vertical-align: middle;
 }
 
