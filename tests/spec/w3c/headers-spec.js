@@ -1470,6 +1470,13 @@ describe("W3C — Headers", () => {
     describe("latestVersion HEAD check with a stubbed fetch", () => {
       // The stub must be a body <script>: makeRSDoc serializes the document to
       // srcdoc, so a preProcess function would be lost. Only HEAD is stubbed.
+      const statusOf = {
+        ok: 200,
+        "not-ok": 404,
+        gone: 410,
+        "no-head": 405,
+        "server-error": 503,
+      };
       const run = async (config, mode) => {
         const stub = `<script>
           window.__headCalls = [];
@@ -1489,7 +1496,7 @@ describe("W3C — Headers", () => {
                 ? `Promise.reject(new TypeError("Failed to fetch"))`
                 : mode === "hang"
                   ? `new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)))`
-                  : `Promise.resolve({ ok: ${mode === "ok"} })`
+                  : `Promise.resolve({ ok: ${mode === "ok"}, status: ${statusOf[mode]} })`
             };
           };
         </script>`;
@@ -1523,12 +1530,38 @@ describe("W3C — Headers", () => {
         expect(warnings).toHaveSize(0);
       });
 
-      it("warns once when fetch rejects (network or CORS failure)", async () => {
+      it("warns once when HEAD answers 410", async () => {
         const { warnings } = await run(
+          { shortName: "png-4", specStatus: "ED", group: "webapps" },
+          "gone"
+        );
+        expect(warnings).toHaveSize(1);
+      });
+
+      it("does not warn when HEAD answers 405 (HEAD unsupported)", async () => {
+        const { warnings, calls } = await run(
+          { shortName: "foo", specStatus: "WD", group: "webapps" },
+          "no-head"
+        );
+        expect(calls).toHaveSize(1);
+        expect(warnings).toHaveSize(0);
+      });
+
+      it("does not warn when HEAD answers 503", async () => {
+        const { warnings } = await run(
+          { shortName: "foo", specStatus: "WD", group: "webapps" },
+          "server-error"
+        );
+        expect(warnings).toHaveSize(0);
+      });
+
+      it("does not warn when fetch rejects (network or CORS failure)", async () => {
+        const { warnings, calls } = await run(
           { shortName: "foo", specStatus: "WD", group: "webapps" },
           "reject"
         );
-        expect(warnings).toHaveSize(1);
+        expect(calls).toHaveSize(1);
+        expect(warnings).toHaveSize(0);
       });
 
       it("gives up on a hanging HEAD well before the 15 second plugin timeout", async () => {
@@ -1539,7 +1572,7 @@ describe("W3C — Headers", () => {
         const requestedMs = doc.defaultView.__timeoutMs;
         expect(requestedMs).toBeGreaterThan(0);
         expect(requestedMs).toBeLessThanOrEqual(10000);
-        expect(warnings).toHaveSize(1);
+        expect(warnings).toHaveSize(0);
         expect(doc.querySelector(".head")).not.toBeNull();
       });
 

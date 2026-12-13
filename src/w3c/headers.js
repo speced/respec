@@ -454,14 +454,16 @@ export async function run(conf) {
       // This check is optional, and the runner gives a plugin 15 seconds, so
       // abort well before that or a stalled request delays the header.
       const signal = AbortSignal.timeout(5000);
-      const exists = await fetch(conf.latestVersion, {
+      // Only 404 and 410 confirm absence: a 405, a 5xx, a CORS or network
+      // failure and a timeout leave the result unknown, so stay silent.
+      const isMissing = await fetch(conf.latestVersion, {
         method: "HEAD",
         signal,
       }).then(
-        response => response.ok,
+        response => response.status === 404 || response.status === 410,
         () => false
       );
-      if (!exists) {
+      if (isMissing) {
         const msg = `The "Latest published version:" header link points to a URL that does not exist.`;
         const hint = docLink`Check that the ${"[shortName]"} is correct and you are using the right ${"[specStatus]"} for this kind of document.`;
         showWarning(msg, name, { hint });
