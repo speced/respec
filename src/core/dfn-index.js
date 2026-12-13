@@ -317,8 +317,10 @@ function createExternalTermIndex() {
   return html`<ul class="index">
     ${dataSortedBySpec.map(([spec, entries]) => {
       let citationElement;
-      if (useFullTitle && biblio[spec]?.title) {
-        citationElement = renderInlineCitation(spec, biblio[spec].title);
+      const entry = biblio[spec];
+      const fullTitle = typeof entry === "string" ? "" : entry?.title;
+      if (useFullTitle && fullTitle) {
+        citationElement = renderInlineCitation(spec, fullTitle);
       } else {
         citationElement = renderInlineCitation(spec);
       }

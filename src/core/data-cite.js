@@ -49,8 +49,10 @@ async function getLinkProps(citeDetails) {
     if (!entry) {
       return null;
     }
-    href = entry.href ?? "";
-    title = entry.title;
+    // A plain string entry (local biblio) has no link or title of its own.
+    const data = typeof entry === "string" ? null : entry;
+    href = data?.href ?? "";
+    title = data?.title ?? "";
   }
 
   if (canonicalHref) {

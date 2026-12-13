@@ -146,7 +146,7 @@ function toRefContent(ref) {
   let refcontent = biblio[ref];
   let key = ref;
   const circular = new Set([key]);
-  while (refcontent && refcontent.aliasOf) {
+  while (refcontent && typeof refcontent !== "string" && refcontent.aliasOf) {
     if (circular.has(refcontent.aliasOf)) {
       // @ts-expect-error circular
       refcontent = null;
@@ -308,7 +308,7 @@ function decorateInlineReference(refs, aliases) {
     .forEach(({ refUrl, elems, refcontent }) => {
       elems.forEach(a => {
         a.setAttribute("href", refUrl);
-        if (refcontent.title) {
+        if (typeof refcontent !== "string" && refcontent.title) {
           a.setAttribute("title", refcontent.title);
         }
         a.dataset.linkType = "biblio";

@@ -47,7 +47,7 @@ const done = new Promise(resolve => {
  * that comes back as 200 and HTML still falls through to the next one.
  *
  * @param {string} refs comma separated reference ids
- * @returns {Promise<{ data: Conf['biblio'], expires: string | null } | null>}
+ * @returns {Promise<{ data: BibliographyMap, expires: string | null } | null>}
  */
 async function fetchBibrefs(refs) {
   for (const url of bibrefsURLs) {
@@ -103,7 +103,7 @@ export async function updateFromNetwork(refs) {
 
 /**
  * @param {string} key
- * @returns {Promise<BiblioData | null>}
+ * @returns {Promise<BiblioData | string | null>}
  */
 export async function resolveRef(key) {
   const biblio = await done;
@@ -111,7 +111,7 @@ export async function resolveRef(key) {
     return null;
   }
   const entry = biblio[key];
-  if (entry.aliasOf) {
+  if (typeof entry !== "string" && entry.aliasOf) {
     return await resolveRef(entry.aliasOf);
   }
   return entry;
@@ -178,7 +178,10 @@ export class Plugin {
     this.conf.biblio = biblio;
     const localAliases = Object.keys(this.conf.localBiblio)
       .filter(key => this.conf.localBiblio?.[key]?.hasOwnProperty("aliasOf"))
-      .map(key => this.conf.localBiblio?.[key]?.aliasOf)
+      .map(key => {
+        const entry = this.conf.localBiblio?.[key];
+        return typeof entry === "string" ? undefined : entry?.aliasOf;
+      })
       .filter(key => key && !this.conf.localBiblio?.hasOwnProperty(key));
     this.normalizeReferences();
     const allRefs = this.getRefKeys();
