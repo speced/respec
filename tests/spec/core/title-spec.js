@@ -65,7 +65,7 @@ describe("Core - Title", () => {
     expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
   });
 
-  it("keeps both ids and warns when the author writes h1#title and a section with id='title'", async () => {
+  it("gives an authored h1#title another id and warns when a section also uses id='title'", async () => {
     const doc = await build(
       `<h1 id="title">My Spec Title</h1>
        <section id="title"><h4>title</h4></section>`
@@ -73,7 +73,10 @@ describe("Core - Title", () => {
     const owners = [...doc.querySelectorAll('[id="title"]')].map(
       elem => elem.localName
     );
-    expect(owners).toEqual(["h1", "section"]);
+    expect(owners).toEqual(["section"]);
+    const h1 = doc.querySelector("h1.title");
+    expect(h1.textContent).toContain("My Spec Title");
+    expect(h1.id).toBe("document-title");
     expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
   });
 });

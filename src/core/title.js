@@ -53,6 +53,8 @@ export function run(conf) {
   const clashing = [...document.querySelectorAll('[id="title"]')].filter(
     elem => elem !== h1Elem
   );
+  // An authored h1#title would keep its id in addId(), so drop it first.
+  if (clashing.length) h1Elem.removeAttribute("id");
   addId(h1Elem, "", clashing.length ? "document-title" : "title");
   if (clashing.length) {
     const msg =
