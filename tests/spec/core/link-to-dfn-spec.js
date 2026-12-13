@@ -679,4 +679,15 @@ describe("Core — Link to definitions", () => {
     const doc = await makeRSDoc(makeStandardOps(null, body));
     expect(doc.querySelector("#link-test a").hash).toBe("#lit");
   });
+
+  it("still reaches a scoped dfn from a dot-split slash title with no literal", async () => {
+    const body = `
+      <section>
+        <p><dfn id="sc" data-dfn-for="opf" data-dfn-type="element">metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#sc");
+  });
 });

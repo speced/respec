@@ -267,15 +267,21 @@ function findMatchingDfn(anchor, titleToDfns) {
   };
   // "script/src" also means title "src" for "script", tried right after the
   // literal title.
-  // Only authored titles are split: dot-split and possessive targets are not.
+  // An authored title's scoped form follows its literal. Dot-split and
+  // possessive titles are split only after every other target.
   const authoredTitles = new Set(getDfnTitles(anchor));
+  /** @type {{for: string, title: string, parent: string}[]} */
+  const lateTargets = [];
   const linkTargets = getLinkTargets(anchor).flatMap((target, i, all) => {
     const scoped =
-      authoredTitles.has(target.title) && all[i + 1]?.title !== target.title
-        ? split(target.title)
-        : undefined;
-    return scoped ? [target, { ...scoped, parent: target.title }] : [target];
+      all[i + 1]?.title !== target.title ? split(target.title) : undefined;
+    if (!scoped) return [target];
+    const scopedTarget = { ...scoped, parent: target.title };
+    if (authoredTitles.has(target.title)) return [target, scopedTarget];
+    lateTargets.push(scopedTarget);
+    return [target];
   });
+  linkTargets.push(...lateTargets);
   // A literal slash title that exists with the wrong type still lets its own
   // titles and its own scoped form be tried, but nothing after them.
   let blockedTitle;
