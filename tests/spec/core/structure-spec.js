@@ -337,6 +337,33 @@ describe("Core - Structure", () => {
     expect(arrow.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("keeps the back to top touch target at least 44x44 CSS px", async () => {
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const anchor = doc.querySelector("#back-to-top a");
+    // makeRSDoc hides its iframe, and hidden elements measure 0x0.
+    doc.defaultView.frameElement.style.display = "block";
+    const cases = [
+      ["16px", "1.5"],
+      ["16px", "1"],
+      ["12px", "1"],
+      ["10px", "normal"],
+      ["24px", "1.2"],
+    ];
+    const sizes = cases.map(([fontSize, lineHeight]) => {
+      doc.body.style.fontSize = fontSize;
+      doc.body.style.lineHeight = lineHeight;
+      const { width, height } = anchor.getBoundingClientRect();
+      return `${fontSize}/${lineHeight}=${width.toFixed(1)}x${height.toFixed(1)}`;
+    });
+    for (const [fontSize, lineHeight] of cases) {
+      doc.body.style.fontSize = fontSize;
+      doc.body.style.lineHeight = lineHeight;
+      const { width, height } = anchor.getBoundingClientRect();
+      expect(height).withContext(sizes.join(" ")).toBeGreaterThanOrEqual(44);
+      expect(width).withContext(sizes.join(" ")).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   it("localizes table of contents", async () => {
     const ops = {
       config: makeBasicConfig(),

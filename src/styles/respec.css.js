@@ -197,7 +197,12 @@ aside.example .marker > a.self-link {
 }
 
 #back-to-top a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0.5em 1em;
   text-decoration: none;
 }
