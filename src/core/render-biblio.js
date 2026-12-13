@@ -159,12 +159,13 @@ function toRefContent(ref) {
     }
   }
   // String entries cannot hold an id (assigning throws in strict mode), so
-  // derive their dedupe key from the entry they resolve to.
+  // derive their dedupe key from the entry they resolve to, normalized like
+  // bibRefId() so keys sharing one fragment render once.
   if (refcontent && typeof refcontent !== "string" && !refcontent.id) {
     refcontent.id = ref.toLowerCase();
   }
   const uniqueKey =
-    typeof refcontent === "string" ? key.toLowerCase() : (refcontent?.id ?? "");
+    typeof refcontent === "string" ? toId(key) : (refcontent?.id ?? "");
   return { ref, refcontent, uniqueKey };
 }
 

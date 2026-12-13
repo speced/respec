@@ -25,4 +25,25 @@ describe("Core - render-biblio (string entries)", () => {
       "description."
     );
   });
+  it("renders one entry for string keys that normalize to the same id", async () => {
+    const doc = await makePluginDoc(
+      [
+        "/src/core/inlines.js",
+        "/src/core/biblio.js",
+        "/src/core/render-biblio.js",
+      ],
+      {
+        config: {
+          localBiblio: { "A.B": "First entry.", "A-B": "Second entry." },
+        },
+        body: `<section><p>[[A.B]] [[A-B]]</p></section>`,
+      }
+    );
+    expect(doc.querySelectorAll("[id=bib-a-b]")).toHaveSize(1);
+    expect(doc.querySelectorAll("#references dt")).toHaveSize(1);
+    const hrefs = [...doc.querySelectorAll("a.bibref")].map(a =>
+      a.getAttribute("href")
+    );
+    expect(hrefs).toEqual(["#bib-a-b", "#bib-a-b"]);
+  });
 });
