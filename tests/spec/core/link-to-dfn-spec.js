@@ -81,6 +81,21 @@ describe("Core — Link to definitions", () => {
     expect(second.id).toBe("dfn-value-0");
   });
 
+  it("treats data-dfn-for lists that differ only in order or repeats as the same", async () => {
+    const body = `
+      <section>
+        <h2>Test section</h2>
+        <p>
+          <dfn data-dfn-type="attribute" data-dfn-for="A, B">value</dfn>
+          <dfn data-dfn-type="method" data-dfn-for="B,A">value</dfn>
+          <dfn data-dfn-type="event" data-dfn-for="B, A, B">value</dfn>
+        </p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const ids = [...doc.querySelectorAll("dfn")].map(dfn => dfn.id);
+    expect(ids).toEqual(["dfn-value", "dfn-value-0", "dfn-value-1"]);
+  });
+
   it("does not prefix a dfn because another one has an id of its own", async () => {
     const body = `
       <section>

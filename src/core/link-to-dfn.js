@@ -168,7 +168,7 @@ function collectDfns(title) {
     new Set(
       Array.from(dfns)
         .filter(dfn => !authoredDfns.has(dfn))
-        .map(dfn => getDfnFors(dfn).join(","))
+        .map(dfn => [...new Set(getDfnFors(dfn))].sort().join(","))
     ).size > 1;
   for (const dfn of dfns) {
     const { dfnType = "dfn" } = dfn.dataset;
