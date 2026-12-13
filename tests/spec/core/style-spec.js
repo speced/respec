@@ -1,5 +1,4 @@
 import { flushIframes, makeRSDoc, makeStandardOps } from "../SpecHelper.js";
-import respecCss from "../../../src/styles/respec.css.js";
 
 describe("Core — Style", () => {
   afterAll(flushIframes);
@@ -9,9 +8,22 @@ describe("Core — Style", () => {
     expect(style).toBeTruthy();
   });
 
-  it("makes header wrapper full width", () => {
-    expect(respecCss).toMatch(
-      /\.header-wrapper\s*\{[^}]*\bwidth:\s*100%\s*;[^}]*\}/
+  it("keeps the following content below a heading when the section is a wrapping flex row", async () => {
+    const body = `
+      <style>#flex-section { display: flex; flex-wrap: wrap; }</style>
+      <section id="flex-section">
+        <h2>Heading</h2>
+        <p id="after">Following paragraph.</p>
+      </section>`;
+    const ops = makeStandardOps({ addSectionLinks: true }, body);
+    const doc = await makeRSDoc(ops, null, "display: block");
+    const section = doc.getElementById("flex-section");
+    const wrapper = section.querySelector(":scope > .header-wrapper");
+    const after = doc.getElementById("after");
+    const sectionWidth = section.getBoundingClientRect().width;
+    expect(wrapper.getBoundingClientRect().width).toBeCloseTo(sectionWidth, 0);
+    expect(after.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      wrapper.getBoundingClientRect().bottom
     );
   });
 });
