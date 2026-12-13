@@ -245,11 +245,13 @@ function createTrapListener(focusableElements, panel, dfn) {
         break;
       }
 
-      // Hitting "Enter" on an anchor releases the trap.
+      // Hitting "Enter" on an anchor releases the trap,
+      // except for links inside the citation text, as with a click.
       case "Enter":
         if (
           event.target instanceof HTMLElement &&
-          event.target.closest("a[href]")
+          event.target.closest("a[href]") &&
+          !event.target.closest(".biblio-ref")
         ) {
           hidePanel(panel);
         }

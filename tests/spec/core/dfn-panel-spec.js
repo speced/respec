@@ -1587,7 +1587,8 @@ describe("Core — biblioPanel", () => {
   describe("panel interaction", () => {
     let doc;
     beforeAll(async () => {
-      doc = await makeRSDoc(ops);
+      // A hidden frame has no layout, and then showing a panel throws before it traps focus.
+      doc = await makeRSDoc(ops, null, "display: block");
     });
 
     beforeEach(() => {
@@ -1641,6 +1642,33 @@ describe("Core — biblioPanel", () => {
       externalLink.click();
       expect(panel.hidden).toBeFalse();
       expect(panel).not.toHaveClass("docked");
+    });
+
+    it("keeps the panel open when Enter is pressed on a link inside the citation", () => {
+      const panel = doc.getElementById("biblio-panel-for-bib-testref");
+      doc.querySelector("#p-testref a.bibref").click();
+      expect(panel.contains(doc.activeElement)).toBeTrue();
+      const externalLink = panel.querySelector(".biblio-ref a");
+      expect(externalLink).toBeTruthy();
+      externalLink.dispatchEvent(
+        new doc.defaultView.KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+        })
+      );
+      expect(panel.hidden).toBeFalse();
+    });
+
+    it("closes the panel when Enter is pressed on the self-link", () => {
+      const panel = doc.getElementById("biblio-panel-for-bib-testref");
+      doc.querySelector("#p-testref a.bibref").click();
+      panel.querySelector("a.self-link").dispatchEvent(
+        new doc.defaultView.KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+        })
+      );
+      expect(panel.hidden).toBeTrue();
     });
   });
 
