@@ -1563,15 +1563,15 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
   });
 
   describe("partial declarations with a local dfn", () => {
-    async function getPartialWarnings(body) {
+    async function getPartialErrors(body) {
       const doc = await makeRSDoc(makeStandardOps(null, body));
-      return doc.respec.warnings.filter(
+      return doc.respec.errors.filter(
         w => w.plugin === "core/webidl" && w.message.includes("partial")
       );
     }
 
-    it("warns when a partial interface has a dfn without data-cite", async () => {
-      const warnings = await getPartialWarnings(`
+    it("reports an error when a partial interface has a dfn without data-cite", async () => {
+      const warnings = await getPartialErrors(`
         <section>
           <pre class="idl">
             partial interface PartialWarn {
@@ -1586,7 +1586,7 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     });
 
     it("does not warn when a partial has a non-partial base in a later block", async () => {
-      const warnings = await getPartialWarnings(`
+      const warnings = await getPartialErrors(`
         <section>
           <pre class="idl">
             partial interface HasBase {
@@ -1605,7 +1605,7 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     });
 
     it("does not warn when partial dfn has data-cite", async () => {
-      const warnings = await getPartialWarnings(`
+      const warnings = await getPartialErrors(`
         <section>
           <pre class="idl">
             partial interface CitedPartial {
@@ -1619,7 +1619,7 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     });
 
     it("does not warn when the partial dfn is an externalDFN", async () => {
-      const warnings = await getPartialWarnings(`
+      const warnings = await getPartialErrors(`
         <section>
           <pre class="idl">
             partial interface ExternalPartial {
@@ -1632,8 +1632,8 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
       expect(warnings).toHaveSize(0);
     });
 
-    it("warns when the only non-partial declaration is inside an IDL comment", async () => {
-      const warnings = await getPartialWarnings(`
+    it("reports an error when the only non-partial declaration is inside an IDL comment", async () => {
+      const warnings = await getPartialErrors(`
         <section>
           <pre class="idl">
             /*
@@ -1649,8 +1649,8 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
       expect(warnings).toHaveSize(1);
     });
 
-    it("warns when the non-partial declaration is a different kind than the partial", async () => {
-      const warnings = await getPartialWarnings(`
+    it("reports an error when the non-partial declaration is a different kind than the partial", async () => {
+      const warnings = await getPartialErrors(`
         <section>
           <pre class="idl">
             partial interface OtherKind {
@@ -1664,8 +1664,8 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
       expect(warnings).toHaveSize(1);
     });
 
-    it("warns once when two partial blocks share a heading dfn", async () => {
-      const warnings = await getPartialWarnings(`
+    it("reports an error once when two partial blocks share a heading dfn", async () => {
+      const warnings = await getPartialErrors(`
         <section>
           <h3><dfn>Navigator</dfn> Interface Extensions</h3>
           <pre class="idl">

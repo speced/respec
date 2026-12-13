@@ -121,10 +121,10 @@ const templates = {
 const partialDfns = new Map();
 
 /**
- * Warns about each local dfn whose name the document only declares as partial.
+ * Reports an error for each local dfn whose name is only declared as partial.
  * @param {import("webidl2").IDLRootType[]} definitions
  */
-function warnPartialDfns(definitions) {
+function reportPartialDfns(definitions) {
   const declared = new Set(
     definitions
       .filter(def => !def.partial)
@@ -134,7 +134,7 @@ function warnPartialDfns(definitions) {
     if (declared.has(`${type} ${name}`)) continue;
     const msg = `Found a \`<dfn>\` for "${name}", but the IDL declares it as a \`partial\` ${type}.`;
     const hint = docLink`Remove the \`<dfn>\` (partials don't define the ${type}) or use ${"[data-cite]"} to reference the defining spec.`;
-    showWarning(msg, pluginName, { elements: [dfn], hint });
+    showError(msg, pluginName, { elements: [dfn], hint });
   }
   partialDfns.clear();
 }
@@ -415,7 +415,7 @@ export async function run() {
   });
 
   const astArray = [...idls].map(renderWebIDL);
-  warnPartialDfns(astArray.flat());
+  reportPartialDfns(astArray.flat());
 
   const validations = webidl2.validate(astArray);
   for (const validation of validations) {
