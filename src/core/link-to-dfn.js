@@ -11,6 +11,7 @@ import {
   regExpEscape,
   showError,
   showWarning,
+  toId,
   wrapInner,
 } from "./utils.js";
 import { THIS_SPEC, toCiteDetails } from "./data-cite.js";
@@ -20,6 +21,17 @@ export const name = "core/link-to-dfn";
 
 /** @type {HTMLElement[]} */
 export const possibleExternalLinks = [];
+
+/**
+ * Ids that earlier ReSpec versions generated for dfns, mapped to the dfn that
+ * now has a different id. Read by core/location-hash to recover old links.
+ * @type {Map<string, HTMLElement>}
+ */
+export const legacyDfnIds = new Map();
+/** Dfns that had an id before this module ran. */
+let authoredDfns = new Set();
+/** Ids the earlier id scheme would have found taken, in the order it ran. */
+let legacyTaken = new Set();
 
 const localizationStrings = {
   en: {
@@ -115,6 +127,13 @@ export async function run(conf) {
 }
 
 function mapTitleToDfns() {
+  legacyDfnIds.clear();
+  authoredDfns = new Set(
+    [...definitionMap.values()].flatMap(dfns => [...dfns]).filter(d => d.id)
+  );
+  legacyTaken = new Set(
+    Array.from(document.querySelectorAll("[id]"), elem => elem.id)
+  );
   /** @type {CaseInsensitiveMap<Map<string, Map<string, HTMLElement>>>} */
   const titleToDfns = new CaseInsensitiveMap();
   for (const key of definitionMap.keys()) {
@@ -148,7 +167,7 @@ function collectDfns(title) {
   const needsFor =
     new Set(
       Array.from(dfns)
-        .filter(dfn => !dfn.id || dfn.id.startsWith("dfn-"))
+        .filter(dfn => !authoredDfns.has(dfn))
         .map(dfn => getDfnFors(dfn).join(","))
     ).size > 1;
   for (const dfn of dfns) {
@@ -185,11 +204,29 @@ function collectDfns(title) {
         result.get(dfnFor)?.set("idl", dfn);
       }
       const idText = needsFor && dfnFor ? `${dfnFor}-${title}` : title;
+      const hadId = !!dfn.id;
       addId(dfn, "dfn", idText);
+      if (!hadId) recordLegacyId(dfn, title);
     }
   }
 
   return { result, duplicates };
+}
+
+/**
+ * Works out the id the earlier scheme (title only, then -0, -1, ...) gave a
+ * generated dfn id, so that old links can be recovered.
+ * @param {HTMLElement} dfn
+ * @param {string} title
+ */
+function recordLegacyId(dfn, title) {
+  const base = `dfn-${toId(title) || "generatedID"}`;
+  let legacyId = base;
+  for (let i = 0; legacyTaken.has(legacyId); i++) {
+    legacyId = `${base}-${i}`;
+  }
+  legacyTaken.add(legacyId);
+  if (legacyId !== dfn.id) legacyDfnIds.set(legacyId, dfn);
 }
 
 /**

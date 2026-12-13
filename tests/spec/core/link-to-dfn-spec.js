@@ -95,6 +95,36 @@ describe("Core — Link to definitions", () => {
     expect(doc.querySelectorAll("dfn")[1].id).toBe("dfn-type");
   });
 
+  it("does not prefix a dfn because another one has an authored id starting with dfn-", async () => {
+    const body = `
+      <section>
+        <h2>Test section</h2>
+        <p>
+          <dfn id="dfn-window-type" data-dfn-for="Window">type</dfn>
+          <dfn data-dfn-for="Event">type</dfn>
+        </p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const [authored, generated] = doc.querySelectorAll("dfn");
+    expect(authored.id).toBe("dfn-window-type");
+    expect(generated.id).toBe("dfn-type");
+  });
+
+  it("counts a dfn once per term when it is listed under several terms", async () => {
+    const body = `
+      <section>
+        <h2>Test section</h2>
+        <p>
+          <dfn data-dfn-for="Request" data-lt="state|status">state</dfn>
+          <dfn data-dfn-for="Response">status</dfn>
+        </p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const [request, response] = doc.querySelectorAll("dfn");
+    expect(request.id).toBe("dfn-state");
+    expect(response.id).toBe("dfn-response-status");
+  });
+
   it("gives same-text dfns with different multi-word data-dfn-for values stable ids", async () => {
     const wall = `<p><dfn data-export="" data-dfn-for="wall clock">unsafe current time</dfn></p>`;
     const monotonic = `<p><dfn data-export="" data-dfn-for="monotonic clock">unsafe current time</dfn></p>`;

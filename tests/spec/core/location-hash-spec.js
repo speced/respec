@@ -7,6 +7,10 @@ describe("Core — Location Hash", () => {
   const ops = makeStandardOps();
   const simpleURL = "/tests/spec/core/simple.html";
   const legacyIndexedURL = "/tests/spec/core/location-hash-legacy-indexed.html";
+  const legacyCollisionURL =
+    "/tests/spec/core/location-hash-legacy-collision.html";
+  const legacyAuthoredURL =
+    "/tests/spec/core/location-hash-legacy-authored.html";
 
   describe("legacy fragment format", () => {
     it("leaves editor defined id alone, even if they include illegal chars", async () => {
@@ -35,6 +39,29 @@ describe("Core — Location Hash", () => {
     ]) {
       it(`recovers legacy dfn hash ${legacyHash}`, async () => {
         const doc = await makeRSDoc(ops, `${legacyIndexedURL}${legacyHash}`);
+        expect(doc.location.hash).toBe(expected);
+      }, 20000);
+    }
+    // A/value (attribute), A/value (method) and B/value used to be
+    // dfn-value, dfn-value-0 and dfn-value-1; the second A id now has a suffix.
+    for (const [legacyHash, expected] of [
+      ["#dfn-value", "#dfn-a-value"],
+      ["#dfn-value-0", "#dfn-a-value-0"],
+      ["#dfn-value-1", "#dfn-b-value"],
+    ]) {
+      it(`recovers legacy dfn hash ${legacyHash} when a new id has a suffix`, async () => {
+        const doc = await makeRSDoc(ops, `${legacyCollisionURL}${legacyHash}`);
+        expect(doc.location.hash).toBe(expected);
+      }, 20000);
+    }
+    // The author's own dfn-a-value never had a generated id, so it takes no
+    // part in the old numbering: B was dfn-value and C was dfn-value-0.
+    for (const [legacyHash, expected] of [
+      ["#dfn-value", "#dfn-b-value"],
+      ["#dfn-value-0", "#dfn-c-value"],
+    ]) {
+      it(`ignores authored ids when recovering legacy dfn hash ${legacyHash}`, async () => {
+        const doc = await makeRSDoc(ops, `${legacyAuthoredURL}${legacyHash}`);
         expect(doc.location.hash).toBe(expected);
       }, 20000);
     }

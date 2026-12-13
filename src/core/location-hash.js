@@ -5,7 +5,7 @@
 // is to reset window's location hash, which will cause the browser to scroll
 // the window to the correct point in the document when processing is done.
 
-import { toId } from "./utils.js";
+import { legacyDfnIds } from "./link-to-dfn.js";
 
 export const name = "core/location-hash";
 
@@ -41,30 +41,9 @@ export function run() {
       const updatedElement = document.getElementById(id);
       if (updatedElement) {
         newHash = id;
-      } else if (id.startsWith("dfn-")) {
-        // Old ids were "dfn-<term>", then "dfn-<term>-0", "-1" for later dfns
-        // with the same text. Now they are "dfn-<for>-<term>".
-        const dfns = /** @type {HTMLElement[]} */ ([
-          ...document.querySelectorAll("[data-dfn-type][id^='dfn-']"),
-        ]);
-        // Match whole ids: a suffix match would also take a dfn whose text only
-        // ends with the term, such as "ready state" for "state".
-        /** @param {string} term */
-        const findByTerm = term =>
-          dfns.filter(dfn => {
-            const [firstFor = ""] = (dfn.dataset.dfnFor ?? "").split(",");
-            return [
-              `dfn-${term}`,
-              `dfn-${toId(`${firstFor}-${term}`)}`,
-            ].includes(dfn.id);
-          });
-        const [, baseTerm, suffix] = id.match(/^dfn-(.+)-(\d+)$/) ?? [];
-        const target =
-          findByTerm(id.slice("dfn-".length))[0] ??
-          (baseTerm && findByTerm(baseTerm)[Number(suffix) + 1]);
-        if (target) {
-          newHash = target.id;
-        }
+      } else {
+        // Old generated dfn ids that now have a different id.
+        newHash = legacyDfnIds.get(id)?.id ?? newHash;
       }
     }
     window.location.hash = `#${newHash}`;
