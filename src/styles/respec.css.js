@@ -101,13 +101,13 @@ ol.tof {
 }
 
 details.respec-tests-details {
-  margin-left: 1em;
+  margin-inline-start: 1em;
   display: inline-block;
   vertical-align: top;
 }
 
 details.respec-tests-details > * {
-  padding-right: 2em;
+  padding-inline-end: 2em;
 }
 
 details.respec-tests-details[open] {
@@ -121,7 +121,7 @@ details.respec-tests-details[open] {
 
 details.respec-tests-details[open] > summary {
   border-bottom: thin solid #cad3e2;
-  padding-left: 1em;
+  padding-inline-start: 1em;
   margin-bottom: 1em;
   line-height: 2em;
 }
@@ -132,7 +132,7 @@ details.respec-tests-details > ul {
 }
 
 details.respec-tests-details > li {
-  padding-left: 1em;
+  padding-inline-start: 1em;
 }
 
 .self-link:hover {
@@ -154,7 +154,7 @@ aside.example .marker > a.self-link {
    otherwise make this (1, 1, 3) and put it out of reach of ordinary author CSS. */
 :is(h2, h3, h4, h5, h6):not(:where(#toc > h2, #abstract > h2, #sotd > h2, .head > h2)):has(+ a.self-link) {
   position: relative;
-  left: -.5em;
+  inset-inline-start: -.5em;
 }
 
 /* The #toc exclusion is wrapped in :where() so it contributes no specificity.
@@ -164,7 +164,7 @@ aside.example .marker > a.self-link {
   color: inherit;
   order: -1;
   position: relative;
-  left: -1.1em;
+  inset-inline-start: -1.1em;
   font-size: 1rem;
   opacity: 0.8;
   /* Has to be here, not on the ::before: a decoration is painted across the
