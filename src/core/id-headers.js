@@ -44,6 +44,15 @@ export function run(conf) {
     } else if (id === h.parentElement?.id) {
       // core/structure gave the section this custom id: keep it there only.
       h.removeAttribute("id");
+    } else if (
+      h.parentElement?.localName === "section" &&
+      h.parentElement.firstElementChild === h &&
+      !h.parentElement.id
+    ) {
+      // core/structure skips noTOC documents and .notoc sections, so it never
+      // gave this section the id; do it here so the id does not depend on them.
+      h.parentElement.id = id;
+      h.removeAttribute("id");
     }
     if (!conf.addSectionLinks) continue;
     const label = l10n.permalinkLabel(

@@ -137,5 +137,30 @@ describe("Core - ID headers", () => {
       );
       expectSingleId(doc, "hl-sensitive-information");
     });
+
+    it("puts the custom id on the section when noTOC is set", async () => {
+      const body = `<section><h2 id="no-toc-custom">Custom</h2></section>`;
+      const doc = await makeRSDoc(
+        makeStandardOps({ addSectionLinks: true, noTOC: true }, body)
+      );
+      expectSingleId(doc, "no-toc-custom");
+    });
+
+    it("puts the custom id on a .notoc section", async () => {
+      const body = `<section class="notoc"><h2 id="notoc-custom">Custom</h2></section>`;
+      const doc = await makeRSDoc(
+        makeStandardOps({ addSectionLinks: true }, body)
+      );
+      expectSingleId(doc, "notoc-custom");
+    });
+
+    it("puts the custom id on a section inside a .notoc section", async () => {
+      const body = `<section class="notoc"><h2>Outer</h2>
+        <section><h3 id="nested-custom">Nested</h3></section></section>`;
+      const doc = await makeRSDoc(
+        makeStandardOps({ addSectionLinks: true }, body)
+      );
+      expectSingleId(doc, "nested-custom");
+    });
   });
 });
