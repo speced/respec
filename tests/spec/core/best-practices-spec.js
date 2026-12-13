@@ -154,4 +154,16 @@ describe("Core — Best Practices", () => {
     expect(blank.lang).toBe("en");
     expect(blank.textContent).toBe("Best Practice 3");
   });
+
+  it("marks the label with the translation language for a regional tag", async () => {
+    const ops = {
+      config: makeBasicConfig(),
+      htmlAttrs: { lang: "fr-FR" },
+      body: `<section id="bps"><h2>Section</h2><div><p class="practicelab">BP1</p></div></section>`,
+    };
+    const doc = await makeRSDoc(ops);
+    const bdi = doc.querySelector(".advisement .self-link bdi");
+    expect(bdi.textContent).toBe("Bonne pratique 1");
+    expect(bdi.lang).toBe("fr");
+  });
 });

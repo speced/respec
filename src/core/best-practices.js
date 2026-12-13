@@ -29,7 +29,13 @@ const localizationStrings = {
   },
 };
 const l10n = getIntlData(localizationStrings);
-const lang = defaultLang in localizationStrings ? defaultLang : "en";
+// Mark the label with the language of the translation getIntlData picked, so
+// "fr-FR" gets "fr" and not "en", or screen readers read French text as English.
+const regionless = defaultLang.toLowerCase().match(/^(\w{2,3})-/)?.[1];
+const lang =
+  [defaultLang.toLowerCase(), regionless].find(
+    tag => tag && tag in localizationStrings
+  ) ?? "en";
 
 export function run() {
   /** @type {NodeListOf<HTMLElement>} */
