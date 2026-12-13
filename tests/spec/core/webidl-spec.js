@@ -1465,6 +1465,84 @@ enum EnumBasic {
       expect(authorDfn.dataset.dfnType).toBe("enum-value");
       expect(idlDefines(doc, "dom-foo-standard")).toBeFalse();
     });
+
+    it("claims a quoted empty-string dfn with an explicit data-lt", async () => {
+      const body = `
+        <pre class="idl">enum E { "" };</pre>
+        <p id="author"><dfn data-lt='""'>""</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).toBe("enum-value");
+      expect(idlDefines(doc, "dom-e-the-empty-string")).toBeFalse();
+      expect(
+        doc.querySelector("pre.idl a[href='#dom-e-the-empty-string']")
+      ).toBeTruthy();
+    });
+
+    it("keeps the whitespace inside a quoted enum value", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "beta  with spaces", "beta with spaces" };</pre>
+        <p id="double"><dfn>"beta  with spaces"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#double dfn");
+      expect(authorDfn.dataset.dfnType).toBe("enum-value");
+      expect(authorDfn.dataset.dfnFor).toBe("Foo");
+      const doubleLink = [
+        ...doc.querySelectorAll("pre.idl .idlEnumItem a"),
+      ].filter(a => a.textContent === "beta  with spaces");
+      expect(doubleLink).toHaveSize(1);
+      expect(doubleLink[0].getAttribute("href")).toBe(`#${authorDfn.id}`);
+      const singleLink = [
+        ...doc.querySelectorAll("pre.idl .idlEnumItem a"),
+      ].filter(a => a.textContent === "beta with spaces");
+      expect(singleLink).toHaveSize(0);
+    });
+
+    it("keeps an existing dotted dfn ahead of a bare quoted dfn", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="dotted"><dfn>Foo.standard</dfn></p>
+        <p id="quoted"><dfn>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const dottedDfn = doc.querySelector("#dotted dfn");
+      const quotedDfn = doc.querySelector("#quoted dfn");
+      expect(
+        doc.querySelector(`pre.idl a[href='#${dottedDfn.id}']`)
+      ).toBeTruthy();
+      expect(quotedDfn.id).not.toBe(dottedDfn.id);
+      expect(quotedDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(standardMessages(doc)).toEqual([]);
+    });
+
+    for (const [position, markup] of [
+      [
+        "before",
+        `<p id="quoted"><dfn>"standard"</dfn></p><p id="explicit"><dfn data-dfn-for="Foo">"standard"</dfn></p>`,
+      ],
+      [
+        "after",
+        `<p id="explicit"><dfn data-dfn-for="Foo">"standard"</dfn></p><p id="quoted"><dfn>"standard"</dfn></p>`,
+      ],
+    ]) {
+      it(`does not claim a bare quoted dfn ${position} a scoped quoted dfn`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          ${markup}
+        `;
+        const doc = await renderBody(body);
+        const explicitDfn = doc.querySelector("#explicit dfn");
+        const quotedDfn = doc.querySelector("#quoted dfn");
+        expect(explicitDfn.dataset.dfnType).toBe("enum-value");
+        expect(
+          doc.querySelector(`pre.idl a[href='#${explicitDfn.id}']`)
+        ).toBeTruthy();
+        expect(quotedDfn.dataset.dfnType).not.toBe("enum-value");
+        expect(standardMessages(doc)).toEqual([]);
+      });
+    }
   });
 
   it("should handle enumeration value definitions", () => {

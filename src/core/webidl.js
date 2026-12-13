@@ -383,7 +383,7 @@ function claimQuotedEnumDfns(parsedAsts) {
 
   // Collect candidates before mutating definitionMap so multiple candidates for
   // the same enum all claim and surface the duplicate definition error.
-  /** @type {{ dfn: HTMLElement, targetEnum: string, hasFor: boolean }[]} */
+  /** @type {{ dfn: HTMLElement, targetEnum: string, value: string, hasFor: boolean }[]} */
   const toClaim = [];
   for (const dfn of document.querySelectorAll("dfn")) {
     if (dfn.closest("del, pre.idl, pre.webidl")) continue;
@@ -423,11 +423,26 @@ function claimQuotedEnumDfns(parsedAsts) {
     ) {
       continue;
     }
+    // findDfn falls back to a unique "Enum.value" dfn.
+    if (definitionMap.get(`${targetEnum}.${lookupKey}`)?.size === 1) continue;
 
-    toClaim.push({ dfn, targetEnum, hasFor: Boolean(closestFor) });
+    toClaim.push({ dfn, targetEnum, value, hasFor: Boolean(closestFor) });
   }
 
-  for (const { dfn, targetEnum, hasFor } of toClaim) {
+  for (const { dfn, targetEnum, value, hasFor } of toClaim) {
+    // A scoped quoted dfn is only registered under its quoted key, so the
+    // checks above miss it. It keeps precedence over a bare one.
+    if (
+      !hasFor &&
+      toClaim.some(
+        other =>
+          other.hasFor &&
+          other.targetEnum === targetEnum &&
+          other.value === value
+      )
+    ) {
+      continue;
+    }
     dfn.dataset.dfnType = "enum-value";
     if (!hasFor) {
       dfn.dataset.dfnFor = targetEnum;

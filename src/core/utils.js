@@ -539,8 +539,8 @@ export function getDfnTitles(elem) {
 
   // Also register the unquoted form so the IDL block and {{ Enum/"value" }} find <dfn>"value"</dfn>.
   const enumValue = getQuotedEnumValue(elem);
-  if (elem.dataset.dfnType === "enum-value" && enumValue) {
-    titleSet.add(enumValue);
+  if (elem.dataset.dfnType === "enum-value" && enumValue !== null) {
+    titleSet.add(enumValue === "" ? "the-empty-string" : enumValue);
   }
   titleSet.delete("");
 
@@ -566,14 +566,17 @@ export function getDfnTitles(elem) {
 export function getQuotedEnumValue(dfn) {
   const quoted = norm(dfn.textContent);
   if (!/^"[^"]*"$/.test(quoted) || "cite" in dfn.dataset) return null;
-  const value = quoted.slice(1, -1);
+  // Keep the whitespace inside the quotes: the IDL looks up the literal value.
+  const value = dfn.textContent.trim().slice(1, -1);
   // getDfnTitles only adds "the-empty-string" for exact '""' textContent.
   if (value === "" && dfn.textContent !== '""') return null;
   const lookupKey = value === "" ? "the-empty-string" : value;
   const lts = dfn.dataset.lt ? dfn.dataset.lt.split("|").map(norm) : [];
   // The IDL looks up the unquoted key, so data-lt-nodefault needs it in data-lt.
-  if ("ltNodefault" in dfn.dataset && !lts.includes(lookupKey)) return null;
-  const allowedLt = new Set([quoted, lookupKey, value]);
+  const allowedLt = new Set([quoted, lookupKey, value].map(norm));
+  if ("ltNodefault" in dfn.dataset && !lts.includes(norm(lookupKey))) {
+    return null;
+  }
   return lts.every(lt => allowedLt.has(lt)) ? value : null;
 }
 
