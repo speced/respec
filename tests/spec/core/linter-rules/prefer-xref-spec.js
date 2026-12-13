@@ -9,11 +9,39 @@ import {
 
 describe("Core — linter-rules - prefer-xref", () => {
   const name = "core/linter-rules/prefer-xref";
+  const xrefUrl = `${location.origin}/tests/data/xref/empty.json`;
+  const localBiblio = Object.fromEntries(
+    [
+      "HTML",
+      "html",
+      "INFRA",
+      "WEBIDL",
+      "DOM",
+      "MYSPEC",
+      "SOME-OTHER-SPEC",
+      "__SPEC__",
+    ].map(key => [
+      key,
+      {
+        id: key,
+        href: `https://example.com/${key.toLowerCase()}/`,
+        title: key,
+      },
+    ])
+  );
   const lintWarnings = warningFilters.filter(name);
 
   afterAll(() => {
     flushIframes();
   });
+
+  /** Points xref at an empty local response so no lookup reaches the network. */
+  function withLocalXref(xref) {
+    if (xref === true || xref === false) return xref;
+    if (typeof xref === "string") return { profile: xref, url: xrefUrl };
+    if (Array.isArray(xref)) return { specs: xref, url: xrefUrl };
+    return { url: xrefUrl, ...xref };
+  }
 
   /**
    * @param {string} html content placed inside a section
@@ -23,10 +51,24 @@ describe("Core — linter-rules - prefer-xref", () => {
   async function lint(html, conf = {}, sectionAttrs = "") {
     const body = `<section ${sectionAttrs}><h2>Test</h2>${html}</section>`;
     const ops = makeStandardOps(
-      { lint: { "prefer-xref": true }, xref: "web-platform", ...conf },
+      {
+        lint: { "prefer-xref": true },
+        localBiblio,
+        ...conf,
+        xref: withLocalXref(conf.xref ?? "web-platform"),
+      },
       body
     );
-    return lintWarnings(await makeRSDoc(ops));
+    const doc = await makeRSDoc(ops);
+    const fetches = doc.defaultView.performance
+      .getEntriesByType("resource")
+      .filter(
+        entry =>
+          entry.initiatorType === "fetch" &&
+          /^https:\/\/(respec\.org|api\.specref\.org)\//.test(entry.name)
+      );
+    expect(fetches.map(entry => entry.name)).toEqual([]);
+    return lintWarnings(doc);
   }
 
   it("does not warn when the rule is turned off", async () => {
@@ -77,7 +119,7 @@ describe("Core — linter-rules - prefer-xref", () => {
   it("does not warn for data-cite without a fragment (context-only use)", async () => {
     // data-cite="HTML" (no #) is a context hint that xref uses.
     const warnings = await lint(
-      `<p><a data-cite="HTML">event handler</a></p><p><a>event handler</a></p>`,
+      `<p><a data-cite="HTML">event handler</a></p>`,
       {},
       `data-cite="HTML"`
     );
@@ -156,6 +198,49 @@ describe("Core — linter-rules - prefer-xref", () => {
     expect(warnings).toHaveSize(1);
     expect(warnings[0].elements).toHaveSize(1);
     expect(warnings[0].elements[0].tagName).toBe("A");
+  });
+
+  it("warns for a fragment citation inherited from an ancestor data-cite", async () => {
+    const warnings = await lint(
+      `<p><a data-cite="#the-a-element">a element</a></p>`,
+      {},
+      `data-cite="HTML"`
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("HTML");
+    expect(warnings[0].elements).toHaveSize(1);
+  });
+
+  it("still warns for a direct fragment citation that has its own data-link-type", async () => {
+    const warnings = await lint(
+      `<p><a data-cite="HTML#the-a-element" data-link-type="element">a element</a></p>`
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].elements).toHaveSize(1);
+  });
+
+  it("still warns for a direct fragment citation written inside a dfn", async () => {
+    const warnings = await lint(
+      `<p><dfn>the <a data-cite="HTML#the-a-element">a</a> element</dfn></p>`
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].elements).toHaveSize(1);
+  });
+
+  it("does not warn for an inherited fragment citation on a spec outside xref", async () => {
+    const warnings = await lint(
+      `<p><a data-cite="#a-fragment">some term</a></p>`,
+      {},
+      `data-cite="SOME-OTHER-SPEC"`
+    );
+    expect(warnings).toHaveSize(0);
+  });
+
+  it("does not warn for links already resolved by xref", async () => {
+    const warnings = await lint(
+      `<p><a data-cite="HTML" data-cite-frag="the-a-element" data-link-type="dfn">a element</a></p>`
+    );
+    expect(warnings).toHaveSize(0);
   });
 
   it("does not warn for self-referencing data-cite (data-cite='#foo')", async () => {
