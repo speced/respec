@@ -60,7 +60,7 @@ async function getLinkProps(citeDetails) {
     href = canonicalHref;
   } else {
     // A URL-less entry has no base to resolve a path or fragment against.
-    if (!href && (path || frag)) return null;
+    if (!href.trim() && (path || frag)) return null;
     if (path) {
       // See: https://github.com/speced/respec/issues/1856#issuecomment-429579475
       const relPath = path.startsWith("/") ? `.${path}` : path;
