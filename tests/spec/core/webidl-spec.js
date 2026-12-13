@@ -1525,6 +1525,81 @@ enum EnumBasic {
       });
     }
 
+    for (const [name, markup] of [
+      ["a non-breaking space", '<dfn>"beta&nbsp;with spaces"</dfn>'],
+      ["an em space", '<dfn>"beta&emsp;with spaces"</dfn>'],
+      [
+        "a non-breaking space between spaces",
+        '<dfn>"beta &nbsp; with spaces"</dfn>',
+      ],
+    ]) {
+      it(`claims a quoted dfn with ${name} for a single-space value`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "beta with spaces" };</pre>
+          <p id="author">${markup}</p>
+        `;
+        const doc = await renderBody(body);
+        const authorDfn = doc.querySelector("#author dfn");
+        expect(authorDfn.dataset.dfnType).toBe("enum-value");
+        expect(idlDefines(doc, authorDfn.id)).toBeFalse();
+      });
+    }
+
+    for (const [name, attrs] of [
+      ["data-lt and data-lt-nodefault", "data-lt-nodefault"],
+      ["only data-lt", ""],
+    ]) {
+      it(`does not claim a dfn for a padded value when data-lt is trimmed: ${name}`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { " bar" };</pre>
+          <p id="author"><dfn data-lt="bar" ${attrs}>" bar"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        expect(doc.querySelector("#author dfn").dataset.dfnType).toBe("dfn");
+      });
+    }
+
+    for (const [name, attrs] of [
+      ["data-lt and data-lt-nodefault", "data-lt-nodefault"],
+      ["only data-lt", ""],
+    ]) {
+      it(`claims a double-space dfn whose data-lt keeps both spaces: ${name}`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "a  b" };</pre>
+          <p id="author"><dfn data-lt="a  b" ${attrs}>"a  b"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        expect(doc.querySelector("#author dfn").dataset.dfnType).toBe(
+          "enum-value"
+        );
+        expect(
+          idlDefines(doc, doc.querySelector("#author dfn").id)
+        ).toBeFalse();
+      });
+    }
+
+    for (const [name, dotted] of [
+      [
+        "scoped to another enum",
+        '<dfn data-dfn-for="Other">Foo.standard</dfn>',
+      ],
+      ["in lowercase", "<dfn>foo.standard</dfn>"],
+    ]) {
+      it(`follows findDfn and keeps a dotted dfn ${name} ahead of a bare quoted dfn`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          <p id="dotted">${dotted}</p>
+          <p id="quoted"><dfn>"standard"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        const dottedDfn = doc.querySelector("#dotted dfn");
+        expect(
+          doc.querySelector(`pre.idl a[href='#${dottedDfn.id}']`)
+        ).toBeTruthy();
+        expect(doc.querySelector("#quoted dfn").dataset.dfnType).toBe("dfn");
+      });
+    }
+
     it("does not claim a double-space quoted dfn for a single-space value", async () => {
       const body = `
         <pre class="idl">enum Foo { "beta with spaces" };</pre>

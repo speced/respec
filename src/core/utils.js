@@ -566,24 +566,28 @@ export function getDfnTitles(elem) {
 export function getQuotedEnumValue(dfn) {
   const quoted = norm(dfn.textContent);
   if (!/^"[^"]*"$/.test(quoted) || "cite" in dfn.dataset) return null;
-  // Spaces inside the quotes stay exact, but source line wrapping and
-  // indentation (a whitespace run with a newline or tab) is one space.
+  // Plain spaces inside the quotes stay exact, but any other whitespace
+  // (newline, tab, nbsp...) and its neighbors is one space, as norm() did.
   const value = dfn.textContent
     .trim()
     .slice(1, -1)
-    .replace(/\s*[\n\r\t]\s*/g, " ");
-  // A padded '" "' text is not the empty string: only the exact '""' is.
+    .replace(/\s*[^\S ]\s*/g, " ");
+  // Whitespace outside the quotes (<dfn> "" </dfn>) is not the empty string.
   if (value === "" && dfn.textContent !== '""') return null;
   const lookupKey = value === "" ? "the-empty-string" : value;
+  // dfn.js stores data-lt through norm(), so "a  b" arrives as "a b". Accept
+  // that form, but not when edge spaces matter: data-lt "bar" is not " bar".
+  const looseKey = value && value === value.trim() ? norm(value) : value;
   const lts = dfn.dataset.lt ? dfn.dataset.lt.split("|").map(norm) : [];
   // The IDL looks up the unquoted key, so data-lt-nodefault needs it in data-lt.
-  const allowedLt = new Set([quoted, lookupKey, value].map(norm));
-  // A whitespace-only value normalizes to "", which no data-lt can supply.
-  allowedLt.delete("");
-  const key = norm(lookupKey);
-  if ("ltNodefault" in dfn.dataset && (!key || !lts.includes(key))) {
+  if (
+    "ltNodefault" in dfn.dataset &&
+    !lts.includes(lookupKey) &&
+    !(looseKey && lts.includes(looseKey))
+  ) {
     return null;
   }
+  const allowedLt = new Set([quoted, lookupKey, value, looseKey]);
   return lts.every(lt => allowedLt.has(lt)) ? value : null;
 }
 
