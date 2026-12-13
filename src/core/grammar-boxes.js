@@ -30,6 +30,9 @@ export async function run() {
     // core/highlight only picks up `pre > code`.
     const code = document.createElement("code");
     code.className = lang;
+    if (pre.querySelector(":scope > code.nohighlight")) {
+      code.classList.add("nohighlight");
+    }
     code.textContent = pre.textContent;
 
     const header = html`<span class="grammarHeader"

@@ -40,6 +40,7 @@ const modules = [
   import("../src/core/seo.js"),
   import("../src/core/grammar-boxes.js"),
   import("../src/core/highlight.js"),
+  import("../src/core/clipboard.js"),
   import("../src/core/list-sorter.js"),
   import("../src/core/highlight-vars.js"),
   import("../src/core/data-type.js"),

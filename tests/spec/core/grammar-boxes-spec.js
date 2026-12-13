@@ -132,5 +132,29 @@ describe("Core — Grammar Boxes", () => {
       expect(code.textContent.trim()).toBe(abnfRule);
       expect(hasHighlight(code)).not.toBeNull();
     });
+
+    it(`copies the rule text, not the header, in the ${profile} profile`, async () => {
+      const doc = await makeRSDoc(
+        makeOps(null, `<section><pre class="abnf">${abnfRule}</pre></section>`)
+      );
+      expect(doc.querySelector("svg.respec-copy-sprite")).not.toBeNull();
+      expect(doc.querySelector("script#respec-copy-paste")).not.toBeNull();
+      const copied = stubClipboard(doc.defaultView);
+      doc.querySelector("pre.abnf .respec-button-copy-paste").click();
+      expect(copied).toHaveSize(1);
+      expect(copied[0].trim()).toBe(abnfRule);
+    });
   }
+
+  it("keeps a child code.nohighlight unhighlighted", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<pre class="abnf"><code class="nohighlight">${abnfRule}</code></pre>`
+      )
+    );
+    const code = doc.querySelector("pre.abnf code");
+    expect(code.classList.contains("nohighlight")).toBe(true);
+    expect(hasHighlight(code)).toBeNull();
+  });
 });
