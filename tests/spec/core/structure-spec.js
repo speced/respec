@@ -362,6 +362,23 @@ describe("Core - Structure", () => {
       expect(height).withContext(sizes.join(" ")).toBeGreaterThanOrEqual(44);
       expect(width).withContext(sizes.join(" ")).toBeGreaterThanOrEqual(44);
     }
+
+    // A flex container would strip the space after the arrow (gap 0).
+    for (const [fontSize, lineHeight] of cases) {
+      doc.body.style.fontSize = fontSize;
+      doc.body.style.lineHeight = lineHeight;
+      const arrow = anchor.querySelector("span").getBoundingClientRect();
+      const label = [...anchor.childNodes].find(
+        node => node.nodeType === Node.TEXT_NODE && /\S/.test(node.data)
+      );
+      const range = doc.createRange();
+      range.setStart(label, label.data.search(/\S/));
+      range.setEnd(label, label.data.trimEnd().length);
+      const gap = range.getBoundingClientRect().left - arrow.right;
+      expect(gap)
+        .withContext(`${fontSize}/${lineHeight}`)
+        .toBeGreaterThan(parseFloat(fontSize) * 0.2);
+    }
   });
 
   it("localizes table of contents", async () => {
