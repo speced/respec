@@ -15,6 +15,7 @@ describe("Core — linter-rules - prefer-xref", () => {
       "HTML",
       "html",
       "INFRA",
+      "infra",
       "WEBIDL",
       "DOM",
       "MYSPEC",
@@ -236,11 +237,32 @@ describe("Core — linter-rules - prefer-xref", () => {
     expect(warnings).toHaveSize(0);
   });
 
-  it("does not warn for links already resolved by xref", async () => {
-    const warnings = await lint(
-      `<p><a data-cite="HTML" data-cite-frag="the-a-element" data-link-type="dfn">a element</a></p>`
-    );
+  it("does not warn for a link that xref resolved", async () => {
+    const warnings = await lint(`<p><a id="resolved">list</a></p>`, {
+      xref: {
+        url: `${location.origin}/tests/data/xref/prefer-xref.json`,
+        specs: ["INFRA"],
+      },
+    });
     expect(warnings).toHaveSize(0);
+  });
+
+  it("warns for an inherited fragment citation with its own data-link-type that xref could not resolve", async () => {
+    const warnings = await lint(
+      `<p><a data-cite="#the-a-element" data-link-type="element">a element</a></p>`,
+      {},
+      `data-cite="HTML"`
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].elements).toHaveSize(1);
+  });
+
+  it("ignores an anchor with data-cite-frag but no data-cite", async () => {
+    const warnings = await lint(`
+      <p><a href="#foo" data-cite-frag="foo">local</a></p>
+      <p><a data-cite="HTML#the-a-element">a element</a></p>`);
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].elements).toHaveSize(1);
   });
 
   it("does not warn for self-referencing data-cite (data-cite='#foo')", async () => {

@@ -1,6 +1,6 @@
 // @ts-check
 import { docLink, getIntlData, showError, showWarning } from "../utils.js";
-import { profiles } from "../xref.js";
+import { profiles, resolvedByXref } from "../xref.js";
 
 const ruleName = "prefer-xref";
 export const name = "core/linter-rules/prefer-xref";
@@ -59,18 +59,19 @@ export function run(conf) {
 
   // Direct "SPEC#frag" citations are matched as they always were. core/data-cite
   // has already split an inherited "#frag" into data-cite-frag, so match that
-  // too, but not links xref resolved (data-link-type), [[[SPEC#id]]] section
+  // too, but not links xref resolved, [[[SPEC#id]]] section
   // links (data-matched-text), or anchors inside a dfn that data-cite makes.
   /** @type {NodeListOf<HTMLElement>} */
   const elems = document.querySelectorAll(
     "a[data-cite*='#']:not(.lint-ignore)," +
-      "a[data-cite-frag]:not([data-cite-frag=''],.lint-ignore,[data-link-type],[data-matched-text],dfn *)"
+      "a[data-cite][data-cite-frag]:not([data-cite-frag=''],.lint-ignore,[data-matched-text],dfn *)"
   );
 
   /** @type {Map<string, HTMLElement[]>} */
   const offenders = new Map();
 
   elems.forEach(elem => {
+    if (resolvedByXref.has(elem)) return;
     const rawCite = /** @type {string} */ (elem.dataset.cite);
     const specKey = rawCite.replace(/^[?!]/, "").split(/[/#]/)[0].toUpperCase();
     if (!xrefSpecSet.has(specKey)) return;
