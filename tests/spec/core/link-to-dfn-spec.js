@@ -516,4 +516,60 @@ describe("Core — Link to definitions", () => {
     const doc = await makeRSDoc(makeStandardOps(null, body));
     expect(doc.querySelector("#link-test a").hash).toBe("#d1");
   });
+
+  it("does not let display text rescue a link whose data-lt title has another type", async () => {
+    const body = `
+      <section>
+        <p><dfn id="la" data-dfn-type="attribute">open</dfn></p>
+        <p><dfn id="lc">opening</dfn></p>
+        <p id="link-test"><a data-lt="open" data-link-type="method">opening</a></p>
+        <p id="slash-test"><a data-lt="a/b" data-link-type="method">opening</a></p>
+        <p><dfn id="lit" data-dfn-type="element">a/b</dfn></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").getAttribute("href")).not.toBe(
+      "#lc"
+    );
+    expect(doc.querySelector("#slash-test a").getAttribute("href")).not.toBe(
+      "#lc"
+    );
+  });
+
+  it("links an untyped scoped slash anchor to a plain scoped dfn before display text", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="script">src</dfn></p>
+        <p><dfn id="fb">fallback</dfn></p>
+        <p id="link-test"><a data-lt="script/src">fallback</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("does not register a slash scope spelling from a scoped dfn on an unscoped one", async () => {
+    const body = `
+      <section>
+        <p><dfn id="u" data-lt="foo/bar" data-dfn-type="element-attr">The u</dfn></p>
+        <p><dfn id="s" data-lt="Foo/bar" data-dfn-for="Other" data-dfn-type="element-attr">The s</dfn></p>
+        <p id="link-test"><a data-link-for="Foo" data-link-type="element-attr">bar</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").getAttribute("href")).not.toBe(
+      "#u"
+    );
+  });
+
+  it("still resolves a lowercase data-link-for to a mixed-case slash scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">The bar</dfn></p>
+        <p id="link-test"><a data-link-for="foo" data-link-type="element-attr">bar</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
 });

@@ -158,8 +158,10 @@ function mapTitleToDfns() {
  * @param {string} key lowercase "scope/title" key of definitionMap
  */
 function authoredScopes(key) {
-  const scopes = new Set();
+  // Lowercase stays registered so a lowercase data-link-for keeps matching.
+  const scopes = new Set([key.slice(0, key.lastIndexOf("/"))]);
   for (const dfn of definitionMap.get(key) ?? []) {
+    if (dfn.dataset.dfnFor) continue;
     for (const title of getDfnTitles(dfn)) {
       if (title.toLowerCase() === key) {
         scopes.add(title.slice(0, title.lastIndexOf("/")));
@@ -222,36 +224,41 @@ function collectDfns(title) {
  * @param {ReturnType<typeof mapTitleToDfns>} titleToDfns
  */
 function findMatchingDfn(anchor, titleToDfns) {
-  // "script/src" also means title "src" for "script", tried right after the literal title.
-  const linkTargets = getLinkTargets(anchor).flatMap((target, i, all) => {
-    const { title } = target;
-    const slash = title.lastIndexOf("/");
-    const isLastOfTitle = all[i + 1]?.title !== title;
-    if (!isLastOfTitle || slash < 1 || slash === title.length - 1) {
-      return [target];
-    }
-    return [
-      target,
-      { for: title.slice(0, slash), title: title.slice(slash + 1) },
-    ];
-  });
   const { linkType } = anchor.dataset;
-  for (const target of linkTargets) {
+  /** @param {{for: string, title: string}} target @param {boolean} [isSplit] */
+  const pick = (target, isSplit = false) => {
     const dfnsByType = titleToDfns.get(target.title)?.get(target.for);
-    if (!dfnsByType) continue;
-    let dfn;
+    if (!dfnsByType) return undefined;
     if (linkType) {
       for (const type of linkType.split("|")) {
-        dfn = dfnsByType.get(type);
-        if (dfn) break;
+        const dfn = dfnsByType.get(type);
+        if (dfn) return dfn;
       }
-      dfn ??= dfnsByType.get("dfn");
-    } else {
-      // Assumption: if it's for something, it's more likely IDL.
-      dfn = dfnsByType.get(target.for ? "idl" : "dfn") || dfnsByType.get("idl");
+      return dfnsByType.get("dfn");
     }
-    if (dfn) return dfn;
-  }
+    // Assumption: if it's for something, it's more likely IDL.
+    const dfn =
+      dfnsByType.get(target.for ? "idl" : "dfn") || dfnsByType.get("idl");
+    return dfn || (isSplit ? dfnsByType.get("dfn") : undefined);
+  };
+  /** @param {string} title */
+  const split = title => {
+    const slash = title.lastIndexOf("/");
+    if (slash < 1 || slash === title.length - 1) return undefined;
+    return { for: title.slice(0, slash), title: title.slice(slash + 1) };
+  };
+  // "script/src" also means title "src" for "script", tried right after the
+  // literal title and only when the literal title has no usable definition.
+  const linkTargets = getLinkTargets(anchor).flatMap((target, i, all) => {
+    const scoped =
+      all[i + 1]?.title !== target.title ? split(target.title) : undefined;
+    return scoped ? [target, { ...scoped, isSplit: true }] : [target];
+  });
+  const target = linkTargets.find(t => titleToDfns.get(t.title)?.has(t.for));
+  if (!target) return;
+  const dfn = pick(target, "isSplit" in target);
+  const scoped = "isSplit" in target ? undefined : split(target.title);
+  return dfn ?? (scoped && pick(scoped, true));
 }
 
 /**
