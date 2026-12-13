@@ -9,6 +9,18 @@ let origins = new Map();
 /** @type {string[]} */
 const redirects = [];
 
+/** @type {string[]} GitHub-hosted image URLs answered locally, not fetched */
+const blocked = [];
+
+const isGitHubUserContent = url => {
+  if (!URL.canParse(url)) return false;
+  // A trailing dot ("example.com.") names the same host.
+  const host = new URL(url).hostname.replace(/\.$/, "");
+  return (
+    host === "githubusercontent.com" || host.endsWith(".githubusercontent.com")
+  );
+};
+
 self.addEventListener("install", () => self.skipWaiting());
 
 // claim() is what puts this worker in front of the srcdoc iframes each spec
@@ -23,19 +35,32 @@ self.addEventListener("message", event => {
     case "configure":
       origins = new Map(event.data.origins);
       redirects.length = 0;
+      blocked.length = 0;
       port?.postMessage({ ok: true });
       break;
     case "report":
-      port?.postMessage({ redirects: [...redirects] });
+      port?.postMessage({ redirects: [...redirects], blocked: [...blocked] });
       break;
   }
 });
 
 self.addEventListener("fetch", event => {
   const target = rewriteServiceUrl(event.request.url, origins);
-  // Everything the suite loads comes through here, so anything unmapped must
-  // fall through to the browser untouched.
-  if (target === event.request.url) return;
+  if (target === event.request.url) {
+    // Fixtures embed GitHub image URLs to test the warning for them. Answer
+    // those here so no spec contacts GitHub. An origin the config maps wins,
+    // and only images are answered, so a mocked text or JSON fetch is not.
+    if (
+      event.request.destination === "image" &&
+      isGitHubUserContent(event.request.url)
+    ) {
+      blocked.push(event.request.url);
+      event.respondWith(new Response(null, { status: 204 }));
+    }
+    // Everything the suite loads comes through here, so anything unmapped must
+    // fall through to the browser untouched.
+    return;
+  }
   redirects.push(target);
   event.respondWith(forward(event.request, target));
 });

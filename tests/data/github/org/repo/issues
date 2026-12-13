@@ -38,5 +38,23 @@
     "state": "OPEN",
     "labels": [],
     "bodyHTML": "<p>text</p><img src=\"/tests/data/github/clean.png\" alt=\"x\">"
+  },
+  "1552": {
+    "title": "A mock issue whose local image URL only contains the host name text",
+    "state": "OPEN",
+    "labels": [],
+    "bodyHTML": "<p>text</p><img src=\"/tests/data/github/clean.png?from=githubusercontent.com\" alt=\"x\">"
+  },
+  "1553": {
+    "title": "A mock issue with an uppercase githubusercontent host",
+    "state": "OPEN",
+    "labels": [],
+    "bodyHTML": "<p>text</p><img src=\"HTTPS://PRIVATE-USER-IMAGES.GITHUBUSERCONTENT.COM/1/b.png\" alt=\"x\">"
+  },
+  "1554": {
+    "title": "A mock issue with a githubusercontent host that ends in a dot",
+    "state": "OPEN",
+    "labels": [],
+    "bodyHTML": "<p>text</p><img src=\"https://private-user-images.githubusercontent.com./1/c.png\" alt=\"x\">"
   }
 }

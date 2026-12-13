@@ -6,6 +6,7 @@ import {
   makeDefaultBody,
   makeRSDoc,
   makeStandardOps,
+  serviceWorkerBlocked,
 } from "../SpecHelper.js";
 
 describe("Core — Issues and Notes", () => {
@@ -347,6 +348,51 @@ describe("Core — Issues and Notes", () => {
     expect(warnings[0].message).toContain("githubusercontent.com");
     expect(warnings[0].message).toContain("1550");
     expect(warnings[0].hint).toBeDefined();
+    // The image request is answered by the test service worker, not GitHub.
+    const image = doc.querySelector("#issue1550 img");
+    expect(await serviceWorkerBlocked()).toContain(image.src);
+  });
+
+  it("looks at the image hostname, not the whole src", async () => {
+    const ops = {
+      config: githubConfig,
+      body: `${makeDefaultBody()}<div class='issue' data-number='1552'></div>`,
+    };
+    const doc = await makeRSDoc(ops);
+    const warnings = doc.respec.warnings.filter(
+      warning => warning.plugin === "core/issues-notes"
+    );
+    expect(doc.querySelector("img[src*='githubusercontent.com']")).toBeTruthy();
+    expect(warnings).toHaveSize(0);
+  });
+
+  it("warns for a githubusercontent host that ends in a dot", async () => {
+    const ops = {
+      config: githubConfig,
+      body: `${makeDefaultBody()}<div class='issue' data-number='1554'></div>`,
+    };
+    const doc = await makeRSDoc(ops);
+    const warnings = doc.respec.warnings.filter(
+      warning => warning.plugin === "core/issues-notes"
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("1554");
+    expect(await serviceWorkerBlocked()).toContain(
+      doc.querySelector("img[src$='c.png']").src
+    );
+  });
+
+  it("warns for a githubusercontent host written in capitals", async () => {
+    const ops = {
+      config: githubConfig,
+      body: `${makeDefaultBody()}<div class='issue' data-number='1553'></div>`,
+    };
+    const doc = await makeRSDoc(ops);
+    const warnings = doc.respec.warnings.filter(
+      warning => warning.plugin === "core/issues-notes"
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("1553");
   });
 
   it("does not warn when fetched issue bodies have no githubusercontent image", async () => {
