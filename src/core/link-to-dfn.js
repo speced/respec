@@ -273,8 +273,10 @@ function wrapAsCode(anchor, dfn) {
   // only add code to IDL when the definition matches
   const term = anchor.textContent.trim();
   const isIDL = dfn.dataset.hasOwnProperty("idl");
-  const needsCode = shouldWrapByCode(anchor) && shouldWrapByCode(dfn, term);
-  if (!isIDL || needsCode) {
+  // A link that already holds <code>, such as [=`term`=], must not get a second one.
+  const needsCode =
+    shouldWrapByCode(anchor) && (!isIDL || shouldWrapByCode(dfn, term));
+  if (needsCode) {
     wrapInner(anchor, document.createElement("code"));
   }
 }

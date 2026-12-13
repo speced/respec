@@ -417,6 +417,20 @@ describe("Core — Link to definitions", () => {
     expect(siblingLink.querySelector("code")).toBeNull();
   });
 
+  it("does not nest code when the link already contains code", async () => {
+    const bodyText = `
+      <section>
+        <h2>Test Section</h2>
+        <p><dfn>\`already\`</dfn></p>
+        <p id="coded">[=\`already\`=]</p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, bodyText));
+    const link = doc.querySelector("#coded a");
+    expect(link.querySelectorAll("code")).toHaveSize(1);
+    expect(link.querySelector("code code")).toBeNull();
+    expect(link.querySelector("code").textContent).toBe("already");
+  });
+
   it("does not corrupt data-cite values when shortName is missing", async () => {
     const body = `
       <section>
