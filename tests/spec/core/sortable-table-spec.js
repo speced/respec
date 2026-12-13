@@ -320,6 +320,56 @@ describe("Core — sortable-table", () => {
     });
   });
 
+  describe("a table where no <tbody> can sort", () => {
+    const body = `
+      <table class="sortable">
+        <thead><tr><th>Group</th><th>Score</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="2">G</td><td>2</td></tr>
+          <tr><td>1</td></tr>
+        </tbody>
+      </table>
+    `;
+
+    it("gets no sort buttons and no aria-sort after a click", async () => {
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      expect(doc.querySelectorAll("table.sortable thead button").length).toBe(
+        0
+      );
+      const score = doc.querySelectorAll("table.sortable thead th")[1];
+      click(score);
+      expect(score.hasAttribute("aria-sort")).toBeFalse();
+    });
+
+    it("drops a stale aria-sort from a saved table", async () => {
+      const saved = body.replace(
+        "<th>Score</th>",
+        '<th aria-sort="ascending">Score</th>'
+      );
+      const doc = await makeRSDoc(makeStandardOps(null, saved));
+      await flushRuntime(doc);
+      expect(doc.querySelector("table.sortable [aria-sort]")).toBeNull();
+    });
+
+    it("keeps its buttons when another <tbody> can sort", async () => {
+      const mixed = body.replace(
+        "</table>",
+        "<tbody><tr><td>Z</td><td>9</td></tr><tr><td>Y</td><td>8</td></tr></tbody></table>"
+      );
+      const doc = await makeRSDoc(makeStandardOps(null, mixed));
+      await flushRuntime(doc);
+      const score = doc.querySelectorAll("table.sortable thead th")[1];
+      click(score.querySelector("button"));
+      expect(score.getAttribute("aria-sort")).toBe("ascending");
+      const second = doc.querySelectorAll("table.sortable tbody")[1];
+      expect([...second.rows].map(r => r.cells[1].textContent)).toEqual([
+        "8",
+        "9",
+      ]);
+    });
+  });
+
   describe("what a click can start", () => {
     const body = `
       <table class="sortable">

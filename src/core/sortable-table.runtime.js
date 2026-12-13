@@ -16,6 +16,19 @@ function setupSortableTable() {
   const STATE = new WeakMap();
 
   /**
+   * Moving rows would change which rows a rowspan cell covers, so a <tbody>
+   * with a row-spanning cell keeps its order.
+   * @param {HTMLTableSectionElement} tbody
+   */
+  const isSortable = tbody =>
+    !Array.from(tbody.rows).some(row =>
+      Array.from(row.cells).some(cell => cell.rowSpan !== 1)
+    );
+
+  /** @param {HTMLTableElement} table */
+  const hasSortableBody = table => Array.from(table.tBodies).some(isSortable);
+
+  /**
    * @param {HTMLTableCellElement} th
    * @param {"ascending" | "descending" | null} dir
    */
@@ -56,6 +69,13 @@ function setupSortableTable() {
   const tables = document.querySelectorAll("table.sortable");
   tables.forEach(table => {
     if (!table.tHead) return;
+    if (!hasSortableBody(table)) {
+      // No row could move: offer no controls and drop a stale aria-sort.
+      table.tHead
+        .querySelectorAll("th[aria-sort]")
+        .forEach(th => th.removeAttribute("aria-sort"));
+      return;
+    }
     // A saved document keeps its sorted rows and aria-sort: restore the state
     // so the next click continues from it.
     const tableState = new WeakMap();
@@ -84,7 +104,8 @@ function setupSortableTable() {
     if (
       th instanceof HTMLTableCellElement &&
       table?.matches("table.sortable") &&
-      table.tHead?.contains(th)
+      table.tHead?.contains(th) &&
+      hasSortableBody(table)
     ) {
       return th;
     }
@@ -177,12 +198,9 @@ function setupSortableTable() {
 
     // Each <tbody> is its own sorting context.
     for (const tbody of Array.from(table.tBodies)) {
-      // Moving rows would change which rows a rowspan cell covers.
+      if (!isSortable(tbody)) continue;
       /** @type {HTMLTableRowElement[]} */
       const rows = Array.from(tbody.rows);
-      if (rows.some(row => Array.from(row.cells).some(c => c.rowSpan !== 1))) {
-        continue;
-      }
       stampOriginalOrder(rows);
 
       if (next === null) {
