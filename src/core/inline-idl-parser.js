@@ -370,16 +370,31 @@ function renderIdlPrimitiveType(details) {
 }
 
 /**
+ * Splits `Interface/name!!type` at the `!!` that is outside quotes, because a
+ * quoted enum value such as `"a!!b"` may contain `!!`.
+ * @param {string} str
+ * @returns {[idl: string, typeHint: string]}
+ */
+function splitTypeHint(str) {
+  let inQuotes = false;
+  for (let i = 0; i < str.length - 1; i++) {
+    if (str[i] === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes && str[i] === "!" && str[i + 1] === "!") {
+      return [str.slice(0, i).trim(), str.slice(i + 2).trim()];
+    }
+  }
+  return [str, ""];
+}
+
+/**
  * Generates HTML by parsing an IDL string
  * @param {String} str IDL string
  * @return {Node} html output
  */
 export function idlStringToHtml(str) {
-  let idl = str;
-  let typeHint = "";
-  if (str.includes("!!")) {
-    [idl, typeHint] = str.split("!!", 2).map(s => s.trim());
-  }
+  const [idl, hintFromText] = splitTypeHint(str);
+  let typeHint = hintFromText;
   let results;
   try {
     results = parseInlineIDL(idl);

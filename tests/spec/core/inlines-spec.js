@@ -1091,6 +1091,24 @@ describe("Core - Inlines", () => {
     expect(hrefOf("barAttr")).toBe("#bar-attr");
   });
 
+  it("keeps !! inside a quoted enum value", async () => {
+    const body = `
+      <section>
+        <h2><dfn data-dfn-type="enum">Example</dfn></h2>
+        <dfn data-dfn-type="enum-value" data-dfn-for="Example">"hello!!world"</dfn>
+        <p id="test">{{ Example/"hello!!world" }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const para = doc.getElementById("test");
+    expect(para.querySelector("a")).withContext(para.innerHTML).toBeTruthy();
+    expect(para.textContent).toContain("hello!!world");
+    expect(doc.respec.errors.filter(e => e.plugin === "core/inlines")).toEqual(
+      []
+    );
+    expect(inlinesWarningsFilter(doc)).toEqual([]);
+  });
+
   it("warns on unsupported !!type hints and falls back to default", async () => {
     const body = `
       <section>
