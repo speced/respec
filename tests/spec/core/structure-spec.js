@@ -330,6 +330,9 @@ describe("Core - Structure", () => {
     expect(backToTop.getAttribute("role")).toBeNull();
     const anchor = backToTop.querySelector("a");
     expect(anchor.textContent.trim()).toContain("Back to Top");
+    const arrow = anchor.querySelector("span");
+    expect(arrow).toBeTruthy();
+    expect(arrow.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("localizes table of contents", async () => {
