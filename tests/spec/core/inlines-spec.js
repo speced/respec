@@ -1091,46 +1091,20 @@ describe("Core - Inlines", () => {
     expect(hrefOf("barAttr")).toBe("#bar-attr");
   });
 
-  it("links [= Interface/event =] to event-type definitions", async () => {
+  it("leaves events to {{ Interface/event!!event }}, not [= Interface/event =]", async () => {
     const body = `
       <section>
-        <h2><dfn data-dfn-type="interface">Foo</dfn></h2>
-        <dfn id="foo-event" data-dfn-type="event" data-dfn-for="Foo">change</dfn>
-        <dfn id="foo-attr" data-dfn-type="attribute" data-dfn-for="Foo">change</dfn>
-        <dfn id="foo-only-event" data-dfn-type="event" data-dfn-for="Foo">only</dfn>
-        <dfn id="global-event" data-dfn-type="event">globalevent</dfn>
-        <p id="qualified">[= Foo/only =]</p>
-        <p id="same-name">[= Foo/change =]</p>
-        <p id="global">[= globalevent =]</p>
-        <div data-link-for="Foo"><p id="in-context">[= only =]</p></div>
+        <h2><dfn data-dfn-type="interface">ScreenOrientation</dfn></h2>
+        <dfn id="so-change" data-dfn-type="event" data-dfn-for="ScreenOrientation">change</dfn>
+        <p id="shorthand">[= ScreenOrientation/change =]</p>
+        <p id="idl">{{ ScreenOrientation/change!!event }}</p>
       </section>
     `;
     const doc = await makeRSDoc(makeStandardOps(null, body));
-    const hrefOf = id => doc.querySelector(`#${id} a`)?.getAttribute("href");
-    expect(hrefOf("qualified")).toBe("#foo-only-event");
-    expect(hrefOf("same-name")).toBe("#foo-event");
-    expect(hrefOf("global")).toBe("#global-event");
-    expect(hrefOf("in-context")).toBe("#foo-only-event");
-  });
-
-  it("prefers a concept over an event for [= =] links", async () => {
-    const body = `
-      <section>
-        <h2><dfn data-dfn-type="interface">Foo</dfn></h2>
-        <dfn id="concept-both" data-dfn-for="Foo">both</dfn>
-        <dfn id="event-both" data-dfn-type="event" data-dfn-for="Foo">both</dfn>
-        <dfn id="concept-foo">foo</dfn>
-        <dfn id="event-foo" data-dfn-type="event" data-dfn-for="Foo">foo</dfn>
-        <p id="for-both">[= Foo/both =]</p>
-        <p id="bare">[= foo =]</p>
-        <p id="no-event">[= nothing =]</p>
-      </section>
-    `;
-    const doc = await makeRSDoc(makeStandardOps(null, body));
-    const hrefOf = id => doc.querySelector(`#${id} a`)?.getAttribute("href");
-    expect(hrefOf("for-both")).toBe("#concept-both");
-    expect(hrefOf("bare")).toBe("#concept-foo");
-    expect(hrefOf("no-event")).toBeNull();
+    expect(doc.querySelector("#shorthand a")?.getAttribute("href")).not.toBe(
+      "#so-change"
+    );
+    expect(doc.querySelector("#idl a").getAttribute("href")).toBe("#so-change");
   });
 
   it("keeps !! inside a quoted enum value", async () => {

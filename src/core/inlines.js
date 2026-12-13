@@ -311,7 +311,7 @@ function inlineVariableMatches(matched) {
 }
 
 /**
- * @example [= foo =] => <a>foo</a> (also resolves event dfns, after concepts)
+ * @example [= foo =] => <a>foo</a>
  * @example [= bar/foo =] => <a data-link-for="bar" data-xref-for="bar">foo</a>
  * @example [= `foo` =] => <a><code>foo</code></a>
  * @example [= foo|bar =] => <a data-lt="foo">bar</a>
@@ -327,7 +327,7 @@ function inlineAnchorMatches(matched) {
   const processedContent = processInlineContent(text);
   const forContext = isFor ? norm(isFor) : null;
   return html`<a
-    data-link-type="dfn|abstract-op|event"
+    data-link-type="dfn|abstract-op"
     data-link-for="${forContext}"
     data-xref-for="${forContext}"
     data-lt="${linkingText}"
