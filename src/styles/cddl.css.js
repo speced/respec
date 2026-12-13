@@ -61,13 +61,14 @@ pre.cddl > code {
   color: var(--cddl-header-color);
   font-family: sans-serif;
   font-weight: bold;
-  margin: -1em 0 1em -1em;
+  margin-block: -1em 1em;
+  margin-inline: -1em 0;
   height: 1.75em;
   line-height: 1.75em;
 }
 
 .cddlHeader a.self-link {
-  margin-left: 0.5em;
+  margin-inline-start: 0.5em;
   text-decoration: none;
   border-bottom: none;
   color: inherit;
