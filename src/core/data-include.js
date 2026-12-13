@@ -25,18 +25,13 @@ let isMarkdownPage = false;
  */
 function fillWithText(el, data, { replace }) {
   const { includeFormat } = el.dataset;
-  let inMarkdownSection = false;
   let fill = data;
   if (includeFormat === "markdown") {
-    // A replaced include is removed, so only its parent can convert the result.
-    const host = replace ? el.parentElement : el;
-    inMarkdownSection = !!host?.closest("[data-format='markdown']");
-    // The include may bring its own markdown section, converted again later.
-    const bringsSection = /data-format\s*=\s*["']?markdown/i.test(fill);
+    // Mark every code span, then keep only those a later conversion will decode.
     fill = markdownToHtml(fill, {
       inline: false,
       raw: true,
-      inMarkdownSection: inMarkdownSection || bringsSection,
+      inMarkdownSection: true,
     });
   }
 
@@ -47,12 +42,9 @@ function fillWithText(el, data, { replace }) {
   }
 
   if (includeFormat === "markdown") {
-    if (!inMarkdownSection && !isMarkdownPage) {
-      // Only code inside a markdown section is converted again.
-      for (const code of el.querySelectorAll("code[data-raw-code]")) {
-        if (!code.closest("[data-format='markdown']")) {
-          code.removeAttribute("data-raw-code");
-        }
+    for (const code of el.querySelectorAll("code[data-raw-code]")) {
+      if (!isConvertedAgain(code, el, replace)) {
+        code.removeAttribute("data-raw-code");
       }
     }
     restructure(el);
@@ -61,6 +53,22 @@ function fillWithText(el, data, { replace }) {
   if (replace) {
     el.replaceWith(...el.childNodes);
   }
+}
+
+/**
+ * True when markdown.js converts `node` again after the include is in the page.
+ * A replaced include is removed, so its own data-format must not count.
+ * @param {Element} node
+ * @param {HTMLElement} el
+ * @param {boolean} replace
+ */
+function isConvertedAgain(node, el, replace) {
+  const selector = "[data-format='markdown']";
+  let section = node.closest(selector);
+  if (replace && section === el) {
+    section = el.parentElement?.closest(selector) ?? null;
+  }
+  return !!section || isMarkdownPage;
 }
 
 /**

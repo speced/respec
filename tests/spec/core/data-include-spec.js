@@ -468,6 +468,70 @@ describe("Core — Data Include", () => {
         expect(doc.querySelector("[data-raw-code]")).toBeNull();
       });
 
+      describe("markers after the include", () => {
+        const wrap = (config, wrapAttrs, includeAttrs, text) => [
+          config,
+          `<section id="wrap" ${wrapAttrs}>
+            <div id="includes" ${includeAttrs}
+              data-include="${generateDataUrl(text)}"
+              data-include-format="markdown"
+              data-include-replace="true"></div>
+          </section>`,
+        ];
+        const codes = doc =>
+          Array.from(doc.querySelectorAll("#wrap p code"), c => c.textContent);
+
+        it("leaves no marker when the replaced include has data-format=markdown and brings a section", async () => {
+          const text = [
+            "Outside `&amp;` span.",
+            "",
+            '<section id="nested" data-format="markdown">',
+            "",
+            "Inside `&amp;` span.",
+            "",
+            "</section>",
+          ].join("\n");
+          const [config, page] = wrap(null, "", 'data-format="markdown"', text);
+          const doc = await makeRSDoc(makeStandardOps(config, page));
+          expect(codes(doc)).toEqual(["&amp;", "&amp;"]);
+          expect(doc.querySelector("[data-raw-code]")).toBeNull();
+        });
+
+        it("leaves no marker on code in a data-format=html section inside a brought markdown section", async () => {
+          const text = [
+            '<section data-format="markdown">',
+            "",
+            '<div id="opt-out" data-format="html">',
+            "",
+            "Html `&amp;` span.",
+            "",
+            "</div>",
+            "",
+            "</section>",
+          ].join("\n");
+          const [config, page] = wrap(null, "", "", text);
+          const doc = await makeRSDoc(makeStandardOps(config, page));
+          expect(codes(doc)).toEqual(["&amp;"]);
+          expect(doc.querySelector("[data-raw-code]")).toBeNull();
+        });
+
+        it("leaves plain code untouched when the text only mentions data-format=markdown", async () => {
+          const text = 'Mentions data-format="markdown" and `&amp;` span.';
+          const [config, page] = wrap(null, "", 'data-format="markdown"', text);
+          const doc = await makeRSDoc(makeStandardOps(config, page));
+          expect(codes(doc)).toEqual(["&amp;"]);
+          expect(doc.querySelector("[data-raw-code]")).toBeNull();
+        });
+
+        it("keeps entity text literal when a markdown page include mentions data-format=markdown", async () => {
+          const text = 'Mentions data-format="markdown" and `&amp;` span.';
+          const [config, page] = wrap({ format: "markdown" }, "", "", text);
+          const doc = await makeRSDoc(makeStandardOps(config, page));
+          expect(codes(doc)).toEqual(["&amp;"]);
+          expect(doc.querySelector("[data-raw-code]")).toBeNull();
+        });
+      });
+
       it("leaves no marker when the replaced include is itself the markdown section", async () => {
         // The include element is removed, so nothing converts its content again.
         const replacedBody = body.replace(
