@@ -41,7 +41,12 @@ const cases = [
   {
     module: "caniuse",
     cssPath: "caniuse.css.js",
-    config: { caniuse: { feature: "fetch" } },
+    config: {
+      caniuse: {
+        feature: "FEATURE",
+        apiURL: `${window.location.origin}/tests/data/caniuse/FEATURE.json`,
+      },
+    },
   },
   {
     module: "implementation-status",
