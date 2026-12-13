@@ -79,11 +79,13 @@ describe("W3C — Headers", () => {
     });
   }
 
-  for (const specStatus of noTrackStatus) {
+  // Only these two need no group; the other no-track statuses (CG, BG, TAG,
+  // MO) fall back to "base" without one, so they would not test themselves.
+  for (const specStatus of ["unofficial", "base"]) {
     it(`doesn't link to the 'kinds of documents' for non-rec track ${specStatus}`, async () => {
       const doc = await makeRSDoc(makeStandardOps({ specStatus }));
       const w3cLink = doc.querySelector(
-        `.head a[href='https://www.w3.org/standards/types#${specStatus}']`
+        ".head a[href='https://www.w3.org/standards/types#UD']"
       );
       expect(w3cLink).toBeNull();
     });
@@ -1471,6 +1473,13 @@ describe("W3C — Headers", () => {
       const run = async (config, mode) => {
         const stub = `<script>
           window.__headCalls = [];
+          // Shorten the deadline so a hanging request ends the test quickly,
+          // and keep the value the code asked for.
+          const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+          AbortSignal.timeout = ms => {
+            window.__timeoutMs = ms;
+            return realTimeout(50);
+          };
           const realFetch = window.fetch.bind(window);
           window.fetch = (url, init) => {
             if (init?.method !== "HEAD") return realFetch(url, init);
@@ -1478,7 +1487,9 @@ describe("W3C — Headers", () => {
             return ${
               mode === "reject"
                 ? `Promise.reject(new TypeError("Failed to fetch"))`
-                : `Promise.resolve({ ok: ${mode === "ok"} })`
+                : mode === "hang"
+                  ? `new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)))`
+                  : `Promise.resolve({ ok: ${mode === "ok"} })`
             };
           };
         </script>`;
@@ -1518,6 +1529,18 @@ describe("W3C — Headers", () => {
           "reject"
         );
         expect(warnings).toHaveSize(1);
+      });
+
+      it("gives up on a hanging HEAD well before the 15 second plugin timeout", async () => {
+        const { doc, warnings } = await run(
+          { shortName: "foo", specStatus: "WD", group: "webapps" },
+          "hang"
+        );
+        const requestedMs = doc.defaultView.__timeoutMs;
+        expect(requestedMs).toBeGreaterThan(0);
+        expect(requestedMs).toBeLessThanOrEqual(10000);
+        expect(warnings).toHaveSize(1);
+        expect(doc.querySelector(".head")).not.toBeNull();
       });
 
       it("sends no HEAD for FPWD", async () => {

@@ -451,7 +451,13 @@ export async function run(conf) {
         ? w3Url(`${pubSpace}/${conf.shortName}/`)
         : "";
     if (conf.latestVersion && !conf.isNoTrack && conf.specStatus !== "FPWD") {
-      const exists = await fetch(conf.latestVersion, { method: "HEAD" }).then(
+      // This check is optional, and the runner gives a plugin 15 seconds, so
+      // abort well before that or a stalled request delays the header.
+      const signal = AbortSignal.timeout(5000);
+      const exists = await fetch(conf.latestVersion, {
+        method: "HEAD",
+        signal,
+      }).then(
         response => response.ok,
         () => false
       );
