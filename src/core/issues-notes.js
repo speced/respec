@@ -194,7 +194,7 @@ function handleIssues(ins, ghIssues, conf) {
         if ([...body.querySelectorAll("img[src]")].some(isGitHubUserContent)) {
           const msg = `Issue #${dataNum} contains images hosted on githubusercontent.com which may be rejected by W3C publication tools.`;
           const hint =
-            "Download the images and host them alongside the spec source.";
+            "Write the issue text, with images hosted alongside the spec source, inside the issue block. ReSpec only inserts the GitHub text when the block is empty.";
           showWarning(msg, name, { hint });
         }
       }

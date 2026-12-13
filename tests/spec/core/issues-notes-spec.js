@@ -347,7 +347,8 @@ describe("Core — Issues and Notes", () => {
     expect(warnings).toHaveSize(1);
     expect(warnings[0].message).toContain("githubusercontent.com");
     expect(warnings[0].message).toContain("1550");
-    expect(warnings[0].hint).toBeDefined();
+    expect(warnings[0].hint).toContain("inside the issue block");
+    expect(warnings[0].hint).toContain("empty");
     // The image request is answered by the test service worker, not GitHub.
     const image = doc.querySelector("#issue1550 img");
     expect(await serviceWorkerBlocked()).toContain(image.src);
