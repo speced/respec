@@ -11,7 +11,7 @@ export default css`
 }
 
 .assert {
-  border-left: 0.5em solid #aaa;
+  border-inline-start: 0.5em solid #aaa;
   padding: 0.3em;
   border-color: #aaa;
   border-color: var(--assertion-border);
