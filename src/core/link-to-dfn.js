@@ -148,6 +148,18 @@ function mapTitleToDfns() {
       for (const [type, dfn] of typeMap) {
         if (authored === null || authored.has(dfn)) types.set(type, dfn);
       }
+      if (authored && !types.has("idl")) {
+        // typeMap's idl may point at a dfn of another spelling: rebuild it, last one wins.
+        for (const dfn of definitionMap.get(key) ?? []) {
+          const { dfnType = "dfn" } = dfn.dataset;
+          if (
+            authored.has(dfn) &&
+            ("idl" in dfn.dataset || dfnType !== "dfn")
+          ) {
+            types.set("idl", dfn);
+          }
+        }
+      }
       const existing = byFor.get(scope) ?? new Map();
       for (const [type, dfn] of types) {
         if (!existing.has(type)) existing.set(type, dfn);
@@ -255,9 +267,13 @@ function findMatchingDfn(anchor, titleToDfns) {
   };
   // "script/src" also means title "src" for "script", tried right after the
   // literal title.
+  // Only authored titles are split: dot-split and possessive targets are not.
+  const authoredTitles = new Set(getDfnTitles(anchor));
   const linkTargets = getLinkTargets(anchor).flatMap((target, i, all) => {
     const scoped =
-      all[i + 1]?.title !== target.title ? split(target.title) : undefined;
+      authoredTitles.has(target.title) && all[i + 1]?.title !== target.title
+        ? split(target.title)
+        : undefined;
     return scoped ? [target, { ...scoped, parent: target.title }] : [target];
   });
   // A literal slash title that exists with the wrong type still lets its own

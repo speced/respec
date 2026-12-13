@@ -645,4 +645,38 @@ describe("Core — Link to definitions", () => {
     const doc = await makeRSDoc(makeStandardOps(null, body));
     expect(doc.querySelector("#link-test a").hash).toBe("#lg");
   });
+
+  it("keeps the idl fallback of a slash scope spelling in either definition order", async () => {
+    const attr = `<dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">attr</dfn>`;
+    const method = `<dfn id="d2" data-lt="FOO/bar" data-dfn-type="method">meth</dfn>`;
+    for (const [order, dfns] of [
+      ["attr first", attr + method],
+      ["method first", method + attr],
+    ]) {
+      for (const linkType of ["", ' data-link-type="idl"']) {
+        const body = `
+          <section>
+            <p>${dfns}</p>
+            <section data-link-for="Foo"><p id="link-test"><a${linkType}>bar</a></p></section>
+          </section>
+        `;
+        const doc = await makeRSDoc(makeStandardOps(null, body));
+        expect(doc.querySelector("#link-test a").hash)
+          .withContext(`${order}${linkType}`)
+          .toBe("#d1");
+      }
+    }
+  });
+
+  it("keeps a literal slash title that contains a dot ahead of a scoped split", async () => {
+    const body = `
+      <section>
+        <p><dfn id="lit" data-dfn-type="element">package.opf/metadata</dfn></p>
+        <p><dfn id="sc" data-dfn-for="opf" data-dfn-type="element">metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#lit");
+  });
 });
