@@ -253,9 +253,17 @@ describe("Core - UI", () => {
   });
 
   describe("right-to-left documents", () => {
-    async function makeUiDoc(htmlAttrs) {
+    async function makeUiDoc(htmlAttrs, { classicScrollbar = false } = {}) {
       const ops = { ...makeStandardOps(), htmlAttrs };
       const doc = await makeRSDoc(ops, null, "display: block");
+      if (classicScrollbar) {
+        // Linux and Windows draw a scrollbar that takes room; macOS overlays it.
+        // Chrome and Safari honor the pseudo-element; Firefox ignores it.
+        const style = doc.createElement("style");
+        style.textContent =
+          "html { overflow-y: scroll } html::-webkit-scrollbar { width: 15px }";
+        doc.head.append(style);
+      }
       const ui = doc.defaultView.respecUI;
       ui.show();
       ui.error({ message: "test" });
@@ -271,9 +279,12 @@ describe("Core - UI", () => {
       const px = (selector, property) => parseFloat(style(selector)[property]);
       const pill = doc.getElementById("respec-pill").getBoundingClientRect();
       const width = doc.documentElement.clientWidth;
+      // The page box starts after a left-hand scrollbar, which the viewport edge does not.
+      const root = doc.documentElement.getBoundingClientRect();
       return {
         width,
-        pillEndGap: dir === "rtl" ? pill.left : width - pill.right,
+        pillEndGap:
+          dir === "rtl" ? pill.left - root.left : root.right - pill.right,
         uiEnd: px("#respec-ui", end.toLowerCase()),
         modalStart: px(".respec-modal", start.toLowerCase()),
         closeMarginStart: px(".close-button", `margin${start}`),
@@ -287,9 +298,15 @@ describe("Core - UI", () => {
       };
     }
 
-    for (const dir of ["ltr", "rtl"]) {
-      it(`places the pill, modal and spacing by inline direction when dir is ${dir}`, async () => {
-        const m = measure(await makeUiDoc({ dir }), dir);
+    for (const [dir, classicScrollbar] of [
+      ["ltr", false],
+      ["rtl", false],
+      ["ltr", true],
+      ["rtl", true],
+    ]) {
+      const beside = classicScrollbar ? " beside a classic scrollbar" : "";
+      it(`places the pill, modal and spacing by inline direction when dir is ${dir}${beside}`, async () => {
+        const m = measure(await makeUiDoc({ dir }, { classicScrollbar }), dir);
         expect(m.uiEnd).toBe(20);
         expect(m.pillEndGap).toBe(20);
         expect(m.modalStart).toBeCloseTo(m.width * 0.2, 0);
