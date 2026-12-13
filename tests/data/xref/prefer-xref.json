@@ -16,6 +16,23 @@
           "uri": "#list"
         }
       ]
+    },
+    {
+      "id": "6dfeb047716815b04ce88388caf9c0ceb6e812c1",
+      "query": {
+        "term": "Promise",
+        "types": ["interface"],
+        "specs": [["webidl"]],
+        "id": "6dfeb047716815b04ce88388caf9c0ceb6e812c1"
+      },
+      "result": [
+        {
+          "shortname": "webidl",
+          "type": "interface",
+          "normative": true,
+          "uri": "#idl-promise"
+        }
+      ]
     }
   ]
 }

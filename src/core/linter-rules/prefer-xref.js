@@ -60,11 +60,13 @@ export function run(conf) {
   // Direct "SPEC#frag" citations are matched as they always were. core/data-cite
   // has already split an inherited "#frag" into data-cite-frag, so match that
   // too, but not links xref resolved, [[[SPEC#id]]] section
-  // links (data-matched-text), or anchors inside a dfn that data-cite makes.
+  // links (data-matched-text), the anchor data-cite wraps around a dfn's text,
+  // or the copies of generated links that core/webidl-index makes (they lose
+  // their resolvedByXref entry when cloned).
   /** @type {NodeListOf<HTMLElement>} */
   const elems = document.querySelectorAll(
     "a[data-cite*='#']:not(.lint-ignore)," +
-      "a[data-cite][data-cite-frag]:not([data-cite-frag=''],.lint-ignore,[data-matched-text],dfn *)"
+      "a[data-cite][data-cite-frag]:not([data-cite-frag=''],.lint-ignore,[data-matched-text],dfn.externalDFN>a,#actual-idl-index *)"
   );
 
   /** @type {Map<string, HTMLElement[]>} */

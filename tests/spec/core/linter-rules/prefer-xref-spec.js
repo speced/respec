@@ -17,6 +17,7 @@ describe("Core — linter-rules - prefer-xref", () => {
       "INFRA",
       "infra",
       "WEBIDL",
+      "webidl",
       "DOM",
       "MYSPEC",
       "SOME-OTHER-SPEC",
@@ -268,6 +269,38 @@ describe("Core — linter-rules - prefer-xref", () => {
       <p><a data-cite="HTML#the-a-element">a element</a></p>`);
     expect(warnings).toHaveSize(1);
     expect(warnings[0].elements).toHaveSize(1);
+  });
+
+  it("warns for an inherited fragment citation written inside a plain dfn", async () => {
+    const warnings = await lint(
+      `<p><dfn>the <a data-cite="#the-a-element">a</a> element</dfn></p>`,
+      {},
+      `data-cite="HTML"`
+    );
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].elements).toHaveSize(1);
+  });
+
+  it("does not warn for the copies of xref-resolved links in the IDL index", async () => {
+    const warnings = await lint(
+      `<pre class="idl">
+[Exposed=Window]
+interface Foo {
+  attribute Promise&lt;undefined&gt; bar;
+};
+</pre></section><section id="idl-index"></section><section id="conformance"><h2>Conformance</h2>`,
+      {
+        xref: {
+          url: `${location.origin}/tests/data/xref/prefer-xref.json`,
+          specs: ["WEBIDL"],
+        },
+      }
+    );
+    const copies = [
+      ...lastDoc.querySelectorAll("#actual-idl-index a[data-cite]"),
+    ].filter(link => link.textContent === "Promise");
+    expect(copies).toHaveSize(1);
+    expect(warnings).toHaveSize(0);
   });
 
   it("does not warn for self-referencing data-cite (data-cite='#foo')", async () => {
