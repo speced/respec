@@ -423,8 +423,14 @@ function claimQuotedEnumDfns(parsedAsts) {
     ) {
       continue;
     }
-    // findDfn falls back to a unique "Enum.value" dfn.
-    if (definitionMap.get(`${targetEnum}.${lookupKey}`)?.size === 1) continue;
+    // findDfn falls back to a unique "Enum.value" dfn, which a bare dfn must
+    // not displace. A scoped dfn already beats that fallback.
+    if (
+      !closestFor &&
+      definitionMap.get(`${targetEnum}.${lookupKey}`)?.size === 1
+    ) {
+      continue;
+    }
 
     toClaim.push({ dfn, targetEnum, value, hasFor: Boolean(closestFor) });
   }

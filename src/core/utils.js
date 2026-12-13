@@ -566,15 +566,22 @@ export function getDfnTitles(elem) {
 export function getQuotedEnumValue(dfn) {
   const quoted = norm(dfn.textContent);
   if (!/^"[^"]*"$/.test(quoted) || "cite" in dfn.dataset) return null;
-  // Keep the whitespace inside the quotes: the IDL looks up the literal value.
-  const value = dfn.textContent.trim().slice(1, -1);
-  // getDfnTitles only adds "the-empty-string" for exact '""' textContent.
+  // Spaces inside the quotes stay exact, but source line wrapping and
+  // indentation (a whitespace run with a newline or tab) is one space.
+  const value = dfn.textContent
+    .trim()
+    .slice(1, -1)
+    .replace(/\s*[\n\r\t]\s*/g, " ");
+  // A padded '" "' text is not the empty string: only the exact '""' is.
   if (value === "" && dfn.textContent !== '""') return null;
   const lookupKey = value === "" ? "the-empty-string" : value;
   const lts = dfn.dataset.lt ? dfn.dataset.lt.split("|").map(norm) : [];
   // The IDL looks up the unquoted key, so data-lt-nodefault needs it in data-lt.
   const allowedLt = new Set([quoted, lookupKey, value].map(norm));
-  if ("ltNodefault" in dfn.dataset && !lts.includes(norm(lookupKey))) {
+  // A whitespace-only value normalizes to "", which no data-lt can supply.
+  allowedLt.delete("");
+  const key = norm(lookupKey);
+  if ("ltNodefault" in dfn.dataset && (!key || !lts.includes(key))) {
     return null;
   }
   return lts.every(lt => allowedLt.has(lt)) ? value : null;
