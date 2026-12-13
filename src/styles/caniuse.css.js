@@ -77,7 +77,7 @@ export default css`
    W3C styles set --bg (white, black in dark.css); other pages use Canvas. */
 .caniuse-type span {
   background-color: var(--bg, Canvas);
-  color: CanvasText;
+  color: inherit;
   padding: 0 0.4em;
 }
 

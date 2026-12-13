@@ -314,6 +314,16 @@ describe("Core — Can I Use", () => {
       );
     });
 
+    it("colors the label with the page's text color, not the color scheme", async () => {
+      const doc = await makeDoc(900);
+      doc.documentElement.style.setProperty("--bg", "rgb(10, 10, 10)");
+      doc.body.style.color = "rgb(240, 240, 230)";
+      const span = doc.querySelector(".caniuse-type span");
+      const style = doc.defaultView.getComputedStyle(span);
+      expect(style.backgroundColor).toBe("rgb(10, 10, 10)");
+      expect(style.color).toBe("rgb(240, 240, 230)");
+    });
+
     it("reserves a 20x20 box for logos that fail to load", async () => {
       const doc = await makeDoc(900);
       const images = [...doc.querySelectorAll("img.caniuse-browser")];
