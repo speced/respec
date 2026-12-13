@@ -281,7 +281,7 @@ export default (conf, options) => {
           conf.thisVersion
             ? html`<dt>${l10n.this_version}</dt>
                 <dd>
-                  <a class="u-url" href="${conf.thisVersion}"
+                  <a class="u-url" dir="auto" href="${conf.thisVersion}"
                     >${iri.thisVersion}</a
                   >
                 </dd>`
@@ -293,7 +293,7 @@ export default (conf, options) => {
                 <dd>
                   ${
                     conf.latestVersion
-                      ? html`<a href="${conf.latestVersion}"
+                      ? html`<a dir="auto" href="${conf.latestVersion}"
                           >${iri.latestVersion}</a
                         >`
                       : "none"
@@ -305,7 +305,9 @@ export default (conf, options) => {
           conf.edDraftURI
             ? html`
                 <dt>${l10n.latest_editors_draft}</dt>
-                <dd><a href="${conf.edDraftURI}">${iri.edDraftURI}</a></dd>
+                <dd>
+                  <a dir="auto" href="${conf.edDraftURI}">${iri.edDraftURI}</a>
+                </dd>
               `
             : ""
         }
@@ -315,7 +317,9 @@ export default (conf, options) => {
                 ${
                   conf.historyURI
                     ? html`<dd>
-                        <a href="${conf.historyURI}">${iri.historyURI}</a>
+                        <a dir="auto" href="${conf.historyURI}"
+                          >${iri.historyURI}</a
+                        >
                       </dd>`
                     : ""
                 }
@@ -337,7 +341,11 @@ export default (conf, options) => {
           conf.testSuiteURI
             ? html`
                 <dt>${l10n.test_suite}</dt>
-                <dd><a href="${conf.testSuiteURI}">${conf.testSuiteURI}</a></dd>
+                <dd>
+                  <a dir="auto" href="${conf.testSuiteURI}"
+                    >${conf.testSuiteURI}</a
+                  >
+                </dd>
               `
             : ""
         }
@@ -346,7 +354,7 @@ export default (conf, options) => {
             ? html`
                 <dt>${l10n.implementation_report}</dt>
                 <dd>
-                  <a href="${conf.implementationReportURI}"
+                  <a dir="auto" href="${conf.implementationReportURI}"
                     >${conf.implementationReportURI}</a
                   >
                 </dd>
@@ -357,7 +365,7 @@ export default (conf, options) => {
           conf.prevED
             ? html`
                 <dt>${l10n.prev_editor_draft}</dt>
-                <dd><a href="${conf.prevED}">${conf.prevED}</a></dd>
+                <dd><a dir="auto" href="${conf.prevED}">${conf.prevED}</a></dd>
               `
             : ""
         }
@@ -365,7 +373,11 @@ export default (conf, options) => {
           conf.showPreviousVersion
             ? html`
                 <dt>${l10n.prev_version}</dt>
-                <dd><a href="${conf.prevVersion}">${iri.prevVersion}</a></dd>
+                <dd>
+                  <a dir="auto" href="${conf.prevVersion}"
+                    >${iri.prevVersion}</a
+                  >
+                </dd>
               `
             : ""
         }
@@ -375,11 +387,19 @@ export default (conf, options) => {
             : conf.isRec
               ? html`
                   <dt>${l10n.prev_recommendation}</dt>
-                  <dd><a href="${conf.prevRecURI}">${conf.prevRecURI}</a></dd>
+                  <dd>
+                    <a dir="auto" href="${conf.prevRecURI}"
+                      >${conf.prevRecURI}</a
+                    >
+                  </dd>
                 `
               : html`
                   <dt>${l10n.latest_recommendation}</dt>
-                  <dd><a href="${conf.prevRecURI}">${conf.prevRecURI}</a></dd>
+                  <dd>
+                    <a dir="auto" href="${conf.prevRecURI}"
+                      >${conf.prevRecURI}</a
+                    >
+                  </dd>
                 `
         }
         ${
