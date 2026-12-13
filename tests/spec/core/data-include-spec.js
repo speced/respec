@@ -446,6 +446,28 @@ describe("Core — Data Include", () => {
         });
       }
 
+      it("keeps entity text literal in a markdown section the include introduces", async () => {
+        const nestedBody = [
+          "Outside `&amp;` span.",
+          "",
+          '<section id="nested" data-format="markdown">',
+          "",
+          "Inside `&amp;` span.",
+          "",
+          "</section>",
+        ].join("\n");
+        const nestedPage = `<section id="wrap">
+          <div id="includes"
+            data-include="${generateDataUrl(nestedBody)}"
+            data-include-format="markdown"
+            data-include-replace="true"></div>
+        </section>`;
+        const doc = await makeRSDoc(makeStandardOps(null, nestedPage));
+        expect(doc.querySelector("#nested code").textContent).toBe("&amp;");
+        expect(doc.querySelector("#wrap > p code").textContent).toBe("&amp;");
+        expect(doc.querySelector("[data-raw-code]")).toBeNull();
+      });
+
       it("leaves no marker when the replaced include is itself the markdown section", async () => {
         // The include element is removed, so nothing converts its content again.
         const replacedBody = body.replace(

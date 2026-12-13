@@ -15,6 +15,8 @@ import { restructure } from "./sections.js";
 
 export const name = "core/data-include";
 
+let isMarkdownPage = false;
+
 /**
  * @param {HTMLElement} el
  * @param {string} data
@@ -23,14 +25,18 @@ export const name = "core/data-include";
  */
 function fillWithText(el, data, { replace }) {
   const { includeFormat } = el.dataset;
+  let inMarkdownSection = false;
   let fill = data;
   if (includeFormat === "markdown") {
     // A replaced include is removed, so only its parent can convert the result.
     const host = replace ? el.parentElement : el;
+    inMarkdownSection = !!host?.closest("[data-format='markdown']");
+    // The include may bring its own markdown section, converted again later.
+    const bringsSection = /data-format\s*=\s*["']?markdown/i.test(fill);
     fill = markdownToHtml(fill, {
       inline: false,
       raw: true,
-      inMarkdownSection: !!host?.closest("[data-format='markdown']"),
+      inMarkdownSection: inMarkdownSection || bringsSection,
     });
   }
 
@@ -41,6 +47,14 @@ function fillWithText(el, data, { replace }) {
   }
 
   if (includeFormat === "markdown") {
+    if (!inMarkdownSection && !isMarkdownPage) {
+      // Only code inside a markdown section is converted again.
+      for (const code of el.querySelectorAll("code[data-raw-code]")) {
+        if (!code.closest("[data-format='markdown']")) {
+          code.removeAttribute("data-raw-code");
+        }
+      }
+    }
     restructure(el);
   }
 
@@ -81,7 +95,9 @@ function removeIncludeAttributes(el) {
   ].forEach(attr => el.removeAttribute(attr));
 }
 
-export async function run() {
+/** @param {Conf} conf */
+export async function run(conf) {
+  isMarkdownPage = conf.format === "markdown";
   await runIncludes(document, 1);
 }
 
