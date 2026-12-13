@@ -481,4 +481,39 @@ describe("Core — Link to definitions", () => {
         .toBe("#d1");
     }
   });
+
+  it("resolves a mixed-case slash scope through data-link-for", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">The bar attribute</dfn></p>
+        <p id="link-test" data-link-for="Foo"><a data-link-type="element-attr">bar</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("reaches the scoped dfn when a literal slash dfn has another type", async () => {
+    const body = `
+      <section>
+        <p><dfn id="lit" data-dfn-type="element">script/src</dfn></p>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p id="link-test"><a data-lt="script/src" data-link-type="element-attr">src</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("keeps data-lt ahead of display text for a scoped slash link", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p><dfn id="fb">fallback</dfn></p>
+        <p id="link-test"><a data-lt="script/src">fallback</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
 });

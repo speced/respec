@@ -6,6 +6,7 @@ import {
   CaseInsensitiveMap,
   addId,
   docLink,
+  getDfnTitles,
   getIntlData,
   getLinkTargets,
   regExpEscape,
@@ -133,23 +134,39 @@ function mapTitleToDfns() {
   // Run after the loop above: a plain `src` key set later would replace the map.
   // `data-lt="script/src"` also defines `src` for `script`, so [^ script/src ^] resolves.
   for (const key of slashKeys) {
-    const slash = key.lastIndexOf("/");
     const typeMap = titleToDfns.get(key)?.get("");
     if (!typeMap) continue;
-    const shortTitle = key.slice(slash + 1);
-    const forContext = key.slice(0, slash);
+    const shortTitle = key.slice(key.lastIndexOf("/") + 1);
     const byFor = titleToDfns.get(shortTitle) ?? new Map();
     titleToDfns.set(shortTitle, byFor);
-    const existing = byFor.get(forContext);
-    if (!existing) {
-      byFor.set(forContext, typeMap);
-      continue;
-    }
-    for (const [type, dfn] of typeMap) {
-      if (!existing.has(type)) existing.set(type, dfn);
+    // Scope maps are case sensitive and keys are lowercase: use the authored spelling.
+    for (const forContext of authoredScopes(key)) {
+      const existing = byFor.get(forContext);
+      if (!existing) {
+        byFor.set(forContext, typeMap);
+        continue;
+      }
+      for (const [type, dfn] of typeMap) {
+        if (!existing.has(type)) existing.set(type, dfn);
+      }
     }
   }
   return titleToDfns;
+}
+
+/**
+ * @param {string} key lowercase "scope/title" key of definitionMap
+ */
+function authoredScopes(key) {
+  const scopes = new Set();
+  for (const dfn of definitionMap.get(key) ?? []) {
+    for (const title of getDfnTitles(dfn)) {
+      if (title.toLowerCase() === key) {
+        scopes.add(title.slice(0, title.lastIndexOf("/")));
+      }
+    }
+  }
+  return scopes;
 }
 
 /**
@@ -205,37 +222,35 @@ function collectDfns(title) {
  * @param {ReturnType<typeof mapTitleToDfns>} titleToDfns
  */
 function findMatchingDfn(anchor, titleToDfns) {
-  const linkTargets = getLinkTargets(anchor);
-  // "script/src" also means title "src" for "script"; literal titles win.
-  for (const { title } of [...linkTargets]) {
+  // "script/src" also means title "src" for "script", tried right after the literal title.
+  const linkTargets = getLinkTargets(anchor).flatMap((target, i, all) => {
+    const { title } = target;
     const slash = title.lastIndexOf("/");
-    if (slash > 0 && slash < title.length - 1) {
-      linkTargets.push({
-        for: title.slice(0, slash),
-        title: title.slice(slash + 1),
-      });
+    const isLastOfTitle = all[i + 1]?.title !== title;
+    if (!isLastOfTitle || slash < 1 || slash === title.length - 1) {
+      return [target];
     }
-  }
-  const target = linkTargets.find(
-    target =>
-      titleToDfns.has(target.title) &&
-      titleToDfns.get(target.title)?.has(target.for)
-  );
-  if (!target) return;
-
-  const dfnsByType = titleToDfns.get(target.title)?.get(target.for);
+    return [
+      target,
+      { for: title.slice(0, slash), title: title.slice(slash + 1) },
+    ];
+  });
   const { linkType } = anchor.dataset;
-  if (linkType) {
-    for (const type of linkType.split("|")) {
-      if (dfnsByType?.get(type)) {
-        return dfnsByType.get(type);
+  for (const target of linkTargets) {
+    const dfnsByType = titleToDfns.get(target.title)?.get(target.for);
+    if (!dfnsByType) continue;
+    let dfn;
+    if (linkType) {
+      for (const type of linkType.split("|")) {
+        dfn = dfnsByType.get(type);
+        if (dfn) break;
       }
+      dfn ??= dfnsByType.get("dfn");
+    } else {
+      // Assumption: if it's for something, it's more likely IDL.
+      dfn = dfnsByType.get(target.for ? "idl" : "dfn") || dfnsByType.get("idl");
     }
-    return dfnsByType?.get("dfn");
-  } else {
-    // Assumption: if it's for something, it's more likely IDL.
-    const type = target.for ? "idl" : "dfn";
-    return dfnsByType?.get(type) || dfnsByType?.get("idl");
+    if (dfn) return dfn;
   }
 }
 
