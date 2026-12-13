@@ -268,20 +268,29 @@ function findMatchingDfn(anchor, titleToDfns) {
   // "script/src" also means title "src" for "script", tried right after the
   // literal title.
   // An authored title's scoped form follows its literal. Dot-split and
-  // possessive titles are split only after every other target.
-  const authoredTitles = new Set(getDfnTitles(anchor));
-  /** @type {{for: string, title: string, parent: string}[]} */
-  const lateTargets = [];
-  const linkTargets = getLinkTargets(anchor).flatMap((target, i, all) => {
+  // possessive targets are never split.
+  const authoredTitles = getDfnTitles(anchor);
+  const isDotSplit = (/** @type {{for: string, title: string}} */ target) =>
+    authoredTitles.some(title => {
+      const parts = title.split(".");
+      return (
+        parts.length === 2 &&
+        parts[0] === target.for &&
+        parts[1] === target.title
+      );
+    });
+  const all = getLinkTargets(anchor);
+  const literals = all.filter(target => !isDotSplit(target));
+  const linkTargets = all.flatMap(target => {
+    const index = literals.indexOf(target);
+    const isLastOfTitle =
+      index >= 0 && literals[index + 1]?.title !== target.title;
     const scoped =
-      all[i + 1]?.title !== target.title ? split(target.title) : undefined;
-    if (!scoped) return [target];
-    const scopedTarget = { ...scoped, parent: target.title };
-    if (authoredTitles.has(target.title)) return [target, scopedTarget];
-    lateTargets.push(scopedTarget);
-    return [target];
+      isLastOfTitle && authoredTitles.includes(target.title)
+        ? split(target.title)
+        : undefined;
+    return scoped ? [target, { ...scoped, parent: target.title }] : [target];
   });
-  linkTargets.push(...lateTargets);
   // A literal slash title that exists with the wrong type still lets its own
   // titles and its own scoped form be tried, but nothing after them.
   let blockedTitle;

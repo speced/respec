@@ -654,16 +654,21 @@ describe("Core — Link to definitions", () => {
       ["method first", method + attr],
     ]) {
       for (const linkType of ["", ' data-link-type="idl"']) {
-        const body = `
-          <section>
-            <p>${dfns}</p>
-            <section data-link-for="Foo"><p id="link-test"><a${linkType}>bar</a></p></section>
-          </section>
-        `;
-        const doc = await makeRSDoc(makeStandardOps(null, body));
-        expect(doc.querySelector("#link-test a").hash)
-          .withContext(`${order}${linkType}`)
-          .toBe("#d1");
+        for (const [scope, expected] of [
+          ["Foo", "#d1"],
+          ["FOO", "#d2"],
+        ]) {
+          const body = `
+            <section>
+              <p>${dfns}</p>
+              <section data-link-for="${scope}"><p id="link-test"><a${linkType}>bar</a></p></section>
+            </section>
+          `;
+          const doc = await makeRSDoc(makeStandardOps(null, body));
+          expect(doc.querySelector("#link-test a").hash)
+            .withContext(`${order}${linkType} ${scope}`)
+            .toBe(expected);
+        }
       }
     }
   });
@@ -680,7 +685,7 @@ describe("Core — Link to definitions", () => {
     expect(doc.querySelector("#link-test a").hash).toBe("#lit");
   });
 
-  it("still reaches a scoped dfn from a dot-split slash title with no literal", async () => {
+  it("does not split a dot-split title into an unrelated scope", async () => {
     const body = `
       <section>
         <p><dfn id="sc" data-dfn-for="opf" data-dfn-type="element">metadata</dfn></p>
@@ -688,6 +693,27 @@ describe("Core — Link to definitions", () => {
       </section>
     `;
     const doc = await makeRSDoc(makeStandardOps(null, body));
-    expect(doc.querySelector("#link-test a").hash).toBe("#sc");
+    expect(doc.querySelector("#link-test a").getAttribute("href")).not.toBe(
+      "#sc"
+    );
+  });
+
+  it("keeps the first literal when a later title equals its dot-split suffix", async () => {
+    for (const [titles, expected] of [
+      ["package.opf/metadata|opf/metadata", "#lit"],
+      ["opf/metadata|package.opf/metadata", "#sc"],
+    ]) {
+      const body = `
+        <section>
+          <p><dfn id="lit" data-dfn-type="element">package.opf/metadata</dfn></p>
+          <p><dfn id="sc" data-dfn-for="opf" data-dfn-type="element">metadata</dfn></p>
+          <p id="link-test"><a data-lt="${titles}" data-link-type="element">x</a></p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      expect(doc.querySelector("#link-test a").hash)
+        .withContext(titles)
+        .toBe(expected);
+    }
   });
 });
