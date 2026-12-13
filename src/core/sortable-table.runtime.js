@@ -177,8 +177,12 @@ function setupSortableTable() {
 
     // Each <tbody> is its own sorting context.
     for (const tbody of Array.from(table.tBodies)) {
+      // Moving rows would change which rows a rowspan cell covers.
       /** @type {HTMLTableRowElement[]} */
       const rows = Array.from(tbody.rows);
+      if (rows.some(row => Array.from(row.cells).some(c => c.rowSpan !== 1))) {
+        continue;
+      }
       stampOriginalOrder(rows);
 
       if (next === null) {

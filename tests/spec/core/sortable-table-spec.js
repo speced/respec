@@ -288,6 +288,38 @@ describe("Core — sortable-table", () => {
     });
   });
 
+  describe("cells that span rows", () => {
+    it("leaves a <tbody> with a rowspan in its original order", async () => {
+      const body = `
+        <table class="sortable">
+          <thead><tr><th>Group</th><th>Score</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="2">G</td><td>2</td></tr>
+            <tr><td>1</td></tr>
+            <tr><td>H</td><td>3</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td>Z</td><td>9</td></tr>
+            <tr><td>Y</td><td>8</td></tr>
+          </tbody>
+        </table>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      await flushRuntime(doc);
+      const score = doc.querySelectorAll("table.sortable thead th")[1];
+      click(score.querySelector("button"));
+      const [spanning, plain] = [
+        ...doc.querySelectorAll("table.sortable tbody"),
+      ];
+      const scores = tbody =>
+        [...tbody.rows].map(r =>
+          r.cells[r.cells.length - 1].textContent.trim()
+        );
+      expect(scores(spanning)).toEqual(["2", "1", "3"]);
+      expect(scores(plain)).toEqual(["8", "9"]);
+    });
+  });
+
   describe("what a click can start", () => {
     const body = `
       <table class="sortable">
