@@ -151,6 +151,15 @@ aside.example .marker > a.self-link {
   width: 100%;
 }
 
+/* Author CSS can make a section a wrapping flex container. Without a basis,
+   short prose blocks then sit beside each other. flex-basis does nothing
+   outside a flex container, and :where() keeps author rules in charge.
+   div, table, figure and nested sections are left alone: they are often
+   columns on purpose. */
+:where(section) > :where(p, ul, ol, dl, pre, blockquote, aside) {
+  flex-basis: 100%;
+}
+
 /* :where() again, for the same reason as the rule below: these four IDs would
    otherwise make this (1, 1, 3) and put it out of reach of ordinary author CSS. */
 :is(h2, h3, h4, h5, h6):not(:where(#toc > h2, #abstract > h2, #sotd > h2, .head > h2)):has(+ a.self-link) {

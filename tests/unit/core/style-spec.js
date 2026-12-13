@@ -125,4 +125,83 @@ describe("Core - style", () => {
     const afterBox = doc.getElementById("after").getBoundingClientRect();
     expect(afterBox.top).toBeGreaterThanOrEqual(wrapperBox.bottom - 1);
   });
+
+  describe("short blocks in a wrapping flex section", () => {
+    const blocks = {
+      p: "<p>x</p>",
+      ul: "<ul><li>a</li></ul>",
+      ol: "<ol><li>a</li></ol>",
+      dl: "<dl><dt>a</dt><dd>b</dd></dl>",
+      pre: "<pre>x</pre>",
+      blockquote: "<blockquote>x</blockquote>",
+      aside: "<aside>x</aside>",
+    };
+    for (const [name, markup] of Object.entries(blocks)) {
+      it(`gives a short <${name}> its own row`, async () => {
+        const doc = await makePluginDoc(["/src/core/style.js"], {
+          body: `
+            <section id="flex" style="display: flex; flex-wrap: wrap">
+              <div id="before">x</div>
+              ${markup.replace(/^<(\w+)/, '<$1 id="subject"')}
+            </section>`,
+          style: "display: block; width: 600px",
+        });
+        const before = doc.getElementById("before").getBoundingClientRect();
+        const subject = doc.getElementById("subject").getBoundingClientRect();
+        expect(subject.top).toBeGreaterThanOrEqual(before.bottom - 1);
+      });
+    }
+
+    const columns = {
+      div: "<div>x</div>",
+      figure: "<figure>x</figure>",
+      table: "<table><tr><td>x</td></tr></table>",
+      section: "<section>x</section>",
+    };
+    for (const [name, markup] of Object.entries(columns)) {
+      it(`leaves a <${name}> beside its sibling, as a column may be meant`, async () => {
+        const doc = await makePluginDoc(["/src/core/style.js"], {
+          body: `
+            <section id="flex" style="display: flex; flex-wrap: wrap">
+              <div id="before">x</div>
+              ${markup.replace(/^<(\w+)/, '<$1 id="subject"')}
+            </section>`,
+          style: "display: block; width: 600px",
+        });
+        const before = doc.getElementById("before").getBoundingClientRect();
+        const subject = doc.getElementById("subject").getBoundingClientRect();
+        expect(subject.top).toBeLessThan(before.bottom);
+      });
+    }
+
+    it("lets author CSS keep a block beside its sibling", async () => {
+      const doc = await makePluginDoc(["/src/core/style.js"], {
+        body: `
+          <style>#flex > p { flex-basis: auto; }</style>
+          <section id="flex" style="display: flex; flex-wrap: wrap">
+            <p id="first">x</p><p id="second">y</p>
+          </section>`,
+        style: "display: block; width: 600px",
+      });
+      const first = doc.getElementById("first").getBoundingClientRect();
+      const second = doc.getElementById("second").getBoundingClientRect();
+      expect(second.top).toBeLessThan(first.bottom);
+    });
+
+    it("does not change block layout outside a flex container", async () => {
+      const doc = await makePluginDoc(["/src/core/style.js"], {
+        body: `
+          <section id="plain">
+            <p id="p">x</p><ul id="ul"><li>a</li></ul>
+          </section>`,
+        style: "display: block; width: 600px",
+      });
+      const plain = doc.getElementById("plain").getBoundingClientRect();
+      for (const id of ["p", "ul"]) {
+        const box = doc.getElementById(id).getBoundingClientRect();
+        expect(box.right).toBeLessThanOrEqual(plain.right);
+        expect(box.width).toBeGreaterThan(plain.width - 60);
+      }
+    });
+  });
 });
