@@ -56,7 +56,16 @@ function setupSortableTable() {
   const tables = document.querySelectorAll("table.sortable");
   tables.forEach(table => {
     if (!table.tHead) return;
-    table.tHead.querySelectorAll("th").forEach(th => updateButton(th, null));
+    // A saved document keeps its sorted rows and aria-sort: restore the state
+    // so the next click continues from it.
+    const tableState = new WeakMap();
+    STATE.set(table, tableState);
+    table.tHead.querySelectorAll("th").forEach(th => {
+      const saved = th.getAttribute("aria-sort");
+      const dir = saved === ASC || saved === DESC ? saved : null;
+      if (dir) tableState.set(th, dir);
+      updateButton(th, dir);
+    });
   });
 
   /**

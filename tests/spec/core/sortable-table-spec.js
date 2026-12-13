@@ -1,6 +1,11 @@
 "use strict";
 
-import { flushIframes, makeRSDoc, makeStandardOps } from "../SpecHelper.js";
+import {
+  flushIframes,
+  getExportedDoc,
+  makeRSDoc,
+  makeStandardOps,
+} from "../SpecHelper.js";
 
 describe("Core — sortable-table", () => {
   afterAll(flushIframes);
@@ -343,6 +348,30 @@ describe("Core — sortable-table", () => {
       expect(button.getAttribute("aria-label")).toBe(
         "Sorted descending by Name. Click to restore the original order."
       );
+    });
+  });
+
+  describe("exported document", () => {
+    it("keeps the sort state of a saved, sorted table", async () => {
+      const doc = await makeRSDoc(makeStandardOps(null, sortableBody));
+      await flushRuntime(doc);
+      const button = doc.querySelector("table.sortable thead th button");
+      click(button);
+      click(button);
+      const exported = await getExportedDoc(doc);
+      await flushRuntime(exported);
+      const th = exported.querySelector("table.sortable thead th");
+      const names = () =>
+        Array.from(exported.querySelectorAll("tbody tr td:first-child")).map(
+          td => td.textContent
+        );
+      expect(th.getAttribute("aria-sort")).toBe("descending");
+      expect(th.querySelector("button").textContent).toBe("\u25BC");
+      expect(names()).toEqual(["Charlie", "Bob", "Alice"]);
+      // The next click restores the original order, not an ascending sort.
+      click(th.querySelector("button"));
+      expect(th.hasAttribute("aria-sort")).toBeFalse();
+      expect(names()).toEqual(["Charlie", "Alice", "Bob"]);
     });
   });
 });
