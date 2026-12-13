@@ -42,12 +42,13 @@ function fillWithText(el, data, { replace }) {
   }
 
   if (includeFormat === "markdown") {
+    restructure(el);
+    // Check ancestry after restructure, which can unwrap a markdown section.
     for (const code of el.querySelectorAll("code[data-raw-code]")) {
       if (!isConvertedAgain(code, el, replace)) {
         code.removeAttribute("data-raw-code");
       }
     }
-    restructure(el);
   }
 
   if (replace) {

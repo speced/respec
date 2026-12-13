@@ -515,6 +515,36 @@ describe("Core — Data Include", () => {
           expect(doc.querySelector("[data-raw-code]")).toBeNull();
         });
 
+        it("leaves no marker when restructuring unwraps the only markdown section", async () => {
+          const text = [
+            '<section data-format="markdown">',
+            "",
+            "Inside `&amp;` span.",
+            "",
+            "</section>",
+          ].join("\n");
+          for (const replace of [false, true]) {
+            const page = `<section id="wrap">
+              <section id="includes"
+                data-include="${generateDataUrl(text)}"
+                data-include-format="markdown"
+                ${replace ? 'data-include-replace="true"' : ""}></section>
+            </section>`;
+            const doc = await makeRSDoc(makeStandardOps(null, page));
+            expect(
+              Array.from(
+                doc.querySelectorAll("#wrap p code"),
+                c => c.textContent
+              )
+            )
+              .withContext(`replace=${replace}`)
+              .toEqual(["&amp;"]);
+            expect(doc.querySelector("[data-raw-code]"))
+              .withContext(`replace=${replace}`)
+              .toBeNull();
+          }
+        });
+
         it("leaves plain code untouched when the text only mentions data-format=markdown", async () => {
           const text = 'Mentions data-format="markdown" and `&amp;` span.';
           const [config, page] = wrap(null, "", 'data-format="markdown"', text);
