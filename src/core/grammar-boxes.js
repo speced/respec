@@ -27,13 +27,14 @@ export async function run() {
     );
     addHashId(pre, `${lang}-block`);
 
-    // core/highlight only picks up `pre > code`.
-    const code = document.createElement("code");
-    code.className = lang;
-    if (pre.querySelector(":scope > code.nohighlight")) {
-      code.classList.add("nohighlight");
+    // core/highlight only picks up `pre > code`. Reuse an authored wrapper and
+    // move the original nodes so ids, links and dfns survive.
+    let code = pre.querySelector(":scope > code");
+    if (!code) {
+      code = document.createElement("code");
+      code.append(...pre.childNodes);
     }
-    code.textContent = pre.textContent;
+    code.classList.add(lang);
 
     const header = html`<span class="grammarHeader"
       ><a class="self-link" href="${`#${pre.id}`}"

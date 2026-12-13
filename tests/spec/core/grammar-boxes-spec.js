@@ -146,6 +146,37 @@ describe("Core — Grammar Boxes", () => {
     });
   }
 
+  it("reuses an existing code wrapper and keeps its id", async () => {
+    const doc = await makeRSDoc(
+      makeStandardOps(
+        null,
+        `<pre class="abnf"><code id="keep">${abnfRule}</code></pre>`
+      )
+    );
+    const pre = doc.querySelector("pre.abnf");
+    expect(pre.querySelectorAll("code")).toHaveSize(1);
+    expect(doc.getElementById("keep")).toBe(pre.querySelector("code"));
+  });
+
+  for (const [where, markup] of [
+    [
+      "pre.nohighlight",
+      `<pre class="abnf nohighlight"><a href="https://x.test/">a</a> = <dfn id="dd">b</dfn></pre>`,
+    ],
+    [
+      "code.nohighlight",
+      `<pre class="abnf"><code class="nohighlight"><a href="https://x.test/">a</a> = <dfn id="dd">b</dfn></code></pre>`,
+    ],
+  ]) {
+    it(`keeps authored links and definitions when highlighting is off on ${where}`, async () => {
+      const doc = await makeRSDoc(makeStandardOps(null, markup));
+      const pre = doc.querySelector("pre.abnf");
+      expect(pre.querySelectorAll("a[href='https://x.test/']")).toHaveSize(1);
+      expect(doc.getElementById("dd").localName).toBe("dfn");
+      expect(hasHighlight(pre)).toBeNull();
+    });
+  }
+
   it("keeps a child code.nohighlight unhighlighted", async () => {
     const doc = await makeRSDoc(
       makeStandardOps(
