@@ -1,8 +1,8 @@
 // @ts-check
 // Prints each spec's name, result and time as the runner reports it, and keeps
 // the built-in console reporter's failure summary and seed line.
+import { format, styleText } from "node:util";
 import { createRequire } from "node:module";
-import { format } from "node:util";
 
 const { ConsoleReporter } = createRequire(import.meta.url)(
   "jasmine-browser-runner"
@@ -15,6 +15,12 @@ const RESULT_LABEL = {
   failed: "FAIL",
   pending: "pending",
   notApplicable: "n/a",
+};
+const RESULT_COLOR = {
+  passed: "green",
+  failed: "red",
+  pending: "yellow",
+  notApplicable: "gray",
 };
 
 const toStdout = (...args) => process.stdout.write(format(...args));
@@ -55,7 +61,9 @@ export class LiveSpecReporter extends ConsoleReporter {
     if (!label) return;
     const time =
       typeof result.duration === "number" ? ` (${result.duration} ms)` : "";
-    const slow = result.duration > SLOW_SPEC_MS ? " SLOW" : "";
-    process.stdout.write(`${label} ${result.fullName}${time}${slow}\n`);
+    const slow =
+      result.duration > SLOW_SPEC_MS ? ` ${styleText("yellow", "SLOW")}` : "";
+    const coloredLabel = styleText(RESULT_COLOR[result.status], label);
+    process.stdout.write(`${coloredLabel} ${result.fullName}${time}${slow}\n`);
   }
 }

@@ -88,3 +88,111 @@ describe("LiveSpecReporter seed hint", () => {
     }
   });
 });
+
+describe("LiveSpecReporter spec lines", () => {
+  let reporter;
+  let writeSpy;
+  let savedForceColor;
+  let savedNoColor;
+
+  beforeEach(() => {
+    savedForceColor = process.env.FORCE_COLOR;
+    savedNoColor = process.env.NO_COLOR;
+    writeSpy = spyOn(process.stdout, "write");
+    reporter = new LiveSpecReporter("pnpm test:x", "headlessChrome", []);
+  });
+
+  afterEach(() => {
+    if (savedForceColor === undefined) delete process.env.FORCE_COLOR;
+    else process.env.FORCE_COLOR = savedForceColor;
+    if (savedNoColor === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = savedNoColor;
+  });
+
+  it("starts a passed spec line with the green escape code and ok when FORCE_COLOR=1", () => {
+    process.env.FORCE_COLOR = "1";
+    delete process.env.NO_COLOR;
+    reporter.specDone({
+      status: "passed",
+      fullName: "suite passes",
+      duration: 12,
+    });
+    expect(writeSpy).toHaveBeenCalledTimes(1);
+    const line = writeSpy.calls.mostRecent().args[0];
+    expect(line.startsWith("\x1b[32mok\x1b[39m ")).toBe(true);
+    expect(line).toBe("\x1b[32mok\x1b[39m suite passes (12 ms)\n");
+  });
+
+  it("uses the red escape code for a failed spec when FORCE_COLOR=1", () => {
+    process.env.FORCE_COLOR = "1";
+    delete process.env.NO_COLOR;
+    reporter.specDone({
+      status: "failed",
+      fullName: "suite fails",
+      duration: 8,
+    });
+    expect(writeSpy).toHaveBeenCalledTimes(1);
+    const line = writeSpy.calls.mostRecent().args[0];
+    expect(line).toBe("\x1b[31mFAIL\x1b[39m suite fails (8 ms)\n");
+  });
+
+  it("uses the yellow escape code for a pending spec when FORCE_COLOR=1", () => {
+    process.env.FORCE_COLOR = "1";
+    delete process.env.NO_COLOR;
+    reporter.specDone({
+      status: "pending",
+      fullName: "suite pending",
+      duration: 0,
+    });
+    expect(writeSpy).toHaveBeenCalledTimes(1);
+    const line = writeSpy.calls.mostRecent().args[0];
+    expect(line).toBe("\x1b[33mpending\x1b[39m suite pending (0 ms)\n");
+  });
+
+  it("ends specs slower than 300 ms with yellow SLOW and omits it at 300 ms", () => {
+    process.env.FORCE_COLOR = "1";
+    delete process.env.NO_COLOR;
+
+    reporter.specDone({
+      status: "passed",
+      fullName: "slow spec",
+      duration: 301,
+    });
+    const slowLine = writeSpy.calls.mostRecent().args[0];
+    expect(slowLine.endsWith(" \x1b[33mSLOW\x1b[39m\n")).toBe(true);
+
+    reporter.specDone({
+      status: "passed",
+      fullName: "boundary spec",
+      duration: 300,
+    });
+    const boundaryLine = writeSpy.calls.mostRecent().args[0];
+    expect(boundaryLine).not.toContain("SLOW");
+    expect(boundaryLine).toBe("\x1b[32mok\x1b[39m boundary spec (300 ms)\n");
+  });
+
+  it("prints a plain text line with no escape codes when NO_COLOR=1 and FORCE_COLOR is unset", () => {
+    delete process.env.FORCE_COLOR;
+    process.env.NO_COLOR = "1";
+    reporter.specDone({
+      status: "passed",
+      fullName: "plain spec",
+      duration: 42,
+    });
+    expect(writeSpy).toHaveBeenCalledTimes(1);
+    const line = writeSpy.calls.mostRecent().args[0];
+    expect(line).toBe("ok plain spec (42 ms)\n");
+    expect(line).not.toContain("\x1b");
+  });
+
+  it("prints nothing when the result status is not in the label table", () => {
+    process.env.FORCE_COLOR = "1";
+    delete process.env.NO_COLOR;
+    reporter.specDone({
+      status: "excluded",
+      fullName: "excluded spec",
+      duration: 0,
+    });
+    expect(writeSpy).not.toHaveBeenCalled();
+  });
+});
