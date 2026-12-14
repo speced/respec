@@ -43,7 +43,7 @@
     "jasmine-browser-runner": "^5.0.0",
     "jasmine-core": "^7.0.2",
     "lightningcss": "^1.33.0",
-    "lint-staged": "^17.6.3",
+    "lint-staged": "^17.7.0",
     "loading-indicator": "^2.0.0",
     "pele": "1.13.0",
     "pluralize": "^8.0.0",
