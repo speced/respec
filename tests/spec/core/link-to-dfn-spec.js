@@ -752,4 +752,59 @@ describe("Core — Link to definitions", () => {
     const doc = await makeRSDoc(makeStandardOps(null, body));
     expect(doc.querySelector("#link-test a").hash).toBe("#fb");
   });
+
+  it("keeps an earlier literal target ahead of a later dot-shaped title", async () => {
+    const cases = [
+      [
+        `<dfn id="d1" data-dfn-for="a/b" data-dfn-type="element">c</dfn><dfn id="d2" data-dfn-for="a/b" data-dfn-type="element">a/b.c</dfn>`,
+        `<div data-link-for="a/b"><p id="link-test"><a data-lt="c|a/b.c" data-link-type="element">x</a></p></div>`,
+      ],
+      [
+        `<dfn id="d1" data-dfn-type="element">foo/bar</dfn><dfn id="d2" data-dfn-for="" data-dfn-type="element">.foo/bar</dfn>`,
+        `<p id="link-test"><a data-lt="foo/bar|.foo/bar" data-link-type="element">x</a></p>`,
+      ],
+    ];
+    for (const [dfns, link] of cases) {
+      const doc = await makeRSDoc(
+        makeStandardOps(null, `<section><p>${dfns}</p>${link}</section>`)
+      );
+      expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    }
+  });
+
+  it("keeps a dot-split real dfn ahead of the literal slash title as before", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="a/b" data-dfn-type="element">c</dfn></p>
+        <p><dfn id="d2" data-dfn-type="element">a/b.c</dfn></p>
+        <p id="link-test"><a data-lt="a/b.c" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("reaches the dot-split dfn when a wrong-type literal slash dfn exists", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="package" data-dfn-type="element">opf/metadata</dfn></p>
+        <p><dfn id="d2" data-dfn-type="method">package.opf/metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("does not let a dot-split of a slash title block when its own title has no slash", async () => {
+    const body = `
+      <section>
+        <p><dfn id="wrong" data-dfn-for="package/opf" data-dfn-type="method">metadata</dfn></p>
+        <p><dfn id="fb" data-dfn-type="element">fallback</dfn></p>
+        <p id="link-test"><a data-lt="package/opf.metadata|fallback" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#fb");
+  });
 });
