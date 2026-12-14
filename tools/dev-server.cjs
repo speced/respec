@@ -22,6 +22,22 @@ const { Builder } = require("./builder.cjs");
 const SERVE_PORT = 8000;
 
 /**
+ * Loads the jasmine-browser-runner config of one suite.
+ * @param {string} suite folder name under tests/, "unit" or "spec"
+ */
+async function loadConfig(suite) {
+  const configPath = path.join(
+    __dirname,
+    "..",
+    "tests",
+    suite,
+    "jasmine-browser.mjs"
+  );
+  const { default: config } = await import(pathToFileURL(configPath).href);
+  return config;
+}
+
+/**
  * Runs the unit and integration suites with jasmine-browser-runner. Each run
  * starts its own server and browser, so a run costs more than a warm browser.
  */
@@ -46,16 +62,7 @@ class TestRunner {
     this._isActive = true;
     try {
       for (const suite of ["unit", "spec"]) {
-        const configPath = path.join(
-          __dirname,
-          "..",
-          "tests",
-          suite,
-          "jasmine-browser.mjs"
-        );
-        const { default: config } = await import(
-          pathToFileURL(configPath).href
-        );
+        const config = await loadConfig(suite);
         // A failing suite must not end the watcher, so keep the exit code.
         await runSpecs(
           { ...config, filter: this._filter },
