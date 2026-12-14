@@ -716,4 +716,40 @@ describe("Core — Link to definitions", () => {
         .toBe(expected);
     }
   });
+
+  it("tries a slash literal before its dot-derived scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-type="element">package/opf.metadata</dfn></p>
+        <p><dfn id="d2" data-dfn-type="element">package/opf/metadata</dfn></p>
+        <p id="link-test"><a data-lt="package/opf.metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("lets a dot-derived target with the wrong type step aside for the slash scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="wrong" data-dfn-for="package" data-dfn-type="method">opf/metadata</dfn></p>
+        <p><dfn id="ok" data-dfn-for="package.opf" data-dfn-type="element">metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#ok");
+  });
+
+  it("does not let a dot-derived wrong-type target block the next authored title", async () => {
+    const body = `
+      <section>
+        <p><dfn id="wrong" data-dfn-for="package" data-dfn-type="method">opf/metadata</dfn></p>
+        <p><dfn id="fb" data-dfn-type="element">fallback</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata|fallback" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#fb");
+  });
 });

@@ -266,12 +266,12 @@ function findMatchingDfn(anchor, titleToDfns) {
     return { for: title.slice(0, slash), title: title.slice(slash + 1) };
   };
   // "script/src" also means title "src" for "script", tried right after the
-  // literal title.
-  // An authored title's scoped form follows its literal. Dot-split and
-  // possessive targets are never split.
+  // literal title. A slash title's dot-split targets come after that, and
+  // dot-split or possessive targets are never split themselves.
   const authoredTitles = getDfnTitles(anchor);
-  const isDotSplit = (/** @type {{for: string, title: string}} */ target) =>
-    authoredTitles.some(title => {
+  /** @param {{for: string, title: string}} target */
+  const dotSource = target =>
+    authoredTitles.find(title => {
       const parts = title.split(".");
       return (
         parts.length === 2 &&
@@ -280,16 +280,26 @@ function findMatchingDfn(anchor, titleToDfns) {
       );
     });
   const all = getLinkTargets(anchor);
-  const literals = all.filter(target => !isDotSplit(target));
+  const literals = all.filter(target => dotSource(target) === undefined);
   const linkTargets = all.flatMap(target => {
+    const source = dotSource(target);
+    if (source !== undefined) {
+      return source.includes("/") ? [] : [target];
+    }
     const index = literals.indexOf(target);
-    const isLastOfTitle =
-      index >= 0 && literals[index + 1]?.title !== target.title;
-    const scoped =
-      isLastOfTitle && authoredTitles.includes(target.title)
-        ? split(target.title)
-        : undefined;
-    return scoped ? [target, { ...scoped, parent: target.title }] : [target];
+    if (literals[index + 1]?.title === target.title) return [target];
+    if (!authoredTitles.includes(target.title)) return [target];
+    const scoped = split(target.title);
+    const dotSplit = all
+      .filter(
+        other => dotSource(other) === target.title && target.title.includes("/")
+      )
+      .map(other => ({ ...other, isDotSplit: true }));
+    return [
+      target,
+      ...(scoped ? [{ ...scoped, parent: target.title }] : []),
+      ...dotSplit,
+    ];
   });
   // A literal slash title that exists with the wrong type still lets its own
   // titles and its own scoped form be tried, but nothing after them.
@@ -315,6 +325,7 @@ function findMatchingDfn(anchor, titleToDfns) {
     if (dfn) return dfn;
     if (!byType || parent) continue;
     if (!split(target.title)) return undefined;
+    if ("isDotSplit" in target) continue;
     blockedTitle = target.title;
   }
 }
