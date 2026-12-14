@@ -84,18 +84,7 @@ const serviceOrigins = {
   ...(specref && { "https://api.specref.org": specref }),
 };
 
-// CI sets BROWSERS to the ChromeHeadless and FirefoxHeadless names, so accept them.
-const browserNames = {
-  ChromeHeadless: "headlessChrome",
-  FirefoxHeadless: "headlessFirefox",
-  Chrome: "chrome",
-  Firefox: "firefox",
-  Safari: "safari",
-};
-const requested = process.env.BROWSERS || "headlessChrome";
-const browser = Object.hasOwn(browserNames, requested)
-  ? browserNames[requested]
-  : requested;
+const browser = process.env.BROWSERS || "headlessChrome";
 
 /** @type {import("jasmine-browser-runner").Reporter[]} */
 const reporters = [];

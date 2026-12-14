@@ -48,10 +48,13 @@ jobs:
       - run: pnpm test:headless
 
   test-browsers:
-    name: Browser Tests (${{ matrix.browser }})
+    name: Browser Tests (${{ matrix.name }})
     strategy:
       matrix:
-        browser: [ChromeHeadless, FirefoxHeadless]
+        # name is the check name the repository ruleset requires; browser is the runner's name.
+        include:
+          - { name: ChromeHeadless, browser: headlessChrome }
+          - { name: FirefoxHeadless, browser: headlessFirefox }
     runs-on: ubuntu-latest
     needs: lint
     # The runner has no inactivity timeout, so a hung browser would run for hours.

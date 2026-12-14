@@ -71,22 +71,6 @@ describe("LiveSpecReporter seed hint", () => {
       );
     });
   }
-
-  it("maps the browser name CI sets in BROWSERS to the runner's name", async () => {
-    const saved = process.env.BROWSERS;
-    process.env.BROWSERS = "FirefoxHeadless";
-    try {
-      const base = path.join(here, "jasmine-browser.base.mjs");
-      const { createConfig } = await import(
-        `${pathToFileURL(base).href}?alias`
-      );
-      const [reporter] = createConfig(["x"], "pnpm test:x").reporters;
-      expect(seedHint(reporter)).toContain("--browser=headlessFirefox)");
-    } finally {
-      if (saved === undefined) delete process.env.BROWSERS;
-      else process.env.BROWSERS = saved;
-    }
-  });
 });
 
 describe("LiveSpecReporter spec lines", () => {
