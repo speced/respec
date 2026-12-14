@@ -15,6 +15,7 @@ const serve = require("serve-handler");
 const { styleText } = require("node:util");
 const { pathToFileURL } = require("node:url");
 const sade = require("sade");
+const { runSpecs } = require("jasmine-browser-runner");
 const serveConfig = require("../serve.json");
 const { Builder } = require("./builder.cjs");
 
@@ -44,7 +45,6 @@ class TestRunner {
 
     this._isActive = true;
     try {
-      const { runSpecs } = require("jasmine-browser-runner");
       for (const suite of ["unit", "spec"]) {
         const configPath = path.join(
           __dirname,
