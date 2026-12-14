@@ -365,6 +365,36 @@ function parseWebIDL(idlElement, index) {
 }
 
 /**
+ * dfn.js collapses odd whitespace, so a dfn for "a\u00a0b" is also registered
+ * as "a b" and '"a b"'. The unquoted alias goes, as does the quoted one when
+ * "a b" is itself an enum value; data-local-lt can keep either. Otherwise the
+ * quoted alias stays, because links normalize "a\u00a0b" to it.
+ * @param {HTMLElement} dfn
+ * @param {string} value
+ * @param {Map<string, Set<string>>} owners
+ */
+function collapsedAliases(dfn, value, owners) {
+  const collapsed = norm(value);
+  if (collapsed === value) return [];
+  const localLts = (dfn.dataset.localLt || "").split("|").map(norm);
+  const aliases = [collapsed];
+  if (owners.has(collapsed)) aliases.push(`"${collapsed}"`);
+  return aliases.filter(alias => !localLts.includes(alias));
+}
+
+/**
+ * @param {HTMLElement} dfn
+ * @param {string[]} aliases
+ */
+function unregisterAliases(dfn, aliases) {
+  for (const alias of aliases) {
+    const registered = definitionMap.get(alias);
+    registered?.delete(dfn);
+    if (registered && !registered.size) definitionMap.delete(alias);
+  }
+}
+
+/**
  * @param {(object[] | null)[]} parsedAsts
  */
 function claimQuotedEnumDfns(parsedAsts) {
@@ -382,10 +412,8 @@ function claimQuotedEnumDfns(parsedAsts) {
   }
   if (!owners.size) return;
 
-  // Collect candidates before mutating definitionMap so multiple candidates for
-  // the same enum all claim and surface the duplicate definition error.
   /** @type {{ dfn: HTMLElement, targetEnum: string, value: string, hasFor: boolean }[]} */
-  const toClaim = [];
+  const candidates = [];
   for (const dfn of document.querySelectorAll("dfn")) {
     if (dfn.closest("del, pre.idl, pre.webidl")) continue;
     // Prefer the exact text: "a\u00a0b" and "a b" can be different values.
@@ -412,7 +440,18 @@ function claimQuotedEnumDfns(parsedAsts) {
       if (valueOwners.size !== 1) continue;
       [targetEnum] = valueOwners;
     }
+    candidates.push({ dfn, targetEnum, value, hasFor: Boolean(closestFor) });
+  }
 
+  // A scoped dfn owns its value, so its collapsed aliases must not block or
+  // collide with a bare dfn for the other value in the precedence checks below.
+  for (const { dfn, value, hasFor } of candidates) {
+    if (hasFor) unregisterAliases(dfn, collapsedAliases(dfn, value, owners));
+  }
+
+  // Collect before mutating definitionMap so multiple candidates for the same
+  // enum all claim and surface the duplicate definition error.
+  const toClaim = candidates.filter(({ dfn, targetEnum, value, hasFor }) => {
     const lookupKey = value === "" ? "the-empty-string" : value;
     const existing = definitionMap.get(lookupKey);
     if (
@@ -427,19 +466,14 @@ function claimQuotedEnumDfns(parsedAsts) {
             targetEnum
       )
     ) {
-      continue;
+      return false;
     }
     // findDfn falls back to a unique "Enum.value" dfn, which a bare dfn must
     // not displace. A scoped dfn already beats that fallback.
-    if (
-      !closestFor &&
-      definitionMap.get(`${targetEnum}.${lookupKey}`)?.size === 1
-    ) {
-      continue;
-    }
-
-    toClaim.push({ dfn, targetEnum, value, hasFor: Boolean(closestFor) });
-  }
+    return (
+      hasFor || definitionMap.get(`${targetEnum}.${lookupKey}`)?.size !== 1
+    );
+  });
 
   for (const { dfn, targetEnum, value, hasFor } of toClaim) {
     // A scoped quoted dfn is only registered under its quoted key, so the
@@ -459,18 +493,11 @@ function claimQuotedEnumDfns(parsedAsts) {
     if (!hasFor) {
       dfn.dataset.dfnFor = targetEnum;
     }
-    let titles = getDfnTitles(dfn, value);
-    // dfn.js already collapsed an explicit data-lt "a\u00a0b" to "a b", which
-    // cannot be told from an authored "a b". Unregister it so it cannot link
-    // to or collide with another definition, unless data-local-lt asks for it.
-    const collapsed = norm(value);
-    const localLts = (dfn.dataset.localLt || "").split("|").map(norm);
-    if (collapsed !== value && !localLts.includes(collapsed)) {
-      titles = titles.filter(title => title !== collapsed);
-      const registered = definitionMap.get(collapsed);
-      registered?.delete(dfn);
-      if (registered && !registered.size) definitionMap.delete(collapsed);
-    }
+    const aliases = collapsedAliases(dfn, value, owners);
+    const titles = getDfnTitles(dfn, value).filter(
+      title => !aliases.includes(title)
+    );
+    unregisterAliases(dfn, aliases);
     registerDefinition(dfn, titles);
     setDfnLt(dfn, titles);
   }

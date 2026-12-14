@@ -1528,7 +1528,7 @@ enum EnumBasic {
             `${idl}${doc1.getElementById("x").outerHTML}`
           );
           const dfn = doc2.getElementById("x");
-          expect(dfn.dataset.lt).toBe(`"a b"|${ODD}`);
+          expect(dfn.dataset.lt).toBe(ODD);
           expectOnlyClaims(doc2, dfn, ODD, PLAIN);
         });
 
@@ -1598,6 +1598,34 @@ enum EnumBasic {
           expect(dfn.dataset.lt.split("|")).not.toContain(PLAIN);
           expect(doc.getElementById("ref").getAttribute("href")).toBe("#plain");
         });
+
+        for (const [order, markup] of [
+          [
+            "scoped first",
+            `<dfn id="odd" data-dfn-type="enum-value" data-dfn-for="Foo">"${ODD}"</dfn><dfn id="plain">"${PLAIN}"</dfn>`,
+          ],
+          [
+            "bare first",
+            `<dfn id="plain">"${PLAIN}"</dfn><dfn id="odd" data-dfn-type="enum-value" data-dfn-for="Foo">"${ODD}"</dfn>`,
+          ],
+        ]) {
+          it(`claims a bare dfn for its own value next to a pre-typed scoped dfn for the other (${order})`, async () => {
+            const doc = await renderBody(`${idl}${markup}`);
+            const odd = doc.getElementById("odd");
+            const plain = doc.getElementById("plain");
+            expect(plain.dataset.dfnType).toBe("enum-value");
+            expect(plain.dataset.dfnFor).toBe("Foo");
+            expect(
+              doc.respec.errors.filter(e => e.message.includes("Duplicate"))
+            ).toHaveSize(0);
+            expect(linkFor(doc, PLAIN).getAttribute("href")).toBe("#plain");
+            expect(linkFor(doc, ODD).getAttribute("href")).toBe("#odd");
+            expect(
+              doc.querySelectorAll("pre.idl dfn[data-dfn-type='enum-value']")
+            ).toHaveSize(0);
+            expect(odd.dataset.lt.split("|")).not.toContain(PLAIN);
+          });
+        }
       });
     }
 
@@ -1619,6 +1647,38 @@ enum EnumBasic {
       `);
       expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
       expect(doc.getElementById("ref").getAttribute("href")).toBe("#x");
+    });
+
+    describe("collapsed quoted alias of a non-breaking-space value", () => {
+      const quotedLink = `<a id="ref" data-link-type="enum-value" data-link-for="Foo">"a b"</a>`;
+
+      it("keeps links to the exact and collapsed quoted text working when no enum has the collapsed value", async () => {
+        for (const text of ["a\u00a0b", "a b"]) {
+          const doc = await renderBody(`
+            <pre class="idl">enum Foo { "a\u00a0b" };</pre>
+            <dfn id="x">"a\u00a0b"</dfn>
+            <a id="ref" data-link-for="Foo">"${text}"</a>
+          `);
+          expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+          expect(doc.getElementById("ref").getAttribute("href")).toBe("#x");
+        }
+      });
+
+      it("honors data-local-lt for the quoted alias alone", async () => {
+        const idl = `<pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>`;
+        const withLocalLt = await renderBody(
+          `${idl}<dfn id="x" data-local-lt='"a b"'>"a\u00a0b"</dfn>${quotedLink}`
+        );
+        expect(withLocalLt.getElementById("ref").getAttribute("href")).toBe(
+          "#x"
+        );
+        const without = await renderBody(
+          `${idl}<dfn id="x">"a\u00a0b"</dfn>${quotedLink}`
+        );
+        expect(without.getElementById("ref").getAttribute("href")).not.toBe(
+          "#x"
+        );
+      });
     });
 
     it("resolves the collapsed value to a pre-typed enum-value dfn with a wrapped data-lt", async () => {
