@@ -196,8 +196,8 @@ importers:
         specifier: ^18.4.1
         version: 18.4.1
       puppeteer:
-        specifier: ^26.0.0
-        version: 26.0.0
+        specifier: ^26.1.0
+        version: 26.1.0
       sade:
         specifier: ^1.8.1
         version: 1.8.1
@@ -227,8 +227,8 @@ importers:
         specifier: ^10.16.0
         version: 10.16.0(supports-color@7.2.0)
       eslint-config-prettier:
-        specifier: ^10.1.9
-        version: 10.1.9(eslint@10.16.0(supports-color@7.2.0))
+        specifier: ^10.2.0
+        version: 10.2.0(eslint@10.16.0(supports-color@7.2.0))
       eslint-plugin-import-x:
         specifier: ^4.20.0
         version: 4.20.0(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)
@@ -237,7 +237,7 @@ importers:
         version: 4.2.2
       eslint-plugin-prettier:
         specifier: ^5.5.7
-        version: 5.5.7(eslint-config-prettier@10.1.9(eslint@10.16.0(supports-color@7.2.0)))(eslint@10.16.0(supports-color@7.2.0))(prettier@3.10.2)
+        version: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.16.0(supports-color@7.2.0)))(eslint@10.16.0(supports-color@7.2.0))(prettier@3.10.2)
       globals:
         specifier: ^17.15.0
         version: 17.15.0
@@ -263,8 +263,8 @@ importers:
         specifier: ^1.33.0
         version: 1.33.0
       lint-staged:
-        specifier: ^17.6.3
-        version: 17.6.3
+        specifier: ^17.7.0
+        version: 17.7.0
       loading-indicator:
         specifier: ^2.0.0
         version: 2.0.0
@@ -404,8 +404,8 @@ packages:
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
-  '@puppeteer/browsers@3.3.1':
-    resolution: {integrity: sha512-uPUGYSnpCmCbCgY+eGXeneCDeLmNOjNxeyyXhxPyYRg/E6ZKQqsNDB+njfrtFqRuv3I/n/Gt1xNc+yeqatR3Xw==}
+  '@puppeteer/browsers@3.3.2':
+    resolution: {integrity: sha512-1rWoNCQQycUgZX0Wtn3yQBO58zxFaQa6DXMXLHZC4lNPpS5SJ1FDEzdl5iNf6d4TXERXdAl9j7aw1h8it8VqFA==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -1015,8 +1015,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  devtools-protocol@0.0.1724436:
-    resolution: {integrity: sha512-GcO1782pvzpmY4pQO1zjr8WZ95Wv8GodOs0v5J9QWwLGulTzfYIYECEd9iUsnqJmcehu+VMKxZquvjY8T2jhAA==}
+  devtools-protocol@0.0.1734725:
+    resolution: {integrity: sha512-MR4wa1X950I/Xah+jSm5WyquFKm/7vWX1tzTCxqDlu2Oxb7sGHkZ3kMk/xKpCbJt1iwSvKTxwV6PSnJNw73Xqg==}
 
   disconnected@0.2.1:
     resolution: {integrity: sha512-483TUpj4dA7Ye42xrErztbw3PKpkboPf1aB9mG4+S+RGGxFVv72hQBbS8MqN8LZLWHzfcmk2tMTRR5CoyxNglg==}
@@ -1075,8 +1075,8 @@ packages:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
 
-  eslint-config-prettier@10.1.9:
-    resolution: {integrity: sha512-JnOR0K4u67CWOiSS3vaduGlLUWS32lGiyglMIV6AyvK9DBRpS+QhR2ESKaUe2eWGRsdVmrxy77yaOk2hzDa4Bg==}
+  eslint-config-prettier@10.2.0:
+    resolution: {integrity: sha512-cHIX3FC55lfB6ZTW6Gim/z4/y5kXu+GMGvlU8TJ6QzZFMs3M4SPiUvTx1jp8F7lE/hPv0pXAB3J7AcBo/DINvA==}
     hasBin: true
     peerDependencies:
       eslint: '>=7.0.0'
@@ -1435,8 +1435,8 @@ packages:
     resolution: {integrity: sha512-aRAOI9Ia43ygL4o1EOmC/sc/0OFxrm7qcQngiIyWaqVnSnz932ybJ07zyCcgMNGSDP8Yxaf88Xj1zHEXmvQ4SA==}
     engines: {node: '>=14'}
 
-  lint-staged@17.6.3:
-    resolution: {integrity: sha512-MuBskhLFmGK37UlEVMRS5GrMEE3lDZsnCuI9jF0zlxJ+sTSeNiTKaPcx3ewVmAHYXQmrQZapeVuC1RMpDARWsQ==}
+  lint-staged@17.7.0:
+    resolution: {integrity: sha512-Sd6NxkMgy7tSRicpCTSUWxnE6gIdAdaZvHGqo/AVlhkosx5YbN+TGAY5Vz8qMn/4KKTceXRQidrkYd6paMybRw==}
     engines: {node: '>=22.22.1'}
     hasBin: true
 
@@ -1615,12 +1615,12 @@ packages:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
 
-  puppeteer-core@26.0.0:
-    resolution: {integrity: sha512-GNnGKv4g7uXepoXMsQGt8ghgongs9MKF/lzN5RDlbpEY0IOY9G46NfHZmw1IcEUyB9ufeAZh+PZ6NdvJkHzvBQ==}
+  puppeteer-core@26.1.0:
+    resolution: {integrity: sha512-zDIIi8ja5hGSg4uujrrUELLe2neNDSwRIdmzRCjVMGyUJyf72cpMxYvVZUW8PG1mjQSaflcBM++4aZe4ZRIOrA==}
     engines: {node: '>=22.12.0'}
 
-  puppeteer@26.0.0:
-    resolution: {integrity: sha512-68uLqSYpk1DZ2sSjmlrmnPIACEbyRYSyuKOhl0pCFXcR49wZ5YzaAHBdBnUMwOGj4JBQZcuzWg0+Xz9MLy5F0w==}
+  puppeteer@26.1.0:
+    resolution: {integrity: sha512-Jrw9dAKNSF59GE8uLPeb1ep6YVnXQSGVtoLcETh4EzZgr/s0fwA1PAUov3rwlQqmN1fGOticlpU8lNJCJxeP+A==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -2024,7 +2024,7 @@ snapshots:
 
   '@pkgr/core@0.3.6': {}
 
-  '@puppeteer/browsers@3.3.1':
+  '@puppeteer/browsers@3.3.2':
     dependencies:
       modern-tar: 0.8.7
       yargs: 18.2.0
@@ -2351,9 +2351,9 @@ snapshots:
     dependencies:
       readdirp: 5.1.1
 
-  chromium-bidi@157.0.8090-0(devtools-protocol@0.0.1724436):
+  chromium-bidi@157.0.8090-0(devtools-protocol@0.0.1734725):
     dependencies:
-      devtools-protocol: 0.0.1724436
+      devtools-protocol: 0.0.1734725
       mitt: 3.0.1
       zod: 4.6.7
 
@@ -2436,7 +2436,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  devtools-protocol@0.0.1724436: {}
+  devtools-protocol@0.0.1734725: {}
 
   disconnected@0.2.1: {}
 
@@ -2484,7 +2484,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-config-prettier@10.1.9(eslint@10.16.0(supports-color@7.2.0)):
+  eslint-config-prettier@10.2.0(eslint@10.16.0(supports-color@7.2.0)):
     dependencies:
       eslint: 10.16.0(supports-color@7.2.0)
 
@@ -2514,14 +2514,14 @@ snapshots:
 
   eslint-plugin-jasmine@4.2.2: {}
 
-  eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.9(eslint@10.16.0(supports-color@7.2.0)))(eslint@10.16.0(supports-color@7.2.0))(prettier@3.10.2):
+  eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.2.0(eslint@10.16.0(supports-color@7.2.0)))(eslint@10.16.0(supports-color@7.2.0))(prettier@3.10.2):
     dependencies:
       eslint: 10.16.0(supports-color@7.2.0)
       prettier: 3.10.2
       prettier-linter-helpers: 1.0.1
       synckit: 0.12.3
     optionalDependencies:
-      eslint-config-prettier: 10.1.9(eslint@10.16.0(supports-color@7.2.0))
+      eslint-config-prettier: 10.2.0(eslint@10.16.0(supports-color@7.2.0))
 
   eslint-scope@9.1.2:
     dependencies:
@@ -2828,7 +2828,7 @@ snapshots:
 
   lilconfig@3.1.5: {}
 
-  lint-staged@17.6.3:
+  lint-staged@17.7.0:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0
@@ -2971,11 +2971,11 @@ snapshots:
 
   punycode@2.3.1: {}
 
-  puppeteer-core@26.0.0:
+  puppeteer-core@26.1.0:
     dependencies:
-      '@puppeteer/browsers': 3.3.1
-      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1724436)
-      devtools-protocol: 0.0.1724436
+      '@puppeteer/browsers': 3.3.2
+      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1734725)
+      devtools-protocol: 0.0.1734725
       typed-query-selector: 2.12.4
       webdriver-bidi-protocol: 1.0.2
       ws: 8.23.1
@@ -2985,13 +2985,13 @@ snapshots:
       - utf-8-validate
       - yauzl
 
-  puppeteer@26.0.0:
+  puppeteer@26.1.0:
     dependencies:
-      '@puppeteer/browsers': 3.3.1
-      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1724436)
-      devtools-protocol: 0.0.1724436
+      '@puppeteer/browsers': 3.3.2
+      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1734725)
+      devtools-protocol: 0.0.1734725
       lilconfig: 3.1.5
-      puppeteer-core: 26.0.0
+      puppeteer-core: 26.1.0
       typed-query-selector: 2.12.4
     transitivePeerDependencies:
       - bufferutil
