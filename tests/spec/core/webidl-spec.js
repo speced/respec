@@ -1500,72 +1500,136 @@ enum EnumBasic {
       expect(singleLink).toHaveSize(0);
     });
 
-    describe("values that differ only by whitespace kind", () => {
-      const PLAIN = "a b";
-      const NBSP = "a\u00a0b";
-      const idl = `<pre class="idl">enum Foo { "${PLAIN}", "${NBSP}" };</pre>`;
-      const linkFor = (doc, value) =>
-        [...doc.querySelectorAll("pre.idl .idlEnumItem a")].find(
-          a => a.textContent === value
-        );
-      const expectOnlyClaims = (doc, dfn, value, otherValue) => {
-        expect(dfn.dataset.dfnType).toBe("enum-value");
-        expect(linkFor(doc, value).getAttribute("href")).toBe(`#${dfn.id}`);
-        const otherItem = [
-          ...doc.querySelectorAll("pre.idl .idlEnumItem"),
-        ].find(item => item.textContent === `"${otherValue}"`);
-        expect(otherItem.querySelector(`a[href="#${dfn.id}"]`)).toBeNull();
-        expect(otherItem.querySelector("dfn, a")).not.toBeNull();
-      };
-
-      it("keeps a non-breaking space dfn on its own value when re-processed", async () => {
-        const doc1 = await renderBody(`${idl}<dfn id="x">"${NBSP}"</dfn>`);
-        expectOnlyClaims(doc1, doc1.getElementById("x"), NBSP, PLAIN);
-        const doc2 = await renderBody(
-          `${idl}${doc1.getElementById("x").outerHTML}`
-        );
-        const dfn = doc2.getElementById("x");
-        expect(dfn.dataset.lt).toBe(`"a b"|${NBSP}`);
-        expectOnlyClaims(doc2, dfn, NBSP, PLAIN);
-      });
-
-      it("keeps a plain space dfn on its own value when re-processed", async () => {
-        const doc1 = await renderBody(`${idl}<dfn id="x">"${PLAIN}"</dfn>`);
-        expectOnlyClaims(doc1, doc1.getElementById("x"), PLAIN, NBSP);
-        const doc2 = await renderBody(
-          `${idl}${doc1.getElementById("x").outerHTML}`
-        );
-        expectOnlyClaims(doc2, doc2.getElementById("x"), PLAIN, NBSP);
-      });
-
-      for (const [name, value, otherValue] of [
-        ["a non-breaking space", NBSP, PLAIN],
-        ["a plain space", PLAIN, NBSP],
-      ]) {
-        it(`keeps an explicit data-lt with ${name} on its own value`, async () => {
-          const doc = await renderBody(
-            `${idl}<dfn id="x" data-lt="${value}">"${value}"</dfn>`
+    for (const [kind, ODD] of [
+      ["a non-breaking space", "a\u00a0b"],
+      ["two plain spaces", "a  b"],
+    ]) {
+      describe(`values that differ only by whitespace kind: ${kind}`, () => {
+        const PLAIN = "a b";
+        const idl = `<pre class="idl">enum Foo { "${PLAIN}", "${ODD}" };</pre>`;
+        const linkFor = (doc, value) =>
+          [...doc.querySelectorAll("pre.idl .idlEnumItem a")].find(
+            a => a.textContent === value
           );
-          expectOnlyClaims(doc, doc.getElementById("x"), value, otherValue);
-        });
-      }
+        const expectOnlyClaims = (doc, dfn, value, otherValue) => {
+          expect(dfn.dataset.dfnType).toBe("enum-value");
+          expect(linkFor(doc, value).getAttribute("href")).toBe(`#${dfn.id}`);
+          const otherItem = [
+            ...doc.querySelectorAll("pre.idl .idlEnumItem"),
+          ].find(item => item.textContent === `"${otherValue}"`);
+          expect(otherItem.querySelector(`a[href="#${dfn.id}"]`)).toBeNull();
+          expect(otherItem.querySelector("dfn, a")).not.toBeNull();
+        };
 
-      it("claims the enum that owns the exact value, not the one owning its collapsed form", async () => {
-        const doc = await renderBody(`
+        it("keeps the odd-whitespace dfn on its own value when re-processed", async () => {
+          const doc1 = await renderBody(`${idl}<dfn id="x">"${ODD}"</dfn>`);
+          expectOnlyClaims(doc1, doc1.getElementById("x"), ODD, PLAIN);
+          const doc2 = await renderBody(
+            `${idl}${doc1.getElementById("x").outerHTML}`
+          );
+          const dfn = doc2.getElementById("x");
+          expect(dfn.dataset.lt).toBe(`"a b"|${ODD}`);
+          expectOnlyClaims(doc2, dfn, ODD, PLAIN);
+        });
+
+        it("keeps the single-space dfn on its own value when re-processed", async () => {
+          const doc1 = await renderBody(`${idl}<dfn id="x">"${PLAIN}"</dfn>`);
+          expectOnlyClaims(doc1, doc1.getElementById("x"), PLAIN, ODD);
+          const doc2 = await renderBody(
+            `${idl}${doc1.getElementById("x").outerHTML}`
+          );
+          expectOnlyClaims(doc2, doc2.getElementById("x"), PLAIN, ODD);
+        });
+
+        for (const [name, value, otherValue] of [
+          ["the odd-whitespace value", ODD, PLAIN],
+          ["the single-space value", PLAIN, ODD],
+        ]) {
+          it(`keeps an explicit data-lt with ${name} on its own value`, async () => {
+            const doc = await renderBody(
+              `${idl}<dfn id="x" data-lt="${value}">"${value}"</dfn>`
+            );
+            expectOnlyClaims(doc, doc.getElementById("x"), value, otherValue);
+          });
+        }
+
+        it("claims the enum that owns the exact value, not the one owning its collapsed form", async () => {
+          const doc = await renderBody(`
           <pre class="idl">
-            enum Exact { "${NBSP}" };
+            enum Exact { "${ODD}" };
             enum Normalized { "${PLAIN}" };
           </pre>
-          <dfn id="x">"${NBSP}"</dfn>
+          <dfn id="x">"${ODD}"</dfn>
         `);
-        const dfn = doc.getElementById("x");
-        expect(dfn.dataset.dfnType).toBe("enum-value");
-        expect(dfn.dataset.dfnFor).toBe("Exact");
-        expect(linkFor(doc, NBSP).getAttribute("href")).toBe(`#${dfn.id}`);
-        expect(doc.querySelectorAll(`pre.idl a[href="#${dfn.id}"]`)).toHaveSize(
-          1
-        );
+          const dfn = doc.getElementById("x");
+          expect(dfn.dataset.dfnType).toBe("enum-value");
+          expect(dfn.dataset.dfnFor).toBe("Exact");
+          expect(linkFor(doc, ODD).getAttribute("href")).toBe(`#${dfn.id}`);
+          expect(
+            doc.querySelectorAll(`pre.idl a[href="#${dfn.id}"]`)
+          ).toHaveSize(1);
+        });
+        // Plain spaces are never collapsed, so only other whitespace falls back.
+        if (ODD.includes("\u00a0")) {
+          it("claims the scoped enum by its collapsed value when another enum owns the exact text", async () => {
+            const doc = await renderBody(`
+          <pre class="idl">
+            enum Exact { "${ODD}" };
+            enum Normalized { "${PLAIN}" };
+          </pre>
+          <dfn id="x" data-dfn-for="Normalized">"${ODD}"</dfn>
+        `);
+            const dfn = doc.getElementById("x");
+            expect(dfn.dataset.dfnType).toBe("enum-value");
+            expect(dfn.dataset.dfnFor).toBe("Normalized");
+            expect(linkFor(doc, PLAIN).getAttribute("href")).toBe(`#${dfn.id}`);
+          });
+        }
+
+        it("drops the collapsed data-lt alias when it is not an enum value", async () => {
+          const doc = await renderBody(`
+          <pre class="idl">enum Foo { "${ODD}" };</pre>
+          <dfn id="plain">${PLAIN}</dfn>
+          <dfn id="x" data-lt="${ODD}">"${ODD}"</dfn>
+          <a id="ref">${PLAIN}</a>
+        `);
+          const dfn = doc.getElementById("x");
+          expect(dfn.dataset.dfnType).toBe("enum-value");
+          expect(dfn.dataset.lt.split("|")).not.toContain(PLAIN);
+          expect(doc.getElementById("ref").getAttribute("href")).toBe("#plain");
+        });
       });
+    }
+
+    it("keeps data-local-lt links on a claimed quoted enum dfn", async () => {
+      const doc = await renderBody(`
+        <pre class="idl">enum Foo { "bar" };</pre>
+        <dfn id="x" data-local-lt="baz">"bar"</dfn>
+        <a id="ref" data-link-type="enum-value" data-link-for="Foo">baz</a>
+      `);
+      expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+      expect(doc.getElementById("ref").getAttribute("href")).toBe("#x");
+    });
+
+    it("keeps a data-local-lt equal to the collapsed value of a claimed dfn", async () => {
+      const doc = await renderBody(`
+        <pre class="idl">enum Foo { "a\u00a0b" };</pre>
+        <dfn id="x" data-local-lt="a b">"a\u00a0b"</dfn>
+        <a id="ref" data-link-type="enum-value" data-link-for="Foo">a b</a>
+      `);
+      expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+      expect(doc.getElementById("ref").getAttribute("href")).toBe("#x");
+    });
+
+    it("resolves the collapsed value to a pre-typed enum-value dfn with a wrapped data-lt", async () => {
+      const doc = await renderBody(`
+        <pre class="idl">enum Foo { "a b" };</pre>
+        <dfn id="x" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a&#10;b">"a&#10;b"</dfn>
+      `);
+      const link = [...doc.querySelectorAll("pre.idl .idlEnumItem a")].find(
+        a => a.textContent === "a b"
+      );
+      expect(link.getAttribute("href")).toBe("#x");
     });
 
     for (const [name, markup] of [

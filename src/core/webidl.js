@@ -389,7 +389,11 @@ function claimQuotedEnumDfns(parsedAsts) {
   for (const dfn of document.querySelectorAll("dfn")) {
     if (dfn.closest("del, pre.idl, pre.webidl")) continue;
     // Prefer the exact text: "a\u00a0b" and "a b" can be different values.
-    const value = getQuotedEnumValue(dfn, exact => owners.has(exact));
+    // Under an explicit data-dfn-for only that enum can own the exact text.
+    const scope = dfn.closest("[data-dfn-for]")?.getAttribute("data-dfn-for");
+    const value = getQuotedEnumValue(dfn, exact =>
+      scope ? Boolean(owners.get(exact)?.has(scope)) : owners.has(exact)
+    );
     if (value === null) continue;
 
     const { dfnType } = dfn.dataset;
@@ -456,16 +460,16 @@ function claimQuotedEnumDfns(parsedAsts) {
       dfn.dataset.dfnFor = targetEnum;
     }
     let titles = getDfnTitles(dfn, value);
-    // dfn.js already collapsed an explicit data-lt "a\u00a0b" to "a b". Drop
-    // that alias when "a b" is a different value of its own.
+    // dfn.js already collapsed an explicit data-lt "a\u00a0b" to "a b", which
+    // cannot be told from an authored "a b". Unregister it so it cannot link
+    // to or collide with another definition, unless data-local-lt asks for it.
     const collapsed = norm(value);
-    if (collapsed !== value && owners.has(collapsed)) {
+    const localLts = (dfn.dataset.localLt || "").split("|").map(norm);
+    if (collapsed !== value && !localLts.includes(collapsed)) {
       titles = titles.filter(title => title !== collapsed);
-    }
-    // dfn.js registered those collapsed forms already, so unregister them.
-    for (const [key, dfns] of definitionMap) {
-      dfns.delete(dfn);
-      if (!dfns.size) definitionMap.delete(key);
+      const registered = definitionMap.get(collapsed);
+      registered?.delete(dfn);
+      if (registered && !registered.size) definitionMap.delete(collapsed);
     }
     registerDefinition(dfn, titles);
     setDfnLt(dfn, titles);
