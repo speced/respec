@@ -3,7 +3,7 @@
 import { highlightHref } from "../../../src/core/worker.js";
 
 describe("Core - worker highlight URL", () => {
-  // In source-module mode (dev server, karma) import.meta.url resolves to
+  // In source-module mode (dev server, test runner) import.meta.url resolves to
   // src/core/worker.js, where no highlighter sits. The built one is at
   // builds/respec-highlight.js. Getting this wrong is silent: the fetch 404s,
   // the worker falls back to importScripts() on the W3C CDN, and the suite
