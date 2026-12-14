@@ -1691,10 +1691,24 @@ enum EnumBasic {
         expect(doc.getElementById("ref").getAttribute("href")).toBe("#o2");
       });
 
+      it("leaves a bare plain dfn alone while a rejected scoped dfn still holds its alias", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="o1" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          <dfn id="o2" data-dfn-type="enum-value" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          <dfn id="plain">"a b"</dfn>
+          <a id="ref">"a b"</a>
+        `);
+        expect(doc.getElementById("plain").dataset.dfnType).not.toBe(
+          "enum-value"
+        );
+        expect(doc.getElementById("ref").getAttribute("href")).toBe("#plain");
+      });
+
       it("claims a scoped dfn for a plain value next to a scoped dfn for the odd value", async () => {
         const doc = await renderBody(`
           <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
-          <dfn id="odd" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          <dfn id="odd" data-dfn-type="enum-value" data-dfn-for="Foo">"a\u00a0b"</dfn>
           <dfn id="plain" data-dfn-for="Foo">"a b"</dfn>
         `);
         expect(doc.getElementById("plain").dataset.dfnType).toBe("enum-value");

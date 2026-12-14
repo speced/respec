@@ -445,12 +445,14 @@ function claimQuotedEnumDfns(parsedAsts) {
   }
 
   const candidateOf = new Map(candidates.map(c => [c.dfn, c]));
-  // An odd-whitespace dfn is also registered under its collapsed alias. That
-  // alias is dropped when the dfn claims, so it cannot block another value.
+  const claimed = new Set();
+  // A claimed odd-whitespace dfn drops its collapsed alias, so that alias
+  // cannot block another value. A rejected one keeps it registered.
   const isStaleAlias = (other, key) => {
     const candidate = candidateOf.get(other);
     return (
       candidate !== undefined &&
+      claimed.has(candidate) &&
       collapsedAliases(
         other,
         candidate.value,
@@ -460,9 +462,7 @@ function claimQuotedEnumDfns(parsedAsts) {
     );
   };
 
-  // Collect before mutating definitionMap so multiple candidates for the same
-  // enum all claim and surface the duplicate definition error.
-  const toClaim = candidates.filter(({ dfn, targetEnum, value, hasFor }) => {
+  const isBlocked = ({ dfn, targetEnum, value, hasFor }) => {
     const lookupKey = value === "" ? "the-empty-string" : value;
     const existing = definitionMap.get(lookupKey);
     if (
@@ -478,14 +478,27 @@ function claimQuotedEnumDfns(parsedAsts) {
             targetEnum
       )
     ) {
-      return false;
+      return true;
     }
     // findDfn falls back to a unique "Enum.value" dfn, which a bare dfn must
     // not displace. A scoped dfn already beats that fallback.
     return (
-      hasFor || definitionMap.get(`${targetEnum}.${lookupKey}`)?.size !== 1
+      !hasFor && definitionMap.get(`${targetEnum}.${lookupKey}`)?.size === 1
     );
-  });
+  };
+
+  // Collect before mutating definitionMap so multiple candidates for the same
+  // enum all claim and surface the duplicate definition error. Odd-whitespace
+  // values go first: aliases are always collapsed text, so they never equal the
+  // odd text those candidates look up, and the plain values can then see
+  // exactly which aliases will be dropped.
+  const isOdd = ({ value }) => norm(value) !== value;
+  for (const odd of [true, false]) {
+    for (const c of candidates) {
+      if (isOdd(c) === odd && !isBlocked(c)) claimed.add(c);
+    }
+  }
+  const toClaim = candidates.filter(c => claimed.has(c));
 
   for (const { dfn, targetEnum, value, hasFor } of toClaim) {
     // A scoped quoted dfn is only registered under its quoted key, so the
