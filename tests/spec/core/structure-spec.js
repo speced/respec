@@ -319,6 +319,80 @@ describe("Core - Structure", () => {
     expect(anchor).toBeTruthy();
   });
 
+  it("does not use role=navigation and has accessible text for back to top link", async () => {
+    const ops = {
+      config: makeBasicConfig(),
+      body,
+    };
+    const doc = await makeRSDoc(ops);
+    const backToTop = doc.getElementById("back-to-top");
+    expect(backToTop).toBeTruthy();
+    expect(backToTop.getAttribute("role")).toBeNull();
+    const anchor = backToTop.querySelector("a");
+    expect(anchor.textContent.trim()).toContain("Back to Top");
+    const arrow = [...anchor.querySelectorAll("span")].find(span =>
+      span.textContent.includes("\u2191")
+    );
+    expect(arrow).toBeTruthy();
+    expect(arrow.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps the back to top touch target at least 44x44 CSS px", async () => {
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const anchor = doc.querySelector("#back-to-top a");
+    // makeRSDoc hides its iframe, and hidden elements measure 0x0.
+    doc.defaultView.frameElement.style.display = "block";
+    const cases = [
+      ["16px", "1.5"],
+      ["16px", "1"],
+      ["12px", "1"],
+      ["10px", "normal"],
+      ["24px", "1.2"],
+    ];
+    const sizes = cases.map(([fontSize, lineHeight]) => {
+      doc.body.style.fontSize = fontSize;
+      doc.body.style.lineHeight = lineHeight;
+      const { width, height } = anchor.getBoundingClientRect();
+      return `${fontSize}/${lineHeight}=${width.toFixed(1)}x${height.toFixed(1)}`;
+    });
+    for (const [fontSize, lineHeight] of cases) {
+      doc.body.style.fontSize = fontSize;
+      doc.body.style.lineHeight = lineHeight;
+      const { width, height } = anchor.getBoundingClientRect();
+      expect(height).withContext(sizes.join(" ")).toBeGreaterThanOrEqual(44);
+      expect(width).withContext(sizes.join(" ")).toBeGreaterThanOrEqual(44);
+    }
+
+    // A flex container would strip the space after the arrow (gap 0).
+    for (const [fontSize, lineHeight] of cases) {
+      doc.body.style.fontSize = fontSize;
+      doc.body.style.lineHeight = lineHeight;
+      const arrow = anchor.querySelector("span").getBoundingClientRect();
+      const label = [...anchor.childNodes].find(
+        node => node.nodeType === Node.TEXT_NODE && /\S/.test(node.data)
+      );
+      const range = doc.createRange();
+      range.setStart(label, label.data.search(/\S/));
+      range.setEnd(label, label.data.trimEnd().length);
+      const gap = range.getBoundingClientRect().left - arrow.right;
+      expect(gap)
+        .withContext(`${fontSize}/${lineHeight}`)
+        .toBeGreaterThan(parseFloat(fontSize) * 0.2);
+    }
+  });
+
+  it("keeps 1em of inline-axis padding on the back to top link in vertical writing modes", async () => {
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const anchor = doc.querySelector("#back-to-top a");
+    doc.defaultView.frameElement.style.display = "block";
+    doc.body.style.fontSize = "16px";
+    anchor.style.writingMode = "vertical-rl";
+    const style = doc.defaultView.getComputedStyle(anchor);
+    // In vertical-rl the inline axis is vertical.
+    expect(style.paddingTop).toBe("16px");
+    expect(style.paddingBottom).toBe("16px");
+  });
+
   it("localizes table of contents", async () => {
     const ops = {
       config: makeBasicConfig(),
@@ -375,9 +449,9 @@ describe("Core - Structure", () => {
     };
     const doc = await makeRSDoc(ops);
     expect(doc.documentElement.lang).toBe("fr");
-    const abbr = doc.querySelector("#back-to-top abbr");
-    expect(abbr).toBeTruthy();
-    expect(abbr.title).toBe("Retourner en haut");
+    const link = doc.querySelector("#back-to-top a");
+    expect(link).toBeTruthy();
+    expect(link.textContent).toContain("Retourner en haut");
   });
 
   it("finds and updates empty anchors correctly", async () => {
