@@ -5,6 +5,7 @@ on:
       - "**"
       - "!**.js"
       - "!**.cjs"
+      - "!**.mjs"
       - "!**.json"
       - "!**.css"
       - "!**.html"
@@ -46,13 +47,18 @@ jobs:
       - run: pnpm build:w3c
       - run: pnpm test:headless
 
-  test-karma:
-    name: Karma Unit Tests (${{ matrix.browser }})
+  test-browsers:
+    name: Browser Tests (${{ matrix.name }})
     strategy:
       matrix:
-        browser: [ChromeHeadless, FirefoxHeadless]
+        # name is the check name the repository ruleset requires; browser is the runner's name.
+        include:
+          - { name: ChromeHeadless, browser: headlessChrome }
+          - { name: FirefoxHeadless, browser: headlessFirefox }
     runs-on: ubuntu-latest
     needs: lint
+    # The runner has no inactivity timeout, so a hung browser would run for hours.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
