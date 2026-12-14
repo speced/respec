@@ -1091,7 +1091,7 @@ describe("Core - Inlines", () => {
     expect(hrefOf("barAttr")).toBe("#bar-attr");
   });
 
-  it("leaves events to {{ Interface/event!!event }}, not [= Interface/event =]", async () => {
+  it("resolves [= Interface/event =] and {{ Interface/event!!event }} to event definitions", async () => {
     const body = `
       <section>
         <h2><dfn data-dfn-type="interface">ScreenOrientation</dfn></h2>
@@ -1101,7 +1101,7 @@ describe("Core - Inlines", () => {
       </section>
     `;
     const doc = await makeRSDoc(makeStandardOps(null, body));
-    expect(doc.querySelector("#shorthand a")?.getAttribute("href")).not.toBe(
+    expect(doc.querySelector("#shorthand a")?.getAttribute("href")).toBe(
       "#so-change"
     );
     expect(doc.querySelector("#idl a").getAttribute("href")).toBe("#so-change");
