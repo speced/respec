@@ -115,13 +115,15 @@ async function run(args) {
     stdin.setEncoding("utf8");
 
     stdin.on("data", async key => {
+      // Raw mode disables the terminal's own Ctrl+C, so quit here even mid-run.
+      if (key === "\u0003") return process.exit(0);
+
       if (isActive) {
         // do nothing if already active
         return process.stdout.write(key);
       }
 
       switch (key) {
-        case "\u0003": //  ctrl-c (end of text)
         case "q":
           return process.exit(0);
         case "t":
