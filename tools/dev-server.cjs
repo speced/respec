@@ -39,8 +39,6 @@ class TestRunner {
     this._isActive = false;
   }
 
-  async stop() {}
-
   async run() {
     if (this._isActive) return;
 
@@ -118,7 +116,6 @@ async function run(args) {
       switch (key) {
         case "\u0003": //  ctrl-c (end of text)
         case "q":
-          await testRunner.stop();
           return process.exit(0);
         case "t":
           return await buildAndTest();
@@ -149,7 +146,6 @@ async function run(args) {
 
   async function onError(err) {
     console.error(styleText("red", err.stack));
-    await testRunner.stop();
     process.exit(1);
   }
 
