@@ -1,12 +1,13 @@
 "use strict";
 import { cachesCleared } from "./respec-cache-helper.js";
+import testConfig from "/respec-test-config.js";
 import { validateServiceOrigins } from "./service-origin-rewrite.js";
 
 const iframes = [];
 
 /**
  * Registers the service worker that redirects respec.org and specref requests to
- * whatever origins the karma config names, and resolves once it controls this
+ * whatever origins the test config names, and resolves once it controls this
  * page. Every spec document is a child of this page, so they inherit it.
  */
 const serviceWorkerReady = (async () => {
@@ -48,14 +49,12 @@ async function askServiceWorker(message) {
 }
 
 /**
- * Hands the service worker the origins named in the karma config, and waits for
+ * Hands the service worker the origins named in the test config, and waits for
  * it to confirm. `makeRSDoc` does this per document, so one spec's redirects
  * cannot leak into the next.
  */
 async function configureServiceWorker() {
-  const origins = new Map(
-    Object.entries(globalThis.__karma__?.config?.serviceOrigins ?? {})
-  );
+  const origins = new Map(Object.entries(testConfig.serviceOrigins ?? {}));
   validateServiceOrigins(origins);
   await askServiceWorker({ type: "configure", origins: [...origins] });
 }
@@ -220,7 +219,7 @@ function decorateDocument(doc, opts) {
 
   /**
    * Makes this document's Cache API miss every lookup and discard every write,
-   * while the karma config redirects service requests to a local service.
+   * while the test config redirects service requests to a local service.
    *
    * Leave this in: fetchAndCache in core/utils.js reads and writes the cache
    * from inside the document, where the service worker cannot see it, and it
@@ -229,7 +228,7 @@ function decorateDocument(doc, opts) {
    * lookup instead of the service being asked again.
    */
   function blockCacheWhileRedirected() {
-    const configured = globalThis.__karma__?.config?.serviceOrigins;
+    const configured = testConfig.serviceOrigins;
     if (!Object.keys(configured ?? {}).length) return;
     const script = doc.createElement("script");
     script.classList.add("remove");
