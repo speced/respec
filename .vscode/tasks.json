@@ -4,12 +4,12 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Karma Tests",
+      "label": "Tests",
       "type": "npm",
       "script": "start",
       "options": {
         "env": {
-          "BROWSERS": "ChromeHeadless"
+          "BROWSERS": "headlessChrome"
         }
       },
       "isBackground": true,
@@ -23,10 +23,7 @@
         "reveal": "silent"
       },
       "problemMatcher": {
-        "fileLocation": [
-          "relative",
-          "${workspaceFolder}"
-        ],
+        "fileLocation": ["relative", "${workspaceFolder}"],
         "severity": "error",
         "pattern": [
           {
@@ -37,7 +34,7 @@
             "regexp": "^\\s+at <Jasmine>$"
           },
           {
-            "regexp": "^\\s+at .+\\((tests\\/[^:]+):(\\d+):(\\d+)\\)$",
+            "regexp": "^\\s+at .+\\(.*\\/__spec__\\/(tests\\/[^:]+):(\\d+):(\\d+)\\)$",
             "file": 1,
             "line": 2,
             "column": 3
@@ -46,10 +43,10 @@
         "background": {
           "activeOnStart": true,
           "beginsPattern": {
-            "regexp": "^SUMMARY:"
+            "regexp": "^Started$"
           },
           "endsPattern": {
-            "regexp": "^TOTAL:"
+            "regexp": "^\\d+ specs?, \\d+ failures?"
           }
         }
       }

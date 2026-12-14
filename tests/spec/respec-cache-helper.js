@@ -1,5 +1,7 @@
 "use strict";
 
+import testConfig from "/respec-test-config.js";
+
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 /**
@@ -27,7 +29,7 @@ export async function seedCache(entries) {
   // A seeded response answers fetchAndCache before it ever calls fetch, so
   // seeding during a redirected run would leave the local service unasked and
   // the suite green whatever that service does.
-  if (Object.keys(globalThis.__karma__?.config?.serviceOrigins ?? {}).length) {
+  if (Object.keys(testConfig.serviceOrigins ?? {}).length) {
     return;
   }
   await cachesCleared;

@@ -123,11 +123,6 @@ const statuses = [
     group: "webapps",
   },
   {
-    specStatus: "NOTE",
-    expectedURL: "https://www.w3.org/StyleSheets/TR/2021/W3C-NOTE",
-    group: "webapps",
-  },
-  {
     specStatus: "PR",
     expectedURL: "https://www.w3.org/StyleSheets/TR/2021/W3C-PR",
     group: "webapps",
@@ -135,11 +130,6 @@ const statuses = [
   {
     specStatus: "REC",
     expectedURL: "https://www.w3.org/StyleSheets/TR/2021/W3C-REC",
-    group: "webapps",
-  },
-  {
-    specStatus: "RSCND",
-    expectedURL: "https://www.w3.org/StyleSheets/TR/2021/W3C-RSCND",
     group: "webapps",
   },
   {
