@@ -1664,6 +1664,54 @@ enum EnumBasic {
         }
       });
 
+      it("keeps the registrations of two scoped dfns that carry the same odd value", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="o1" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          <dfn id="o2" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          ${quotedLink}
+        `);
+        expect(doc.getElementById("o1").dataset.lt.split("|")).toContain(
+          '"a b"'
+        );
+        expect(doc.getElementById("o2").dataset.lt.split("|")).toContain(
+          '"a b"'
+        );
+        expect(doc.getElementById("ref").getAttribute("href")).toBe("#o1");
+      });
+
+      it("keeps the registrations of a scoped dfn blocked by an explicit definition", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="o1" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          <dfn id="o2" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          ${quotedLink}
+        `);
+        expect(doc.getElementById("o2").dataset.dfnType).toBe("dfn");
+        expect(doc.getElementById("ref").getAttribute("href")).toBe("#o2");
+      });
+
+      it("claims a scoped dfn for a plain value next to a scoped dfn for the odd value", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="odd" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          <dfn id="plain" data-dfn-for="Foo">"a b"</dfn>
+        `);
+        expect(doc.getElementById("plain").dataset.dfnType).toBe("enum-value");
+      });
+
+      it("keeps the quoted alias and its scoped links when only another enum has the collapsed value", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a\u00a0b" }; enum Bar { "a b" };</pre>
+          <dfn id="x" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          <a id="r1" data-link-for="Foo">"a b"</a>
+          <a id="r2" data-link-for="Foo">"a\u00a0b"</a>
+        `);
+        expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+        expect(doc.getElementById("r1").getAttribute("href")).toBe("#x");
+        expect(doc.getElementById("r2").getAttribute("href")).toBe("#x");
+      });
+
       it("honors data-local-lt for the quoted alias alone", async () => {
         const idl = `<pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>`;
         const withLocalLt = await renderBody(

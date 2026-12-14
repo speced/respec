@@ -367,18 +367,19 @@ function parseWebIDL(idlElement, index) {
 /**
  * dfn.js collapses odd whitespace, so a dfn for "a\u00a0b" is also registered
  * as "a b" and '"a b"'. The unquoted alias goes, as does the quoted one when
- * "a b" is itself an enum value; data-local-lt can keep either. Otherwise the
- * quoted alias stays, because links normalize "a\u00a0b" to it.
+ * "a b" is also a value of the same enum; data-local-lt can keep either.
+ * Otherwise the quoted alias stays, because links normalize "a\u00a0b" to it.
  * @param {HTMLElement} dfn
  * @param {string} value
+ * @param {string} targetEnum
  * @param {Map<string, Set<string>>} owners
  */
-function collapsedAliases(dfn, value, owners) {
+function collapsedAliases(dfn, value, targetEnum, owners) {
   const collapsed = norm(value);
   if (collapsed === value) return [];
   const localLts = (dfn.dataset.localLt || "").split("|").map(norm);
   const aliases = [collapsed];
-  if (owners.has(collapsed)) aliases.push(`"${collapsed}"`);
+  if (owners.get(collapsed)?.has(targetEnum)) aliases.push(`"${collapsed}"`);
   return aliases.filter(alias => !localLts.includes(alias));
 }
 
@@ -443,11 +444,21 @@ function claimQuotedEnumDfns(parsedAsts) {
     candidates.push({ dfn, targetEnum, value, hasFor: Boolean(closestFor) });
   }
 
-  // A scoped dfn owns its value, so its collapsed aliases must not block or
-  // collide with a bare dfn for the other value in the precedence checks below.
-  for (const { dfn, value, hasFor } of candidates) {
-    if (hasFor) unregisterAliases(dfn, collapsedAliases(dfn, value, owners));
-  }
+  const candidateOf = new Map(candidates.map(c => [c.dfn, c]));
+  // An odd-whitespace dfn is also registered under its collapsed alias. That
+  // alias is dropped when the dfn claims, so it cannot block another value.
+  const isStaleAlias = (other, key) => {
+    const candidate = candidateOf.get(other);
+    return (
+      candidate !== undefined &&
+      collapsedAliases(
+        other,
+        candidate.value,
+        candidate.targetEnum,
+        owners
+      ).includes(key)
+    );
+  };
 
   // Collect before mutating definitionMap so multiple candidates for the same
   // enum all claim and surface the duplicate definition error.
@@ -462,6 +473,7 @@ function claimQuotedEnumDfns(parsedAsts) {
           // findDfn ignores concept dfns, so they cannot supply the enum value.
           other.dataset.dfnType !== "dfn" &&
           !other.closest("pre.idl, pre.webidl") &&
+          !isStaleAlias(other, lookupKey) &&
           other.closest("[data-dfn-for]")?.getAttribute("data-dfn-for") ===
             targetEnum
       )
@@ -493,7 +505,7 @@ function claimQuotedEnumDfns(parsedAsts) {
     if (!hasFor) {
       dfn.dataset.dfnFor = targetEnum;
     }
-    const aliases = collapsedAliases(dfn, value, owners);
+    const aliases = collapsedAliases(dfn, value, targetEnum, owners);
     const titles = getDfnTitles(dfn, value).filter(
       title => !aliases.includes(title)
     );
