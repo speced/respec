@@ -669,19 +669,10 @@ export async function run(conf) {
  * @param {string} href window.location.href of the document being rendered
  */
 export function isOffTR(specStatus, href) {
-  if (!trStatus.includes(specStatus)) {
+  if (!trStatus.includes(specStatus) || !URL.canParse(href)) {
     return false;
   }
-  let url;
-  try {
-    url = new URL(href);
-  } catch {
-    return false;
-  }
-  const isOnTR =
-    (url.origin === "https://www.w3.org" || url.origin === "https://w3.org") &&
-    url.pathname.startsWith("/TR/");
-  return !isOnTR;
+  return !href.startsWith("https://www.w3.org/TR/");
 }
 
 /**

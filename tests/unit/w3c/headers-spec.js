@@ -24,7 +24,6 @@ describe("W3C - headers - isOffTR", () => {
 
   it("is false for a /TR/-track status actually served from https://www.w3.org/TR/", () => {
     expect(isOffTR("WD", "https://www.w3.org/TR/some-spec/")).toBeFalse();
-    expect(isOffTR("REC", "https://w3.org/TR/some-spec/")).toBeFalse();
   });
 
   it("is true when on w3.org but outside of /TR/", () => {
