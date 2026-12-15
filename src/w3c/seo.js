@@ -4,6 +4,7 @@
 // e.g. set the canonical URL for the document if configured
 import { W3CNotes, recTrackStatus, registryTrackStatus } from "./headers.js";
 import { html } from "../core/import-maps.js";
+import { livingSpecAddress } from "./templates/cg-headers.js";
 import { resolveRef } from "../core/biblio.js";
 import { showWarning } from "../core/utils.js";
 export const name = "w3c/seo";
@@ -67,6 +68,8 @@ export async function run(conf) {
     default:
       if (conf.latestVersion && !conf.canonicalURI) {
         conf.canonicalURI = conf.latestVersion;
+      } else if (!conf.canonicalURI && conf.specStatus === "CG-SNAPSHOT") {
+        conf.canonicalURI = livingSpecAddress(conf);
       }
   }
   if (conf.canonicalURI) {

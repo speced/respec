@@ -74,6 +74,18 @@ function snapshotsIndex(conf) {
 }
 
 /**
+ * The address of the living specification.
+ *
+ * @param {Conf} conf
+ * @returns {string | null}
+ */
+export function livingSpecAddress(conf) {
+  if (!conf.shortName) return null;
+  const path = `specs/${encodeURIComponent(conf.shortName)}/`;
+  return new URL(path, INCUBATION).href;
+}
+
+/**
  * The address of this snapshot, or null when the document is not one, or when
  * there is no shortname or publication date.
  *

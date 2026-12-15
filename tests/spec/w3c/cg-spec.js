@@ -688,6 +688,14 @@ describe("W3C — CG specification redesign", () => {
       expect(notice.querySelector(`a[href="${url}"]`)).toBeTruthy();
     });
 
+    it("is canonically the living specification it was taken from", async () => {
+      const doc = await makeRSDoc(snapOps());
+      const canonical = doc.querySelector("link[rel='canonical']");
+      expect(canonical.getAttribute("href")).toBe(
+        `${INCUBATION}specs/scheduling-apis/`
+      );
+    });
+
     it("omits the address line when there is no short name to derive it from", async () => {
       const doc = await makeRSDoc(snapOps({ shortName: undefined }));
       const notice = doc.querySelector(".box--head .box--information");
