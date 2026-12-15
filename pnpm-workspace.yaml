@@ -16,6 +16,7 @@ overrides:
   'fast-uri': '^3.1.9'
   'flatted': '>=3.4.2'
   'follow-redirects': '>=1.16.2'
+  'jasmine-browser-runner>glob': '>=14.0.6'
   'jasmine>glob': '>=14.0.6'
   'js-yaml@>=4.0.0 <=4.1.1': '>=4.2.0'
   'lodash': '>=4.18.0'
