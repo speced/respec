@@ -78,7 +78,7 @@ function createResourceHints(styles) {
  */
 function createStyleLink(path) {
   const href = cgAssetUrl(path);
-  return path.endsWith("dark.css")
+  return path.endsWith(DARK_STYLE)
     ? html`<link
         rel="stylesheet"
         class="dark-mode"
