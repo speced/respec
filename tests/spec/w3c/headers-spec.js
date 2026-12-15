@@ -23,6 +23,12 @@ import { seedGroupCache } from "../respec-cache-helper.js";
 const headerErrors = errorFilters.filter("w3c/headers");
 const defaultErrors = errorFilters.filter("w3c/defaults");
 
+// Test pages are never served from https://www.w3.org/TR/, so any /TR/-track
+// status also raises the rendering-location error; tests about something else
+// drop it before counting.
+const withoutOffTRError = errors =>
+  errors.filter(({ message }) => !message.includes("isn't being served from"));
+
 const findContent = string => {
   return ({ textContent }) => textContent.trim() === string;
 };
@@ -521,7 +527,7 @@ describe("W3C — Headers", () => {
           prEnd: "2019-01-01",
         });
         const doc = await makeRSDoc(ops, simpleSpecURL);
-        const errors = headerErrors(doc);
+        const errors = withoutOffTRError(headerErrors(doc));
         expect(errors).toHaveSize(1);
         const [error] = errors;
         expect(error.message).toContain("w3cid");
@@ -1191,8 +1197,9 @@ describe("W3C — Headers", () => {
         group: "webapps",
       });
       const doc = await makeRSDoc(ops, simpleSpecURL);
-      expect(doc.respec.errors).toHaveSize(1);
-      const [error] = doc.respec.errors;
+      const errors = withoutOffTRError(doc.respec.errors);
+      expect(errors).toHaveSize(1);
+      const [error] = errors;
       expect(error.plugin).toBe("w3c/headers");
       expect(error.message).toContain(
         'The license "`unknown`" is not supported.'
@@ -2982,6 +2989,39 @@ describe("W3C — Headers", () => {
         error.message.includes("not marked as allowing revisions")
       );
       expect(updateableRecError).toBeUndefined();
+    });
+  });
+
+  describe("rendering location", () => {
+    const offTRErrors = doc =>
+      headerErrors(doc).filter(({ message }) =>
+        message.includes("isn't being served from")
+      );
+    const ops = makeStandardOps({ specStatus: "WD", group: "webapps" });
+
+    it("shows an error when a /TR/-track status is rendered off https://www.w3.org/TR/", async () => {
+      const doc = await makeRSDoc(ops, simpleSpecURL);
+      const errors = offTRErrors(doc);
+      expect(errors).toHaveSize(1);
+      expect(errors[0].message).toContain('`"WD"`');
+    });
+
+    it("shows no error when specStatus is overridden in the URL", async () => {
+      const doc = await makeRSDoc(ops, `${simpleSpecURL}?specStatus=WD`);
+      expect(offTRErrors(doc)).toHaveSize(0);
+    });
+
+    it("still shows the error when the specStatus parameter is empty", async () => {
+      const doc = await makeRSDoc(ops, `${simpleSpecURL}?specStatus=`);
+      expect(offTRErrors(doc)).toHaveSize(1);
+    });
+
+    it("shows no error for a status that isn't published under /TR/", async () => {
+      const doc = await makeRSDoc(
+        makeStandardOps({ specStatus: "ED", group: "webapps" }),
+        simpleSpecURL
+      );
+      expect(offTRErrors(doc)).toHaveSize(0);
     });
   });
 });

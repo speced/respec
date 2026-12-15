@@ -668,7 +668,7 @@ export async function run(conf) {
  * @param {string} specStatus
  * @param {string} href window.location.href of the document being rendered
  */
-export function isOffTR(specStatus, href) {
+function isOffTR(specStatus, href) {
   if (!trStatus.includes(specStatus) || !URL.canParse(href)) {
     return false;
   }
@@ -679,18 +679,14 @@ export function isOffTR(specStatus, href) {
  * Signals a pill error when a document is dynamically rendered under a
  * status that belongs on https://www.w3.org/TR/ but isn't there. Skipped
  * when specStatus was overridden via a query parameter (a deliberate local
- * preview, see core/override-configuration.js), and when this isn't the
- * top-level browsing context, since a framed document (a preview pane, or
- * this module's own tests) isn't at its own canonical location anyway.
+ * preview, see core/override-configuration.js).
  * @param {string} specStatus
  */
 function validateRenderingLocation(specStatus) {
-  if (window.parent !== window.self) {
-    return;
-  }
-  const specStatusOverridden = new URLSearchParams(
+  // Empty values are ignored by core/override-configuration, so they don't count.
+  const specStatusOverridden = !!new URLSearchParams(
     document.location.search
-  ).has("specStatus");
+  ).get("specStatus");
   if (specStatusOverridden || !isOffTR(specStatus, document.location.href)) {
     return;
   }
