@@ -49,6 +49,17 @@ const footNotice = (doc, notice) =>
 const regionsOf = doc =>
   [...doc.querySelectorAll("[data-cg-region]")].map(el => el.dataset.cgRegion);
 
+// The `<dd>`s belonging to one `<dt>`: its following siblings up to the next
+// `<dt>`. `#id ~ dd` would take the other entries of the list too.
+const definitionsOf = (doc, id) => {
+  const dds = [];
+  let node = doc.getElementById(id)?.nextElementSibling;
+  for (; node?.localName === "dd"; node = node.nextElementSibling) {
+    dds.push(node);
+  }
+  return dds;
+};
+
 // The four variants of the header box
 const VARIANTS = [
   {
@@ -604,9 +615,60 @@ describe("W3C — CG specification redesign", () => {
       );
     });
 
-    it("omits the join page for a joint publication", async () => {
+    it("takes the join page from a group given as a one-element array", async () => {
+      const doc = await makeRSDoc(cgOps({ group: ["wicg"] }));
+      const join = doc.querySelector('#cg-join-group ~ dd a[href$="/join"]');
+      expect(join.getAttribute("href")).toBe(
+        "https://www.w3.org/community/wicg/join"
+      );
+    });
+
+    it("joins the first group of a joint publication, the one named above it", async () => {
+      // w3c/headers rejects the publication, saying only the first group is
+      // used. The join link says the same as the link above it rather than
+      // naming a group the reader is then not offered.
       const doc = await makeRSDoc(cgOps({ group: ["wicg", "maps4html"] }));
-      expect(doc.querySelector('a[href$="/join"]')).toBeNull();
+      const joins = doc.querySelectorAll(
+        '#cg-join-group ~ dd a[href$="/join"]'
+      );
+      expect(joins).toHaveSize(1);
+      expect(joins[0].getAttribute("href")).toBe(
+        "https://www.w3.org/community/wicg/join"
+      );
+    });
+
+    it("gives the mailing list as a feedback channel of its own", async () => {
+      // The redesigned SoTD says nothing about where to send comments, so this
+      // section is the only place a configured list is named.
+      const doc = await makeRSDoc(
+        cgOps({ wgPublicList: "public-scheduling-apis" })
+      );
+      const dds = definitionsOf(doc, "cg-providing-feedback");
+      expect(dds).toHaveSize(1);
+      const [address, archives] = dds[0].querySelectorAll("a");
+      expect(address.getAttribute("href")).toContain(
+        "mailto:public-scheduling-apis@w3.org?subject="
+      );
+      expect(address.textContent).toBe("public-scheduling-apis@w3.org");
+      expect(norm(dds[0].querySelector("kbd"))).toContain("[scheduling-apis]");
+      expect(archives.getAttribute("href")).toBe(
+        "https://lists.w3.org/Archives/Public/public-scheduling-apis"
+      );
+    });
+
+    it("lists the repository and the mailing list when both are configured", async () => {
+      const doc = await makeRSDoc(
+        cgOps({
+          github: "speced/respec",
+          wgPublicList: "public-scheduling-apis",
+        })
+      );
+      const dds = definitionsOf(doc, "cg-providing-feedback");
+      expect(dds).toHaveSize(2);
+      expect(norm(dds[0])).toBe("GitHub");
+      expect(dds[1].querySelector("a").getAttribute("href")).toContain(
+        "mailto:public-scheduling-apis@w3.org"
+      );
     });
 
     it("links to Get involved from the header box of a draft", async () => {
