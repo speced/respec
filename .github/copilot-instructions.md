@@ -13,12 +13,12 @@ export PUPPETEER_CACHE_DIR="$PWD/.cache/puppeteer"
 pnpm i --frozen-lockfile
 pnpm lint                 # tsc -p src/jsconfig.json && eslint .
 pnpm build:w3c && pnpm build:aom && pnpm build:dini
-BROWSERS=ChromeHeadless pnpm test        # unit then integration, via karma
+pnpm test                                # unit then integration, via jasmine-browser-runner
 pnpm test:build                          # the builder tool
 pnpm test:headless                       # renders examples through puppeteer
 ```
 
-**Always set `BROWSERS`, or pass `--browsers`.** No karma config sets a default, so `pnpm test` on its own launches nothing, waits for a browser to connect by hand, and hangs until something kills it. Nothing in the output says so; it simply stops after printing `START:`.
+**`BROWSERS` picks the browser** and defaults to `headlessChrome`. Use `headlessFirefox` or `safari` for the others, or pass `--browser=headlessFirefox` after the command, which wins over `BROWSERS`. The runner starts one browser per run, so run the suite once per browser. Safari runs headed and needs `safaridriver --enable` once.
 
 **Set `PUPPETEER_CACHE_DIR` to `$PWD/.cache/puppeteer` for anything that launches a browser**, which includes `pnpm test:headless` via `tools/respecDocWriter.js`. The agent environment provisions the browser there rather than in the default home cache, so puppeteer will not find it unless pointed at the same place.
 
@@ -34,11 +34,13 @@ To run a single integration suite, rebuild first, then pass the describe block. 
 
 ```bash
 pnpm build:w3c
-npx karma start tests/spec/karma.conf.cjs --single-run --browsers ChromeHeadless --grep="Core - Inlines"
-npx karma start tests/unit/karma.conf.cjs --single-run --browsers ChromeHeadless
+pnpm test:integration --filter="Core - Inlines"
+pnpm test:unit
 ```
 
-`--grep` is a literal string match. Alternation does not work, and only the last `--grep` counts, so run separate invocations instead.
+`--filter` is a literal string match on a spec's full name. Alternation does not work, and only the last `--filter` counts, so run separate invocations instead.
+
+To debug a spec in a browser you open yourself, such as Safari, run `pnpm test:unit:serve` or `pnpm test:integration:serve` and open the URL it prints. The integration page reads `builds/`, so build first.
 
 ### Testing against a local respec-web-services or specref
 
@@ -47,12 +49,12 @@ The suite resolves cross-references, W3C group data, caniuse, baseline and bibli
 ```bash
 RESPEC_SERVICES_BASE=http://localhost:8000 \
 SPECREF_BASE=http://localhost:8001 \
-BROWSERS=ChromeHeadless npx karma start tests/spec/karma.conf.cjs --single-run
+pnpm test:integration
 ```
 
 Set neither and everything goes to production exactly as before. A service worker (`tests/spec/respec-test-sw.js`) does the redirecting, so it also covers requests no per-document `fetch` wrapper reaches, such as the highlighter's `importScripts`.
 
-**Set both, or bibliography can still reach production.** `core/biblio.js` asks `api.specref.org` first and can fall back to `respec.org/bibrefs`, and these variables replace whole origins, so either one on its own leaves one of those two on the network: with only `SPECREF_BASE`, the fallback goes to production, and with only `RESPEC_SERVICES_BASE`, the first attempt does. Either way a local Specref that is stopped or broken can still pass the bibliography specs, quietly answered by production. Karma warns when only one is set.
+**Set both, or bibliography can still reach production.** `core/biblio.js` asks `api.specref.org` first and can fall back to `respec.org/bibrefs`, and these variables replace whole origins, so either one on its own leaves one of those two on the network: with only `SPECREF_BASE`, the fallback goes to production, and with only `RESPEC_SERVICES_BASE`, the first attempt does. Either way a local Specref that is stopped or broken can still pass the bibliography specs, quietly answered by production. The test config warns when only one is set.
 
 Two consequences to expect. While either variable is set the suite stops seeding the Cache API and gives each spec document a cache that misses every lookup, so every request really reaches your service rather than being answered from a fixture. And a service that is not running answers 502 through the worker, which surfaces as ReSpec's ordinary "response was not ok" handling rather than as an unhandled rejection.
 
