@@ -40,9 +40,12 @@ const NO_SCRIPT = {
  * @param {"div" | "li"} elementName
  */
 export function createRegion(name, noScriptText, elementName = "div") {
-  const fallback = html`<noscript>
-    <p class="cg-metadata-unavailable">${noScriptText}</p>
-  </noscript>`;
+  const message = document.createElement("p");
+  message.className = "cg-metadata-unavailable";
+  message.textContent = noScriptText;
+  const fallback = document.createElement("noscript");
+  fallback.append(message);
+
   const region = document.createElement(elementName);
   region.dataset.cgRegion = name;
   region.append(fallback);
