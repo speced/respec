@@ -5,8 +5,11 @@ import {
   flushIframes,
   makeRSDoc,
   makeStandardOps,
+  warningFilters,
 } from "../SpecHelper.js";
 import { clearHeadingsData } from "../../../src/core/xref-headings-db.js";
+
+const inlinesWarningsFilter = warningFilters.filter("core/inlines");
 
 describe("Core - Inlines", () => {
   afterAll(flushIframes);
@@ -1040,6 +1043,108 @@ describe("Core - Inlines", () => {
     // Display text retains possessive form
     expect(anchors[0].textContent).toBe("current settings object's");
     expect(anchors[1].textContent).toBe("current settings object\u2019s");
+  });
+
+  it("links {{ Interface/event!!event }} to event-type definitions", async () => {
+    const body = `
+      <section data-dfn-for="ScreenOrientation">
+        <h2><dfn>ScreenOrientation</dfn></h2>
+        <dfn id="so-change" data-dfn-type="event" data-dfn-for="ScreenOrientation">change</dfn>
+        <p id="test">{{ ScreenOrientation/change!!event }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const para = doc.getElementById("test");
+    const anchor = para.querySelector("a");
+    expect(anchor).withContext(para.innerHTML).toBeTruthy();
+    expect(anchor.dataset.xrefType).toBe("event");
+    expect(anchor.dataset.linkFor).toBe("ScreenOrientation");
+    expect(anchor.textContent).toBe("change");
+    expect(anchor.getAttribute("href")).toBe("#so-change");
+  });
+
+  it("resolves {{ Interface/name!!event }} and !!attribute to the event or the attribute of the same name", async () => {
+    const body = `
+      <section>
+        <h2><dfn data-dfn-type="interface">Foo</dfn></h2>
+        <dfn id="foo-event" data-dfn-type="event" data-dfn-for="Foo">change</dfn>
+        <dfn id="foo-attr" data-dfn-type="attribute" data-dfn-for="Foo">change</dfn>
+        <h2><dfn data-dfn-type="interface">Bar</dfn></h2>
+        <dfn id="bar-attr" data-dfn-type="attribute" data-dfn-for="Bar">change</dfn>
+        <dfn id="bar-event" data-dfn-type="event" data-dfn-for="Bar">change</dfn>
+        <p id="fooPlain">{{ Foo/change }}</p>
+        <p id="fooEvent">{{ Foo/change!!event }}</p>
+        <p id="fooAttr">{{ Foo/change!!attribute }}</p>
+        <p id="barPlain">{{ Bar/change }}</p>
+        <p id="barEvent">{{ Bar/change!!event }}</p>
+        <p id="barAttr">{{ Bar/change!!attribute }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const hrefOf = id => doc.querySelector(`#${id} a`)?.getAttribute("href");
+    // Without a hint, the later definition wins, so the earlier one is unreachable.
+    expect(hrefOf("fooPlain")).toBe("#foo-attr");
+    expect(hrefOf("barPlain")).toBe("#bar-event");
+    expect(hrefOf("fooEvent")).toBe("#foo-event");
+    expect(hrefOf("fooAttr")).toBe("#foo-attr");
+    expect(hrefOf("barEvent")).toBe("#bar-event");
+    expect(hrefOf("barAttr")).toBe("#bar-attr");
+  });
+
+  it("resolves [= Interface/event =] and {{ Interface/event!!event }} to event definitions", async () => {
+    const body = `
+      <section>
+        <h2><dfn data-dfn-type="interface">ScreenOrientation</dfn></h2>
+        <dfn id="so-change" data-dfn-type="event" data-dfn-for="ScreenOrientation">change</dfn>
+        <p id="shorthand">[= ScreenOrientation/change =]</p>
+        <p id="idl">{{ ScreenOrientation/change!!event }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#shorthand a")?.getAttribute("href")).toBe(
+      "#so-change"
+    );
+    expect(doc.querySelector("#idl a").getAttribute("href")).toBe("#so-change");
+  });
+
+  it("keeps !! inside a quoted enum value", async () => {
+    const body = `
+      <section>
+        <h2><dfn data-dfn-type="enum">Example</dfn></h2>
+        <dfn data-dfn-type="enum-value" data-dfn-for="Example">"hello!!world"</dfn>
+        <p id="test">{{ Example/"hello!!world" }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const para = doc.getElementById("test");
+    expect(para.querySelector("a")).withContext(para.innerHTML).toBeTruthy();
+    expect(para.textContent).toContain("hello!!world");
+    expect(doc.respec.errors.filter(e => e.plugin === "core/inlines")).toEqual(
+      []
+    );
+    expect(inlinesWarningsFilter(doc)).toEqual([]);
+  });
+
+  it("warns on unsupported !!type hints and falls back to default", async () => {
+    const body = `
+      <section>
+        <p id="test">{{ Window/event!!nonsense }}</p>
+        <p>{{ Window/event!!dfn }} {{ Window/event!!element }}</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const para = doc.getElementById("test");
+    const anchor = para.querySelector("a");
+    expect(anchor).withContext(para.innerHTML).toBeTruthy();
+    expect(anchor.dataset.xrefType).toBe("attribute|dict-member|const");
+    const warnings = inlinesWarningsFilter(doc);
+    expect(warnings).toHaveSize(3);
+    expect(warnings[0].message).toContain("!!nonsense");
+    expect(warnings[1].message).toContain("!!dfn");
+    expect(warnings[2].message).toContain("!!element");
+    expect(warnings[0].hint).toBe(
+      'Supported types: `"attribute"`, `"const"`, `"dict-member"`, or `"event"`.'
+    );
   });
 
   it("processes {{ forContext/term }} IDL", async () => {
