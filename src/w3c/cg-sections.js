@@ -13,6 +13,7 @@
 import {
   cgVariant,
   createRegion,
+  incubatingGroup,
   repeatedNotice,
 } from "./templates/cg-headers.js";
 import { html } from "../core/import-maps.js";
@@ -32,6 +33,7 @@ function getInvolved(conf) {
   // @ts-expect-error -- conf.github is normalized to object form by core/github
   const issuesURL = conf.github?.issuesURL;
   const hasIssueSummary = !!document.getElementById("issue-summary");
+  const group = incubatingGroup(conf);
   const joinURL =
     typeof conf.groupHomeURI === "string" && conf.groupHomeURI
       ? new URL("join", conf.groupHomeURI.replace(/\/?$/, "/")).href
@@ -58,10 +60,10 @@ function getInvolved(conf) {
           : ""
       }
       ${
-        conf.wg
+        group
           ? html`<dt id="cg-join-group">Join the group</dt>
               <dd>
-                <a href="${conf.wgURI}">Learn about the W3C ${conf.wg}</a>
+                <a href="${group[1]}">Learn about the W3C ${group[0]}</a>
               </dd>
               ${
                 joinURL

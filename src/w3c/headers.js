@@ -765,6 +765,13 @@ function validateCGBG(conf) {
     return;
   }
 
+  // A CG specification can only have one incubating group.
+  if (isCGSpec(conf) && Array.isArray(conf.wg) && conf.wg.length > 1) {
+    const msg = docLink`A ${reportType} is published by a single Community Group, so the ${"[group]"} configuration option cannot be an array of more than one.`;
+    const hint = docLink`Please name the one group incubating this specification. Only the first, \`"${conf.wg[0]}"\`, is used.`;
+    showError(msg, name, { hint });
+  }
+
   // Deal with final reports
   if (conf.isCGFinal) {
     // Final report require a w3.org URL.

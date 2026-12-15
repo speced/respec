@@ -87,6 +87,21 @@ export function snapshotAddress(conf) {
   return new URL(`specs/${encodeURIComponent(dated)}/`, INCUBATION).href;
 }
 
+/**
+ * There's only one group incubating this specification, returned as a `[name, address]` pair.
+ *
+ * w3c/headers rejects a joint publication for these statuses, so `conf.wg` is a plain string.
+ *
+ * @param {Conf} conf
+ * @returns {[string, string] | null}
+ */
+export function incubatingGroup(conf) {
+  if (!conf.wg) return null;
+  const wgName = Array.isArray(conf.wg) ? conf.wg[0] : conf.wg;
+  const url = Array.isArray(conf.wgURI) ? conf.wgURI[0] : conf.wgURI;
+  return [wgName, url ?? ""];
+}
+
 /** @param {Conf} conf */
 function transferredTo(conf) {
   const to = conf.transferredTo;
@@ -345,6 +360,7 @@ function whereToLook(conf) {
  * @param {NodeListOf<ChildNode> | undefined} titleNodes
  */
 function copyright(conf, titleNodes) {
+  const [wgName, wgURL] = incubatingGroup(conf) ?? ["", ""];
   const isFinal = cgVariant(conf) === "snapshot";
   const agreement = isFinal
     ? html`<a href="https://www.w3.org/community/about/agreements/fsa/"
@@ -370,7 +386,7 @@ function copyright(conf, titleNodes) {
         : ""
     }
     the Contributors to the ${titleNodes} Specification, published by the
-    <a href="${conf.wgURI}">W3C ${conf.wg}</a> under the ${agreement}
+    <a href="${wgURL}">W3C ${wgName}</a> under the ${agreement}
   </p>`;
 }
 
@@ -396,6 +412,7 @@ export default (conf, _options) => {
   const existingCopyright = document.querySelector(".copyright");
   if (existingCopyright) existingCopyright.remove();
 
+  const group = incubatingGroup(conf);
   const specTitleElem = document.querySelector("h1#title");
   const specTitleElemClone = specTitleElem?.cloneNode(true);
   const variant = cgVariant(conf);
@@ -412,10 +429,10 @@ export default (conf, _options) => {
   return html`<div class="box box--head">
     ${specTitleElem} ${getSpecSubTitleElem(conf)}
     ${
-      conf.wg
+      group
         ? html`<dl class="grid">
             <dt>Incubation by:</dt>
-            <dd><a href="${conf.wgURI}">${conf.wg}</a></dd>
+            <dd><a href="${group[1]}">${group[0]}</a></dd>
           </dl>`
         : ""
     }
