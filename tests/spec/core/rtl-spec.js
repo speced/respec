@@ -318,4 +318,35 @@ describe("Core - right-to-left documents", () => {
       }
     );
   });
+
+  it("sets computed direction of pre.idl, pre.cddl, and plain pre to ltr in a dir=rtl document", () => {
+    for (const selector of ["pre.idl", "pre.cddl", "#ex1 pre"]) {
+      expect(style(docs.rtl, selector).direction)
+        .withContext(selector)
+        .toBe("ltr");
+    }
+  });
+
+  it("keeps computed direction of pre.idl, pre.cddl, and plain pre as ltr in a dir=ltr document", () => {
+    for (const selector of ["pre.idl", "pre.cddl", "#ex1 pre"]) {
+      expect(style(docs.ltr, selector).direction)
+        .withContext(selector)
+        .toBe("ltr");
+    }
+  });
+
+  it("lets an earlier author rule `pre { direction: rtl }` override :where(pre) so pre direction is rtl", async () => {
+    const doc = await makeDirDoc("rtl");
+    const authorStyle = doc.createElement("style");
+    authorStyle.textContent = "pre { direction: rtl; }";
+    doc.head.prepend(authorStyle);
+    for (const selector of ["pre.idl", "pre.cddl", "#ex1 pre"]) {
+      expect(style(doc, selector).direction).withContext(selector).toBe("rtl");
+    }
+  });
+
+  it("keeps paragraph text direction as rtl in a dir=rtl document", () => {
+    expect(style(docs.rtl, "#s1 p").direction).toBe("rtl");
+    expect(style(docs.rtl, "#abstract p").direction).toBe("rtl");
+  });
 });

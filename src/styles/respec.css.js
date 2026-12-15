@@ -218,6 +218,12 @@ aside.example .marker > a.self-link {
   }
 }
 
+/* Keep code left to right in right-to-left documents: under direction: rtl the
+   bidi algorithm moves braces and semicolons to the wrong end of each line. */
+:where(pre) {
+  direction: ltr;
+}
+
 /**
  * Control prefers-color-scheme behavior in linked SVGs:
  * - use light when no dark scheme present, or light scheme is checked.
