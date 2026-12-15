@@ -474,37 +474,43 @@ export function renderFeedback(conf) {
     );
   }
 
-  // The <a href="mailto:list?subject"> link for the public list
-  if (conf.wgPublicList) {
-    const mailToURL = new URL(`mailto:${conf.wgPublicList}@w3.org`);
-    const subject =
-      conf.subjectPrefix ?? `[${conf.shortName}] ${l10n.your_topic_here}`;
-    const mailingListLink = html`<a
-      href="${mailToURL.href}?subject=${encodeURIComponent(subject)}"
-      >${mailToURL.pathname}</a
-    >`;
-
-    // The subject line...
-    const subjectLine =
-      conf.subjectPrefix ||
-      html`[${conf.shortName}] <em>${l10n.message_topic}</em>`;
-    const emailSubject = html`${l10n.with_subject_line}${" "}
-      <kbd>${subjectLine}</kbd>`;
-
-    // Archives link
-    const archiveURL = new URL(
-      conf.wgPublicList,
-      "https://lists.w3.org/Archives/Public/"
-    );
-    const archiveLink = html`(<a href="${archiveURL}" rel="discussion"
-        >${l10n.archives}</a
-      >)`;
-
-    definitions.push(
-      html`<dd>${mailingListLink} ${emailSubject} ${archiveLink}</dd>`
-    );
-  }
+  const mailingList = renderMailingList(conf);
+  if (mailingList) definitions.push(mailingList);
   return definitions;
+}
+
+/**
+ * The `<a href="mailto:list?subject">` link for the public list
+ *
+ * @param {Conf} conf
+ */
+export function renderMailingList(conf) {
+  const { wgPublicList } = conf;
+  if (!wgPublicList) return null;
+  const mailToURL = new URL(`mailto:${wgPublicList}@w3.org`);
+  const subject =
+    conf.subjectPrefix ?? `[${conf.shortName}] ${l10n.your_topic_here}`;
+  const mailingListLink = html`<a
+    href="${mailToURL.href}?subject=${encodeURIComponent(subject)}"
+    >${mailToURL.pathname}</a
+  >`;
+
+  const subjectLine =
+    conf.subjectPrefix ||
+    html`[${conf.shortName}] <em>${l10n.message_topic}</em>`;
+  const emailSubject = html`${l10n.with_subject_line}${" "}
+    <kbd>${subjectLine}</kbd>`;
+
+  // Archives link
+  const archiveURL = new URL(
+    wgPublicList,
+    "https://lists.w3.org/Archives/Public/"
+  );
+  const archiveLink = html`(<a href="${archiveURL}" rel="discussion"
+      >${l10n.archives}</a
+    >)`;
+
+  return html`<dd>${mailingListLink} ${emailSubject} ${archiveLink}</dd>`;
 }
 
 /** @param {Conf} conf */
