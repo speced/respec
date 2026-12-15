@@ -12,7 +12,7 @@ import { getSpecSubTitleElem, l10n } from "./headers.js";
 import { html } from "../../core/import-maps.js";
 import showPeople from "../../core/templates/show-people.js";
 
-export const LIFECYCLE =
+const LIFECYCLE =
   "https://github.com/w3c/cg-program/blob/main/proposals/spec-lifecycle.md#maturity-stages";
 export const COMMUNITY = "https://www.w3.org/community/";
 const LIVING_V_SNAPSHOT =
