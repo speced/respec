@@ -15,10 +15,12 @@ import {
   cgVariant,
   createRegion,
   incubatingGroup,
+  joinPageAddress,
   repeatedNotice,
 } from "./templates/cg-headers.js";
 import { html } from "../core/import-maps.js";
 import { isCGSpec } from "./headers.js";
+import { renderMailingList } from "./templates/headers.js";
 
 export const name = "w3c/cg-sections";
 
@@ -33,10 +35,7 @@ function getInvolved(conf) {
   const issuesURL = conf.github?.issuesURL;
   const hasIssueSummary = !!document.getElementById("issue-summary");
   const group = incubatingGroup(conf);
-  const joinURL =
-    typeof conf.groupHomeURI === "string" && conf.groupHomeURI
-      ? new URL("join", conf.groupHomeURI.replace(/\/?$/, "/")).href
-      : null;
+  const joinURL = joinPageAddress(conf);
 
   // `introductory` is how ReSpec says "list this in the table of contents but
   // do not number it": boilerplate, not part of the specification's own
@@ -46,7 +45,7 @@ function getInvolved(conf) {
     <p>There are many ways to support this W3C Community Group incubation.</p>
     <dl>
       ${
-        issuesURL || hasIssueSummary
+        issuesURL || hasIssueSummary || conf.wgPublicList
           ? html`<dt id="cg-providing-feedback">
                 Provide feedback and express support
               </dt>
@@ -55,7 +54,8 @@ function getInvolved(conf) {
                 hasIssueSummary
                   ? html`<dd><a href="#issue-summary">Inline in spec</a></dd>`
                   : ""
-              }`
+              }
+              ${renderMailingList(conf) ?? ""}`
           : ""
       }
       ${

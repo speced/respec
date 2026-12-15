@@ -103,9 +103,7 @@ export function snapshotAddress(conf) {
 }
 
 /**
- * There's only one group incubating this specification, returned as a `[name, address]` pair.
- *
- * w3c/headers rejects a joint publication for these statuses, so `conf.wg` is a plain string.
+ * The group incubating this specification, as a `[name, address]` pair.
  *
  * @param {Conf} conf
  * @returns {[string, string] | null}
@@ -115,6 +113,19 @@ export function incubatingGroup(conf) {
   const wgName = Array.isArray(conf.wg) ? conf.wg[0] : conf.wg;
   const url = Array.isArray(conf.wgURI) ? conf.wgURI[0] : conf.wgURI;
   return [wgName, url ?? ""];
+}
+
+/**
+ * The join page of the group.
+ *
+ * @param {Conf} conf
+ * @returns {string | null}
+ */
+export function joinPageAddress(conf) {
+  const { groupHomeURI } = conf;
+  const home = Array.isArray(groupHomeURI) ? groupHomeURI[0] : groupHomeURI;
+  if (!home) return null;
+  return new URL("join", home.replace(/\/?$/, "/")).href;
 }
 
 /** @param {Conf} conf */
