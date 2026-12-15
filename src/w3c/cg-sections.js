@@ -33,7 +33,7 @@ function getInvolved(conf) {
   const issuesURL = conf.github?.issuesURL;
   const hasIssueSummary = !!document.getElementById("issue-summary");
   const joinURL =
-    typeof conf.groupHomeURI === "string"
+    typeof conf.groupHomeURI === "string" && conf.groupHomeURI
       ? new URL("join", conf.groupHomeURI.replace(/\/?$/, "/")).href
       : null;
 

@@ -39,7 +39,7 @@ const DARK_SCRIPT = "js/dark.js";
 /** @type {{ path: string; defer?: boolean }[]} */
 const SCRIPTS = [
   { path: "js/cg-fixup.js" },
-  { path: "js/dark.js" },
+  { path: DARK_SCRIPT },
   { path: "js/cg-metadata.js", defer: true },
 ];
 
@@ -128,7 +128,7 @@ function restoreExportedState(exportRoot) {
     // dark.js swaps the media list for "all" / "not all" to follow the reader's
     // theme. Published like that, a reader without scripting gets either an
     // unconditional dark page or no dark palette at all.
-    if (path.endsWith("dark.css")) {
+    if (path.endsWith(DARK_STYLE)) {
       link.setAttribute("media", "(prefers-color-scheme: dark)");
     }
   }
