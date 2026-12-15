@@ -11,6 +11,7 @@
  */
 
 import {
+  COMMUNITY,
   cgVariant,
   createRegion,
   incubatingGroup,
@@ -20,8 +21,6 @@ import { html } from "../core/import-maps.js";
 import { isCGSpec } from "./headers.js";
 
 export const name = "w3c/cg-sections";
-
-const COMMUNITY = "https://www.w3.org/community/";
 
 /**
  * The "Get involved" section: where to give feedback, and how to join the
