@@ -409,7 +409,9 @@ function warnDiscouragedEnumValues(idls, parsedAsts) {
         if (!/\s/.test(value)) continue;
         const msg = `The enum value "${value}" in \`enum ${defn.name}\` contains whitespace.`;
         const suggested = value.trim().toLowerCase().replace(/\s+/g, "-");
-        const hint = `WebIDL strongly suggests lowercase enum values with dashes between words, for example "${suggested}".`;
+        const hint = suggested
+          ? `WebIDL strongly suggests lowercase enum values with dashes between words, for example "${suggested}".`
+          : "WebIDL strongly suggests lowercase enum values with dashes between words.";
         showWarning(msg, pluginName, { elements: [idls[index]], hint });
       }
     }

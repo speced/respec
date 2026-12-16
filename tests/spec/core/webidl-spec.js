@@ -2911,5 +2911,21 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
       expect(warnings.length).toBe(1);
       expect(warnings[0].message).toContain("beta with spaces");
     });
+
+    it("leaves out the example when the value is only whitespace", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { " ", "ok" };</pre>`
+      );
+      const warnings = doc.respec.warnings.filter(
+        ({ plugin }) => plugin === "core/webidl"
+      );
+      expect(warnings.length).toBe(1);
+      const [warning] = warnings;
+      expect(warning.message).toContain("contains whitespace");
+      expect(warning.hint).not.toContain("for example");
+      expect(warning.hint).toContain(
+        "WebIDL strongly suggests lowercase enum values with dashes between words"
+      );
+    });
   });
 });
