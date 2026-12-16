@@ -2,7 +2,7 @@
 // Parses an inline IDL string (`{{ idl string }}`)
 //  and renders its components as HTML
 
-import { htmlJoinComma, showError } from "./utils.js";
+import { codedJoinOr, htmlJoinComma, showError, showWarning } from "./utils.js";
 import { html } from "./import-maps.js";
 const idlPrimitiveRegex = /^[a-z]+(\s+[a-z]+)+\??$/; // {{unrestricted double?}} {{ double }}
 const exceptionRegex = /\B"([^"]*)"\B/; // {{ "SomeException" }}
@@ -30,6 +30,10 @@ const enumRegex = /^(\w+)\["([\w- ]*)"\]$/;
 const methodSplitRegex = /\.?(\w+\(.*\)$)/;
 const slotSplitRegex = /\/(.+)/;
 const isProbablySlotRegex = /\[\[.+\]\]/;
+
+/** Types that `renderAttribute` can use as a `!!type` suffix in `{{ }}` */
+const validTypeHints = new Set(["attribute", "const", "dict-member", "event"]);
+
 /**
  * @typedef {object} IdlBase
  * @property {"base"} type
@@ -91,11 +95,10 @@ function parseInlineIDL(str) {
   // If it's got [[ string ]], then split as an internal slot
   const isSlot = isProbablySlotRegex.test(str);
   const splitter = isSlot ? slotSplitRegex : methodSplitRegex;
-  const [forPart, childString] = str.split(splitter);
-  if (isSlot && forPart && !childString) {
-    throw new SyntaxError(
-      `Internal slot missing "for" part. Expected \`{{ InterfaceName/${forPart}}}\` }.`
-    );
+  let [forPart, childString] = str.split(splitter);
+  if (isSlot && !childString && forPart.startsWith("[[")) {
+    childString = forPart;
+    forPart = "";
   }
   const tokens = forPart
     .split(/[./]/)
@@ -275,13 +278,16 @@ function htmlArgMapper(str, i, array) {
 /**
  * Attribute: .identifier
  * @param {IdlAttribute} details
+ * @param {string} [typeHint]
  */
-function renderAttribute(details) {
+function renderAttribute(details, typeHint) {
   const { parent, identifier, renderParent } = details;
   const { identifier: linkFor } = parent || {};
+  const xrefType = typeHint || "attribute|dict-member|const";
+  const linkType = typeHint || "idl";
   const element = html`${renderParent ? "." : ""}<a
-      data-link-type="idl"
-      data-xref-type="attribute|dict-member|const"
+      data-link-type="${linkType}"
+      data-xref-type="${xrefType}"
       data-link-for="${linkFor}"
       data-xref-for="${linkFor}"
       ><code>${identifier}</code></a
@@ -364,14 +370,34 @@ function renderIdlPrimitiveType(details) {
 }
 
 /**
+ * Splits `Interface/name!!type` at the `!!` that is outside quotes, because a
+ * quoted enum value such as `"a!!b"` may contain `!!`.
+ * @param {string} str
+ * @returns {[idl: string, typeHint: string]}
+ */
+function splitTypeHint(str) {
+  let inQuotes = false;
+  for (let i = 0; i < str.length - 1; i++) {
+    if (str[i] === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes && str[i] === "!" && str[i + 1] === "!") {
+      return [str.slice(0, i).trim(), str.slice(i + 2).trim()];
+    }
+  }
+  return [str, ""];
+}
+
+/**
  * Generates HTML by parsing an IDL string
  * @param {String} str IDL string
  * @return {Node} html output
  */
 export function idlStringToHtml(str) {
+  const [idl, hintFromText] = splitTypeHint(str);
+  let typeHint = hintFromText;
   let results;
   try {
-    results = parseInlineIDL(str);
+    results = parseInlineIDL(idl);
   } catch (error) {
     const el = html`<span>{{ ${str} }}</span>`;
     const title = "Error: Invalid inline IDL string.";
@@ -380,6 +406,18 @@ export function idlStringToHtml(str) {
       elements: [el],
     });
     return el;
+  }
+  if (typeHint && !validTypeHints.has(typeHint)) {
+    showWarning(
+      `Unsupported type hint "!!${typeHint}" in \`{{ ${str} }}\`. Falling back to default type resolution.`,
+      "core/inlines",
+      {
+        hint: `Supported types: ${codedJoinOr([...validTypeHints], {
+          quotes: true,
+        })}.`,
+      }
+    );
+    typeHint = "";
   }
   const render = html(document.createDocumentFragment());
   const output = [];
@@ -391,7 +429,7 @@ export function idlStringToHtml(str) {
         break;
       }
       case "attribute":
-        output.push(renderAttribute(details));
+        output.push(renderAttribute(details, typeHint));
         break;
       case "internal-slot":
         output.push(renderInternalSlot(details));
