@@ -79,4 +79,26 @@ describe("Core - Title", () => {
     expect(h1.id).toBe("document-title");
     expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
   });
+
+  for (const config of [
+    { specStatus: "CG-LIVING", cgMaturity: "draft" },
+    { specStatus: "CG-SNAPSHOT" },
+  ]) {
+    it(`keeps the title in the header box and in the copyright for ${config.specStatus} after an id='title' collision`, async () => {
+      const doc = await makeRSDoc(
+        makeStandardOps(
+          { ...config, group: "wicg", shortName: "title-collision" },
+          `<h1 id="title">My Spec Title</h1><section id="title"><h4>title</h4></section>${makeDefaultBody()}`
+        )
+      );
+      const heading = doc.querySelector(".box--head h1.title");
+      expect(heading?.textContent ?? "").toContain("My Spec Title");
+      const copyright = doc.querySelector(".box--head .copyright");
+      expect(copyright?.textContent ?? "").toContain("My Spec Title");
+      if (config.cgMaturity) {
+        const tag = heading?.querySelector(".link--button--tag");
+        expect(tag?.textContent.trim() ?? "").toBe("Draft");
+      }
+    });
+  }
 });
