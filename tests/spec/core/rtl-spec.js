@@ -193,10 +193,20 @@ describe("Core - right-to-left documents", () => {
   });
 
   describe("examples.css.js", () => {
-    eachDir("thins the nested example border on the start side", doc => {
+    eachDir("thins the nested example bar on the physical left side", doc => {
       const s = style(doc, "#ex2");
-      expect(px(s.borderInlineStartWidth)).toBeLessThan(2);
-      expect(px(s.borderInlineEndWidth)).toBeGreaterThan(2);
+      expect(px(s.borderLeftWidth))
+        .withContext("borderLeftWidth")
+        .toBeLessThan(2);
+      expect(px(s.borderRightWidth))
+        .withContext("borderRightWidth")
+        .toBeGreaterThan(2);
+    });
+
+    it("gives the nested example bar the same physical left width in rtl as in ltr", () => {
+      const rtlLeft = px(style(docs.rtl, "#ex2").borderLeftWidth);
+      const ltrLeft = px(style(docs.ltr, "#ex2").borderLeftWidth);
+      expect(rtlLeft).withContext("rtl borderLeftWidth").toBe(ltrLeft);
     });
   });
 
@@ -343,6 +353,58 @@ describe("Core - right-to-left documents", () => {
     for (const selector of ["pre.idl", "pre.cddl", "#ex1 pre"]) {
       expect(style(doc, selector).direction).withContext(selector).toBe("rtl");
     }
+  });
+
+  describe("pre direction with an explicit dir attribute", () => {
+    const presMarkup = `
+<pre id="pre-rtl" dir="rtl">مرحبا بالعالم</pre>
+<pre id="pre-auto" dir="auto">مرحبا بالعالم</pre>
+<pre id="pre-plain">code</pre>
+<pre id="pre-empty" dir="">code</pre>
+<pre id="pre-invalid" dir="invalid">code</pre>
+<pre id="pre-upper" dir="RTL">مرحبا بالعالم</pre>
+`;
+    let presDoc;
+    let presLtrDoc;
+
+    beforeAll(async () => {
+      presDoc = await makeDirDoc("rtl", {}, undefined, body + presMarkup);
+      presLtrDoc = await makeDirDoc(
+        "ltr",
+        {},
+        undefined,
+        `${body}<pre id="pre-rtl-in-ltr" dir="rtl">مرحبا بالعالم</pre>`
+      );
+    }, 120000);
+
+    it("keeps an explicit pre dir=rtl as rtl in a dir=rtl document", () => {
+      expect(style(presDoc, "#pre-rtl").direction).toBe("rtl");
+    });
+
+    it("lets a pre dir=auto take rtl from its Arabic text in a dir=rtl document", () => {
+      expect(style(presDoc, "#pre-auto").direction).toBe("rtl");
+    });
+
+    it("keeps a pre with no dir attribute ltr in a dir=rtl document", () => {
+      expect(style(presDoc, "#pre-plain").direction).toBe("ltr");
+    });
+
+    it("keeps a pre with an empty or invalid dir value ltr in a dir=rtl document", () => {
+      expect(style(presDoc, "#pre-empty").direction)
+        .withContext('dir=""')
+        .toBe("ltr");
+      expect(style(presDoc, "#pre-invalid").direction)
+        .withContext('dir="invalid"')
+        .toBe("ltr");
+    });
+
+    it("keeps a pre with dir=RTL in uppercase as rtl in a dir=rtl document", () => {
+      expect(style(presDoc, "#pre-upper").direction).toBe("rtl");
+    });
+
+    it("keeps a pre with dir=rtl as rtl inside a dir=ltr document", () => {
+      expect(style(presLtrDoc, "#pre-rtl-in-ltr").direction).toBe("rtl");
+    });
   });
 
   it("keeps paragraph text direction as rtl in a dir=rtl document", () => {

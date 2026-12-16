@@ -219,8 +219,9 @@ aside.example .marker > a.self-link {
 }
 
 /* Keep code left to right in right-to-left documents: under direction: rtl the
-   bidi algorithm moves braces and semicolons to the wrong end of each line. */
-:where(pre) {
+   bidi algorithm moves braces and semicolons to the wrong end of each line.
+   An explicit dir rtl or auto is honored. */
+:where(pre:not([dir="rtl" i], [dir="auto" i])) {
   direction: ltr;
 }
 

@@ -25,7 +25,7 @@ div.illegal-example p {
 }
 
 aside.example div.example {
-  border-inline-start-width: 0.1em;
+  border-left-width: 0.1em;
   border-color: #999;
   background: #fff;
 }
