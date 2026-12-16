@@ -241,7 +241,10 @@ function findMatchingHeading(anchor, headingAliases) {
  * @param {[HTMLAnchorElement, HTMLElement][]} headingLinks
  */
 function linkToHeadings(headingLinks) {
-  for (const [anchor, heading] of headingLinks) {
+  const headingAliases = mapLocalTermsToHeadings();
+  for (const [anchor] of headingLinks) {
+    const heading = findMatchingHeading(anchor, headingAliases);
+    if (!heading) continue;
     const section = heading.parentElement;
     const target =
       !heading.id &&
