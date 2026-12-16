@@ -204,6 +204,23 @@ describe("Core - UI", () => {
   });
 
   describe("modal aria-expanded", () => {
+    it("marks a menu command expanded while its dialog is open and collapsed after it closes", async () => {
+      const doc = await makeRSDoc(makeStandardOps());
+      const ui = doc.defaultView.respecUI;
+      const command = doc.createElement("button");
+      command.id = "test-command";
+      doc.body.append(command);
+
+      ui.freshModal("Test", doc.createTextNode("content"), command);
+      expect(command.getAttribute("aria-expanded")).toBe("true");
+
+      ui.closeModal();
+      expect(command.getAttribute("aria-expanded")).toBe("false");
+
+      ui.freshModal("Test", doc.createTextNode("content"), command);
+      expect(command.getAttribute("aria-expanded")).toBe("true");
+    });
+
     async function openErrorModal() {
       const doc = await makeRSDoc(makeStandardOps());
       doc.defaultView.respecUI.error("<p>test error</p>");

@@ -298,6 +298,7 @@ export const ui = {
       currentModalOwner.setAttribute("aria-expanded", "false");
     }
     currentModalOwner = currentOwner;
+    currentOwner.setAttribute("aria-expanded", "true");
     overlay = html`<div id="respec-overlay" class="removeOnSave"></div>`;
     const id = `${currentOwner.id}-modal`;
     const headingId = `${id}-heading`;
