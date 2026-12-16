@@ -13,7 +13,7 @@ import { fetchBase } from "./text-loader.js";
 
 // Derive the highlight URL from the ReSpec bundle location. In the IIFE bundle,
 // import.meta.url resolves to the script element's src (captured at load time),
-// so the highlighter sits next to it. In source-module mode (dev server, karma)
+// so the highlighter sits next to it. In source-module mode (dev server, test runner)
 // it resolves to src/core/worker.js instead, where no highlighter exists; the
 // built one lives at the repo root under builds/.
 export const highlightHref = import.meta.url.endsWith("/src/core/worker.js")

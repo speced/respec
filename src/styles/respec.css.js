@@ -192,8 +192,28 @@ aside.example .marker > a.self-link {
   }
 }
 
+#back-to-top {
+  text-align: end;
+}
+
+#back-to-top a {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  text-align: center;
+  padding-inline: 1em;
+  padding-block: 0.5em;
+  padding-block: max(0.5em, calc((44px - 1lh) / 2));
+  text-decoration: none;
+}
+
 @media print {
   .removeOnSave {
+    display: none;
+  }
+
+  #back-to-top {
     display: none;
   }
 }

@@ -273,14 +273,12 @@ function isCode(dfn) {
   if (dfn.closest("code,pre")) {
     return true;
   }
-  // Note that childNodes.length === 1 excludes
-  // definitions that have either other text, or other
-  // whitespace, inside the <dfn>.
-  if (dfn.childNodes.length !== 1) {
-    return false;
-  }
-  const [first] = /** @type {NodeListOf<HTMLElement>} */ (dfn.childNodes);
-  return first.localName === "code";
+  const first = dfn.firstElementChild;
+  return (
+    first?.localName === "code" &&
+    !first.nextElementSibling &&
+    dfn.textContent.trim() === first.textContent.trim()
+  );
 }
 
 /**
@@ -292,8 +290,10 @@ function wrapAsCode(anchor, dfn) {
   // only add code to IDL when the definition matches
   const term = anchor.textContent.trim();
   const isIDL = dfn.dataset.hasOwnProperty("idl");
-  const needsCode = shouldWrapByCode(anchor) && shouldWrapByCode(dfn, term);
-  if (!isIDL || needsCode) {
+  // A link that already holds <code>, such as [=`term`=], must not get a second one.
+  const needsCode =
+    shouldWrapByCode(anchor) && (!isIDL || shouldWrapByCode(dfn, term));
+  if (needsCode) {
     wrapInner(anchor, document.createElement("code"));
   }
 }
@@ -364,7 +364,7 @@ function updateReferences(conf) {
   // turning "HTML" into "__SPEC__HTML".
   // https://regex101.com/r/rsZyIJ/5
   const regex = shortName
-    ? new RegExp(String.raw`^([?!])?${regExpEscape(shortName)}\b([^-])`, "i")
+    ? new RegExp(String.raw`^([?!])?${regExpEscape(shortName)}\b([^-]|$)`, "i")
     : null;
 
   /** @type {NodeListOf<HTMLElement>} */
