@@ -2927,5 +2927,122 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
         "WebIDL strongly suggests lowercase enum values with dashes between words"
       );
     });
+
+    it("suggests one dash for a run of dashes between words", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "foo - bar" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"foo-bar"');
+    });
+
+    it("removes a zero-width space from the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "a\u200b b" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"a-b"');
+    });
+
+    it("keeps an uppercase acronym together in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "iOS app", "macOS app" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(2);
+      expect(warnings[0].hint).toContain('"ios-app"');
+      expect(warnings[1].hint).toContain('"macos-app"');
+    });
+
+    it("leaves out the example when the suggestion equals another value in the same enum", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo-bar", "foo bar" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).not.toContain("for example");
+      expect(warnings[0].hint).toContain(
+        "WebIDL strongly suggests lowercase enum values with dashes between words"
+      );
+    });
+
+    it("leaves out the example when the value has only punctuation and whitespace", async () => {
+      const doc = await renderBody(`<pre class="idl">enum E { " ! " };</pre>`);
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).not.toContain("for example");
+    });
+
+    it("keeps brand-style capitals together in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "JavaScript mode", "ok" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"javascript-mode"');
+    });
+
+    it("keeps punctuation inside words in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "c++ mode", "don't care" };</pre>`
+      );
+      const cppWarning = whitespaceWarnings(doc).find(({ message }) =>
+        message.includes('"c++ mode"')
+      );
+      expect(cppWarning).toBeDefined();
+      expect(cppWarning.hint).toContain('"c++-mode"');
+      const dontWarning = whitespaceWarnings(doc).find(({ message }) =>
+        message.includes('"don\'t care"')
+      );
+      expect(dontWarning).toBeDefined();
+      expect(dontWarning.hint).toContain('"don\'t-care"');
+    });
+
+    it("keeps a zero-width non-joiner inside a word in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo\u200cbar baz" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"foo\u200cbar-baz"');
+    });
+
+    it("treats a byte order mark as a word separator", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo\ufeffbar", "ok" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"foo-bar"');
+    });
+
+    it("keeps leading dashes that belong to the word", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "--verbose mode" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"--verbose-mode"');
+    });
+
+    it("omits the example when two values give the same suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo bar", "foo  bar" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(2);
+      const single = warnings.find(({ message }) =>
+        message.includes('"foo bar"')
+      );
+      const double = warnings.find(({ message }) =>
+        message.includes('"foo  bar"')
+      );
+      expect(single).toBeDefined();
+      expect(double).toBeDefined();
+      expect(single.hint).not.toContain("for example");
+      expect(double.hint).not.toContain("for example");
+    });
   });
 });

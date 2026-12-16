@@ -396,6 +396,21 @@ function unregisterAliases(dfn, aliases) {
 }
 
 /**
+ * Builds a dashed lowercase suggestion from an enum value, keeping punctuation inside words.
+ * @param {string} value
+ * @returns {string}
+ */
+function suggestEnumValue(value) {
+  return value
+    .replace(/[\u00ad\u200b\u2060]/g, "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(word => !/^-+$/.test(word))
+    .join("-");
+}
+
+/**
  * Warns on WebIDL enum values that contain whitespace.
  * @param {NodeListOf<HTMLPreElement>} idls
  * @param {(object[] | null)[]} parsedAsts
@@ -405,11 +420,19 @@ function warnDiscouragedEnumValues(idls, parsedAsts) {
     if (!ast) continue;
     for (const defn of ast) {
       if (defn.type !== "enum") continue;
-      for (const { value } of defn.values) {
-        if (!/\s/.test(value)) continue;
+      const flagged = defn.values
+        .map(({ value }) => value)
+        .filter(value => /\s/.test(value));
+      const suggestions = flagged.map(suggestEnumValue);
+      for (const [position, value] of flagged.entries()) {
         const msg = `The enum value "${value}" in \`enum ${defn.name}\` contains whitespace.`;
-        const suggested = value.trim().toLowerCase().replace(/\s+/g, "-");
-        const hint = suggested
+        const suggested = suggestions[position];
+        const isUnique = suggestions.filter(s => s === suggested).length === 1;
+        const isUsable =
+          /[\p{L}\p{N}]/u.test(suggested) &&
+          isUnique &&
+          !defn.values.some(other => other.value === suggested);
+        const hint = isUsable
           ? `WebIDL strongly suggests lowercase enum values with dashes between words, for example "${suggested}".`
           : "WebIDL strongly suggests lowercase enum values with dashes between words.";
         showWarning(msg, pluginName, { elements: [idls[index]], hint });
