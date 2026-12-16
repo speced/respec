@@ -307,7 +307,7 @@ describe("Core — xref", () => {
     expect(link.href).toContain("service-workers");
   });
 
-  it("sends one context level when nested ancestors repeat the same data-cite", async () => {
+  it("resolves a term when nested ancestors repeat the same data-cite", async () => {
     // The fixture is keyed by the hash of a query whose context is [["infra"]].
     // An empty second level changes the hash and leaves the link unresolved.
     const body = `
