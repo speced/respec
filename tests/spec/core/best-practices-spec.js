@@ -44,6 +44,20 @@ describe("Core — Best Practices", () => {
     expect(selfLink.textContent).toBe("Best Practice 1");
   });
 
+  it("falls back to the built-in summary heading when data-label is blank", async () => {
+    const body = `
+      <section id="bps">
+        <h2>Section</h2>
+        <span class='practicelab'>BP1</span>
+        <section id='bp-summary' data-label=" ">
+        </section>
+      </section>
+    `;
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const heading = doc.querySelector("#bp-summary h3");
+    expect(heading.textContent).toContain("Best Practices Summary");
+  });
+
   it("generates a summary when bp-summary is present", async () => {
     const body = `
       <section id="bps">
@@ -80,5 +94,142 @@ describe("Core — Best Practices", () => {
       "Best Practices Summary"
     );
     expect(bps.querySelectorAll("ul li")).toHaveSize(3);
+  });
+
+  it("uses custom labels from data-label attribute", async () => {
+    const body = `
+      <section id="principles">
+        <h2>Section</h2>
+        <span class='practicelab' data-label="Principle ">P1</span>
+        <div>
+          <p class='practicelab' data-label="Principle">P2</p>
+        </div>
+        <section id='bp-summary' data-label="Principles Summary">
+        </section>
+      </section>
+    `;
+    const ops = {
+      config: makeBasicConfig(),
+      body,
+    };
+    const doc = await makeRSDoc(ops);
+    const summary = doc.getElementById("bp-summary");
+    expect(summary).toBeTruthy();
+    const listItems = summary.querySelectorAll("li");
+    expect(listItems[0].textContent.trim()).toBe("Principle 1: P1");
+    expect(listItems[1].textContent.trim()).toBe("Principle 2: P2");
+    const heading = summary.querySelector("h3");
+    expect(heading.textContent).toContain("Principles Summary");
+
+    const selfLink = doc.querySelector(".advisement .self-link");
+    expect(selfLink.textContent).toBe("Principle 2");
+  });
+
+  it("sets lang attribute on bdi only for built-in localized labels", async () => {
+    const body = `
+      <section id="bps">
+        <h2>Section</h2>
+        <div>
+          <p class='practicelab'>BP1</p>
+        </div>
+        <div>
+          <p class='practicelab' data-label="Principle">P2</p>
+        </div>
+        <div>
+          <p class='practicelab' data-label=" ">P3</p>
+        </div>
+      </section>
+    `;
+    const ops = {
+      config: makeBasicConfig(),
+      body,
+    };
+    const doc = await makeRSDoc(ops);
+    const [builtIn, custom, blank] = doc.querySelectorAll(
+      ".advisement .self-link bdi"
+    );
+    expect(builtIn.lang).toBe("en");
+    expect(custom.hasAttribute("lang")).toBeFalse();
+    // A blank label counts as no label: built-in text, second built-in number.
+    expect(blank.lang).toBe("en");
+    expect(blank.textContent).toBe("Best Practice 2");
+  });
+
+  it("marks the label with the translation language for a regional tag", async () => {
+    const ops = {
+      config: makeBasicConfig(),
+      htmlAttrs: { lang: "fr-FR" },
+      body: `<section id="bps"><h2>Section</h2><div><p class="practicelab">BP1</p></div></section>`,
+    };
+    const doc = await makeRSDoc(ops);
+    const bdi = doc.querySelector(".advisement .self-link bdi");
+    expect(bdi.textContent).toBe("Bonne pratique 1");
+    expect(bdi.lang).toBe("fr");
+  });
+  describe("several kinds of practice", () => {
+    const mixed = `
+      <section id="bps">
+        <h2>Section</h2>
+        <div><p class='practicelab' data-label="Principle">P1</p></div>
+        <div><p class='practicelab'>B1</p></div>
+        <span class='practicelab' data-label="Principle">P2</span>
+        <div><p class='practicelab'>B2</p></div>
+        <section id='bp-summary' data-label="All">
+        </section>
+      </section>
+    `;
+
+    it("numbers each label separately", async () => {
+      const doc = await makeRSDoc({ config: makeBasicConfig(), body: mixed });
+      const items = [...doc.querySelectorAll("#bp-summary li")];
+      expect(items.map(li => li.textContent.trim())).toEqual([
+        "Principle 1: P1",
+        "Best Practice 1: B1",
+        "Principle 2: P2",
+        "Best Practice 2: B2",
+      ]);
+    });
+
+    it("gives a summary only the practices of its data-for label", async () => {
+      const body = `
+        <section id="bps">
+          <h2>Section</h2>
+          <div><p class='practicelab' data-label="Principle">P1</p></div>
+          <div><p class='practicelab'>B1</p></div>
+          <div><p class='practicelab' data-label="Principle">P2</p></div>
+          <section id='principles' class='bp-summary' data-for="Principle" data-label="Principles Summary"></section>
+          <section id='practices' class='bp-summary' data-for="Best Practice"></section>
+        </section>
+      `;
+      const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+      const principles = doc.getElementById("principles");
+      const practices = doc.getElementById("practices");
+      expect(principles.querySelector("h3").textContent).toContain(
+        "Principles Summary"
+      );
+      expect(
+        [...principles.querySelectorAll("li")].map(li => li.textContent.trim())
+      ).toEqual(["Principle 1: P1", "Principle 2: P2"]);
+      expect(practices.querySelector("h3").textContent).toContain(
+        "Best Practices Summary"
+      );
+      expect(
+        [...practices.querySelectorAll("li")].map(li => li.textContent.trim())
+      ).toEqual(["Best Practice 1: B1"]);
+    });
+
+    it("removes a data-for summary that matches no practice", async () => {
+      const body = `
+        <section id="bps">
+          <h2>Section</h2>
+          <div><p class='practicelab'>B1</p></div>
+          <section id='none' class='bp-summary' data-for="Principle"></section>
+          <section id='bp-summary'></section>
+        </section>
+      `;
+      const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+      expect(doc.getElementById("none")).toBeNull();
+      expect(doc.querySelectorAll("#bp-summary li")).toHaveSize(1);
+    });
   });
 });
