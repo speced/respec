@@ -51,7 +51,7 @@ export function run() {
   const found = new Set();
   [...bps].forEach(bp => {
     const id = addId(bp, "bp");
-    const customLabel = bp.dataset.label?.trimEnd();
+    const customLabel = bp.dataset.label?.trim();
     const label = customLabel || l10n.best_practice;
     // Number each label on its own, so mixed kinds do not interleave.
     const num = (counts.get(label) ?? 0) + 1;
@@ -85,7 +85,7 @@ export function run() {
   for (const [summary, list] of lists) {
     if (found.has(summary)) {
       const summaryLabel =
-        summary.dataset.label?.trimEnd() || l10n.best_practice_summary;
+        summary.dataset.label?.trim() || l10n.best_practice_summary;
       summary.appendChild(html`<h1>${summaryLabel}</h1>`);
       summary.appendChild(list);
       continue;

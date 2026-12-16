@@ -232,4 +232,37 @@ describe("Core — Best Practices", () => {
       expect(doc.querySelectorAll("#bp-summary li")).toHaveSize(1);
     });
   });
+
+  it("trims leading whitespace from data-label so matching practices share a counter and label in a data-for summary", async () => {
+    const body = `
+      <section id="bps">
+        <h2>Section</h2>
+        <div><p class='practicelab' data-label="Principle">P1</p></div>
+        <div><p class='practicelab' data-label=" Principle">P2</p></div>
+        <section id='bp-summary' data-for="Principle"></section>
+      </section>
+    `;
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const markers = [...doc.querySelectorAll("#bp-summary .marker")];
+    expect(markers.map(m => m.textContent)).toEqual([
+      "Principle 1",
+      "Principle 2",
+    ]);
+  });
+
+  it("shows a summary heading with no leading whitespace when data-label has leading whitespace", async () => {
+    const body = `
+      <section id="bps">
+        <h2>Section</h2>
+        <span class='practicelab'>BP1</span>
+      </section>
+      <section id='bp-summary' class='introductory' data-label="  Principles Summary">
+      </section>
+    `;
+    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
+    const heading = doc.querySelector(
+      "#bp-summary h1, #bp-summary h2, #bp-summary h3"
+    );
+    expect(heading.textContent).toBe("Principles Summary");
+  });
 });
