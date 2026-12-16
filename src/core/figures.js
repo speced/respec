@@ -8,7 +8,7 @@ import {
   addId,
   getIntlData,
   getPreviousSections,
-  renameElement,
+  makeSafeCopy,
   showWarning,
   wrapInner,
 } from "./utils.js";
@@ -113,10 +113,7 @@ function decorateFigure(figure, caption, i) {
  * @return {HTMLElement}
  */
 function getTableOfFiguresListItem(figureId, caption) {
-  const tofCaption = caption.cloneNode(true);
-  tofCaption.querySelectorAll("a").forEach(anchor => {
-    renameElement(anchor, "span").removeAttribute("href");
-  });
+  const tofCaption = makeSafeCopy(caption, { unlinkAnchors: true });
   return html`<li class="tofline">
     <a class="tocxref" href="${`#${figureId}`}">${tofCaption.childNodes}</a>
   </li>`;
