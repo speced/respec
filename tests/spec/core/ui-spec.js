@@ -141,6 +141,18 @@ describe("Core - UI", () => {
       expect(doc.activeElement).toBe(buttons[0]);
     });
 
+    it("shows a visible focus outline on a focused menu button", async () => {
+      const { doc, buttons } = await openMenu();
+      buttons[0].focus();
+
+      expect(doc.activeElement).toBe(buttons[0]);
+      expect(buttons[0].matches(":focus-visible")).toBe(true);
+
+      const style = doc.defaultView.getComputedStyle(buttons[0]);
+      expect(style.outlineStyle).not.toBe("none");
+      expect(style.outlineWidth).not.toBe("0px");
+    });
+
     it("moves focus up with ArrowUp and wraps around", async () => {
       const { doc, menu, buttons } = await openMenu();
       buttons[0].focus();
