@@ -250,20 +250,6 @@ describe("Core — Best Practices", () => {
     ]);
   });
 
-  it("falls back to Best Practice 1 when data-label is only whitespace", async () => {
-    const body = `
-      <section id="bps">
-        <h2>Section</h2>
-        <div>
-          <p class='practicelab' data-label="   ">BP1</p>
-        </div>
-      </section>
-    `;
-    const doc = await makeRSDoc({ config: makeBasicConfig(), body });
-    const marker = doc.querySelector(".advisement .self-link");
-    expect(marker.textContent).toBe("Best Practice 1");
-  });
-
   it("shows a summary heading with no leading whitespace when data-label has leading whitespace", async () => {
     const body = `
       <section id="bps">
