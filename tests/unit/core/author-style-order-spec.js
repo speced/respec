@@ -81,7 +81,7 @@ const cases = [
   {
     module: "diagrams",
     cssPath: "diagrams.css.js",
-    body: `<figure><pre class="mermaid">graph TD; A-->B</pre><figcaption>d</figcaption></figure>`,
+    body: `<script>window.pele = { render() { return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>', width: 10 }; } };</script><figure><pre class="mermaid">graph TD; A-->B</pre><figcaption>d</figcaption></figure>`,
   },
   {
     module: "webidl",
