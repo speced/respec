@@ -1,7 +1,8 @@
 // @ts-check
 // Module core/best-practices
 // Handles the marking up of best practices, and can generate a summary of all of them.
-// The summary is generated if there is a section in the document with ID bp-summary.
+// A summary is generated for each section with ID bp-summary or class bp-summary.
+// Each label (data-label) is numbered separately; data-for limits a summary to one label.
 // Best practices are marked up with span.practicelab.
 import { addId, getIntlData, makeSafeCopy, showWarning } from "./utils.js";
 import { lang as defaultLang } from "../core/l10n.js";
@@ -11,36 +12,62 @@ export const name = "core/best-practices";
 
 const localizationStrings = {
   en: {
-    best_practice: "Best Practice ",
+    best_practice: "Best Practice",
+    best_practice_summary: "Best Practices Summary",
   },
   ja: {
-    best_practice: "最良実施例 ",
+    best_practice: "最良実施例",
   },
   de: {
-    best_practice: "Musterbeispiel ",
+    best_practice: "Musterbeispiel",
   },
   zh: {
-    best_practice: "最佳实践 ",
+    best_practice: "最佳实践",
+  },
+  fr: {
+    best_practice: "Bonne pratique",
+    best_practice_summary: "Résumé des bonnes pratiques",
   },
 };
 const l10n = getIntlData(localizationStrings);
-const lang = defaultLang in localizationStrings ? defaultLang : "en";
+// Mark the label with the language of the translation getIntlData picked, so
+// "fr-FR" gets "fr" and not "en", or screen readers read French text as English.
+const regionless = defaultLang.toLowerCase().match(/^(\w{2,3})-/)?.[1];
+const lang =
+  [defaultLang.toLowerCase(), regionless].find(
+    tag => tag && tag in localizationStrings
+  ) ?? "en";
 
 export function run() {
   /** @type {NodeListOf<HTMLElement>} */
   const bps = document.querySelectorAll(".practicelab");
-  const bpSummary = document.getElementById("bp-summary");
-  const summaryItems = bpSummary ? document.createElement("ul") : null;
-  [...bps].forEach((bp, num) => {
+  // A summary lists every practice, or only those whose label equals its data-for.
+  /** @type {NodeListOf<HTMLElement>} */
+  const summaries = document.querySelectorAll("#bp-summary, .bp-summary");
+  const lists = new Map(
+    [...summaries].map(summary => [summary, document.createElement("ul")])
+  );
+  const counts = new Map();
+  const found = new Set();
+  [...bps].forEach(bp => {
     const id = addId(bp, "bp");
+    const customLabel = bp.dataset.label?.trim();
+    const label = customLabel || l10n.best_practice;
+    // Number each label on its own, so mixed kinds do not interleave.
+    const num = (counts.get(label) ?? 0) + 1;
+    counts.set(label, num);
+    const bdi = html`<bdi>${label} ${num}</bdi>`;
+    if (!customLabel) bdi.lang = lang;
     const localizedBpName = html`<a class="marker self-link" href="${`#${id}`}"
-      ><bdi lang="${lang}">${l10n.best_practice}${num + 1}</bdi></a
+      >${bdi}</a
     >`;
 
-    // Make the summary items, if we have a summary
-    if (summaryItems) {
-      const li = html`<li>${localizedBpName}: ${makeSafeCopy(bp)}</li>`;
-      summaryItems.appendChild(li);
+    for (const [summary, list] of lists) {
+      const kind = summary.dataset.for?.trim();
+      if (kind && kind !== label.trim()) continue;
+      found.add(summary);
+      const marker = localizedBpName.cloneNode(true);
+      list.appendChild(html`<li>${marker}: ${makeSafeCopy(bp)}</li>`);
     }
 
     const container = bp.closest("div");
@@ -55,14 +82,18 @@ export function run() {
     const title = html`${localizedBpName.cloneNode(true)}: ${bp}`;
     container.prepend(...title.childNodes);
   });
-  if (bps.length) {
-    if (bpSummary) {
-      bpSummary.appendChild(html`<h1>Best Practices Summary</h1>`);
-      if (summaryItems) bpSummary.appendChild(summaryItems);
+  for (const [summary, list] of lists) {
+    if (found.has(summary)) {
+      const summaryLabel =
+        summary.dataset.label?.trim() || l10n.best_practice_summary;
+      summary.appendChild(html`<h1>${summaryLabel}</h1>`);
+      summary.appendChild(list);
+      continue;
     }
-  } else if (bpSummary) {
-    const msg = `Using best practices summary (#bp-summary) but no best practices found.`;
+    const msg = bps.length
+      ? `Best practices summary (#${summary.id || "bp-summary"}) matches no best practice (data-for="${summary.dataset.for}").`
+      : `Using best practices summary (#bp-summary) but no best practices found.`;
     showWarning(msg, name);
-    bpSummary.remove();
+    summary.remove();
   }
 }

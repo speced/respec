@@ -19,6 +19,7 @@ export const name = "core/issues-notes";
 
 const localizationStrings = {
   en: {
+    closed: "(Closed)",
     editors_note: "Editor's note",
     feature_at_risk: "(Feature at Risk) Issue",
     issue: "Issue",
@@ -148,6 +149,7 @@ function handleIssues(ins, ghIssues, conf) {
       }
       /** @type {GitHubIssue | undefined} */
       let ghIssue;
+      let isClosed = false;
       if (isIssue) {
         if (report.number !== undefined) {
           text += ` ${report.number}`;
@@ -170,14 +172,17 @@ function handleIssues(ins, ghIssues, conf) {
             report.title = ghIssue.title;
           }
         }
-        issueList.append(createIssueSummaryEntry(l10n.issue, report, div.id));
+        isClosed = ghIssue?.state === "CLOSED";
+        issueList.append(
+          createIssueSummaryEntry(l10n.issue, report, div.id, { isClosed })
+        );
       }
       title.textContent = text;
       if (report.title) {
         inno.removeAttribute("title");
         const { repoURL = "" } = conf.github || {};
         const labels = ghIssue ? ghIssue.labels : [];
-        if (ghIssue && ghIssue.state === "CLOSED") {
+        if (isClosed) {
           div.classList.add("closed");
         }
         titleParent.append(createLabelsGroup(labels, report.title, repoURL));
@@ -297,15 +302,27 @@ function linkToIssueTracker(dataNum, conf, { isFeatureAtRisk = false } = {}) {
  * @param {string} l10nIssue
  * @param {Report} report
  * @param {string} id
+ * @param {{ isClosed?: boolean }} [options]
  */
-function createIssueSummaryEntry(l10nIssue, report, id) {
+function createIssueSummaryEntry(
+  l10nIssue,
+  report,
+  id,
+  { isClosed = false } = {}
+) {
   const issueNumberText = `${l10nIssue}${
     report.number ? ` ${report.number}` : ""
   }`;
   const title = report.title
     ? html`<span style="text-transform: none">: ${report.title}</span>`
     : "";
-  return html`<li><a href="${`#${id}`}">${issueNumberText}</a>${title}</li>`;
+  // Text in the DOM, not a CSS ::after, so it can be translated.
+  const status = isClosed
+    ? html`<span class="closed-status"> ${l10n.closed}</span>`
+    : "";
+  return html`<li class="${isClosed ? "closed" : null}">
+    <a href="${`#${id}`}">${issueNumberText}${status}</a>${title}
+  </li>`;
 }
 
 /**

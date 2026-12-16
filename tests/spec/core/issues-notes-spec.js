@@ -281,7 +281,8 @@ describe("Core — Issues and Notes", () => {
         <section id='issue-summary'></section>
       `,
     };
-    const doc = await makeRSDoc(ops);
+    // Firefox computes no styles inside a hidden iframe.
+    const doc = await makeRSDoc(ops, null, "display: block");
     const issueDiv1 = doc.getElementById("this-should-exist");
     expect(issueDiv1).toBeTruthy();
     expect(issueDiv1.classList).toContain("closed");
@@ -296,6 +297,35 @@ describe("Core — Issues and Notes", () => {
       "[href='#issue-container-number-1540']"
     );
     expect(textContent).toBe("Issue 1540");
+
+    const closedLink = summarySection.querySelector(
+      "[href='#this-should-exist']"
+    );
+    const closedItem = closedLink.closest("li");
+    expect(closedItem.classList).toContain("closed");
+    expect(getComputedStyle(closedItem).textDecorationLine).toContain(
+      "line-through"
+    );
+    expect(getComputedStyle(closedItem).opacity).toBe("1");
+    expect(closedLink.textContent).toContain("(Closed)");
+    // The label is text in the page, so a translation can replace it.
+    expect(getComputedStyle(closedLink, "::after").content).not.toContain(
+      "Closed"
+    );
+    for (const id of [
+      "issue-container-number-1540",
+      "i-should-be-here-too",
+      "this-is-404",
+    ]) {
+      const link = summarySection.querySelector(`[href='#${id}']`);
+      const item = link.closest("li");
+      expect(item.getAttribute("class")).withContext(id).toBeNull();
+      expect(getComputedStyle(item).textDecorationLine)
+        .withContext(id)
+        .toBe("none");
+      expect(link.textContent).withContext(id).not.toContain("(Closed)");
+    }
+
     const issueDiv404 = doc.getElementById("this-is-404");
     expect(issueDiv404).toBeTruthy();
     expect(issueDiv404.querySelector("div:not(.issue-title)").textContent).toBe(
@@ -522,7 +552,7 @@ describe("Core — Issues and Notes", () => {
     const p = doc.querySelector("#issue-summary p");
     expect(p.innerText).toContain("Here you will find all issues summary");
     const div = doc.querySelector("#issue-summary div:last-child");
-    expect(div.innerText).toContain("This is a note");
+    expect(div.textContent).toContain("This is a note");
     // Headings other than top level heading should not be detected as issue summary heading
     const h3 = doc.querySelector("#issue-summary section h3");
     expect(h3.innerText).toContain("This is not the heading of issue-summary");

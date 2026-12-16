@@ -342,6 +342,13 @@ export default css`
   color: var(--tocnav-hover-text, black);
 }
 
+#respec-menu button.respec-option:focus-visible {
+  background-color: var(--tocnav-hover-bg, #eee);
+  color: var(--tocnav-hover-text, black);
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
 .respec-cmd-icon {
   padding-right: 0.5em;
 }
