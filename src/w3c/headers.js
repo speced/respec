@@ -148,6 +148,7 @@ export const status2text = {
   "editor-draft-finding": "Draft TAG Finding",
   "CG-DRAFT": "Draft Community Group Report",
   "CG-FINAL": "Final Community Group Report",
+  charter: "Charter",
   "CG-LIVING": "Community Group Living Specification",
   "CG-SNAPSHOT": "Community Group Snapshot",
   "BG-DRAFT": "Draft Business Group Report",
@@ -217,6 +218,7 @@ export const noTrackStatus = [
   "finding",
   "MO",
   "unofficial",
+  "charter",
 ];
 
 /**
