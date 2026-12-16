@@ -1,7 +1,6 @@
 // @ts-check
 // Module core/dfn
 // - Finds all <dfn> elements and populates definitionMap to identify them.
-// - Registers the data-local-lt terms of headings, so [=term=] can link to a section.
 
 import {
   codedJoinOr,
@@ -65,9 +64,6 @@ const knownTypesMap = new Map([
 const knownTypes = [...knownTypesMap.keys()];
 
 export function run() {
-  // Headings go first so that a <dfn> with the same term wins in core/link-to-dfn.
-  registerHeadings();
-
   for (const dfn of document.querySelectorAll("dfn")) {
     // Deleted content (e.g., in an updatable REC) defines nothing.
     if (dfn.closest("del")) continue;
@@ -91,23 +87,6 @@ export function run() {
       dfn.dataset.lt = lt.join("|");
     }
   }
-}
-
-function registerHeadings() {
-  /** @type {NodeListOf<HTMLElement>} */
-  const headings = document.querySelectorAll(
-    ":is(h2, h3, h4, h5, h6)[data-local-lt]"
-  );
-  headings.forEach(heading => {
-    if (heading.closest("del")) return;
-    // Only the local terms: registering the heading text too would make every
-    // heading a link target, capturing [=term=] links meant for xref.
-    const terms = (heading.dataset.localLt ?? "")
-      .split("|")
-      .map(norm)
-      .filter(Boolean);
-    registerDefinition(heading, terms);
-  });
 }
 
 /**

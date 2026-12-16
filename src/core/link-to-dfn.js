@@ -8,6 +8,7 @@ import {
   docLink,
   getIntlData,
   getLinkTargets,
+  norm,
   regExpEscape,
   showError,
   showWarning,
@@ -15,6 +16,7 @@ import {
 } from "./utils.js";
 import { THIS_SPEC, toCiteDetails } from "./data-cite.js";
 import { definitionMap } from "./dfn-map.js";
+import { sub } from "./pubsubhub.js";
 
 export const name = "core/link-to-dfn";
 
@@ -76,6 +78,9 @@ const l10n = getIntlData(localizationStrings);
  */
 export async function run(conf) {
   const titleToDfns = mapTitleToDfns();
+  const headingAliases = mapLocalTermsToHeadings();
+  /** @type {[HTMLAnchorElement, HTMLElement][]} */
+  const headingLinks = [];
   /** @type {HTMLAnchorElement[]} */
   const badLinks = [];
 
@@ -94,6 +99,13 @@ export async function run(conf) {
       if (!foundLocalMatch) {
         possibleExternalLinks.push(anchor);
       }
+      continue;
+    }
+    const heading = findMatchingHeading(anchor, headingAliases);
+    if (heading) {
+      anchor.classList.add("internalDFN");
+      anchor.dataset.linkType ??= "dfn";
+      headingLinks.push([anchor, heading]);
     } else {
       if (anchor.dataset.cite === "") {
         badLinks.push(anchor);
@@ -104,6 +116,13 @@ export async function run(conf) {
   }
 
   showLinkingError(badLinks);
+
+  // core/sections can still wrap a heading in a new <section>, and
+  // core/structure gives sections their ids in document order, so the target
+  // id is only known once core/structure is done.
+  if (headingLinks.length) {
+    sub("toc", () => linkToHeadings(headingLinks), { once: true });
+  }
 
   // This needs to run before core/xref adds its data-cite and updates
   // conf.normativeReferences and conf.informativeReferences.
@@ -170,7 +189,7 @@ function collectDfns(title) {
       if ("idl" in dfn.dataset || dfnType !== "dfn") {
         result.get(dfnFor)?.set("idl", dfn);
       }
-      addLinkTargetId(dfn, title);
+      addId(dfn, "dfn", title);
     }
   }
 
@@ -178,20 +197,60 @@ function collectDfns(title) {
 }
 
 /**
- * @param {HTMLElement} dfn
- * @param {string} title
+ * Headings are kept out of definitionMap, so a <dfn> always wins over a
+ * heading, and core/webidl never mistakes a heading for an IDL definition.
  */
-function addLinkTargetId(dfn, title) {
-  if (!/^h[2-6]$/.test(dfn.localName)) {
-    addId(dfn, "dfn", title);
-    return;
+function mapLocalTermsToHeadings() {
+  /** @type {CaseInsensitiveMap<HTMLElement>} */
+  const headingAliases = new CaseInsensitiveMap();
+  /** @type {NodeListOf<HTMLElement>} */
+  const headings = document.querySelectorAll(
+    ":is(h2, h3, h4, h5, h6)[data-local-lt]"
+  );
+  for (const heading of headings) {
+    if (heading.closest("del")) continue;
+    // Only the local terms: registering the heading text too would make every
+    // heading a link target, capturing [=term=] links meant for xref.
+    const terms = (heading.dataset.localLt ?? "")
+      .split("|")
+      .map(norm)
+      .filter(Boolean);
+    for (const term of terms) {
+      if (!headingAliases.has(term)) headingAliases.set(term, heading);
+    }
   }
-  // Give a heading the same id core/structure would later give its section,
-  // so links, the table of contents, and section self-links share one anchor.
-  const { parentElement } = dfn;
-  const target =
-    !dfn.id && parentElement?.localName === "section" ? parentElement : dfn;
-  addId(target, "", dfn.textContent);
+  return headingAliases;
+}
+
+/**
+ * @param {HTMLAnchorElement} anchor
+ * @param {CaseInsensitiveMap<HTMLElement>} headingAliases
+ */
+function findMatchingHeading(anchor, headingAliases) {
+  const { linkType } = anchor.dataset;
+  if (linkType && !linkType.split("|").includes("dfn")) return;
+  const target = getLinkTargets(anchor).find(
+    target => !target.for && headingAliases.has(target.title)
+  );
+  return target ? headingAliases.get(target.title) : undefined;
+}
+
+/**
+ * Point each link at the section its heading starts, which is the id the
+ * table of contents and the section's self-link use.
+ * @param {[HTMLAnchorElement, HTMLElement][]} headingLinks
+ */
+function linkToHeadings(headingLinks) {
+  for (const [anchor, heading] of headingLinks) {
+    const section = heading.parentElement;
+    const target =
+      !heading.id &&
+      section?.localName === "section" &&
+      section.firstElementChild === heading
+        ? section
+        : heading;
+    anchor.href = `#${addId(target, "", heading.textContent)}`;
+  }
 }
 
 /**
@@ -251,7 +310,7 @@ function processAnchor(anchor, dfn, titleToDfns) {
     anchor.dataset.lt = lt[0] || dfn.textContent;
     noLocalMatch = true;
   } else if (anchor.dataset.idl !== "partial") {
-    anchor.href = `#${dfn.id || dfn.parentElement?.id}`;
+    anchor.href = `#${dfn.id}`;
     anchor.classList.add("internalDFN");
   } else {
     noLocalMatch = true;

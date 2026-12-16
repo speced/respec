@@ -458,4 +458,94 @@ describe("Core — Link to definitions", () => {
     expect(link.hasAttribute("href")).toBeFalse();
     expect(link.classList).not.toContain("internalDFN");
   });
+
+  it("keeps headings with data-local-lt out of WebIDL definitions", async () => {
+    const body = `
+      <section>
+        <h2 id="foo-heading" data-local-lt="Foo">Foo</h2>
+        <pre class="idl">
+          [Exposed=Window]
+          interface Foo {
+            attribute long bar;
+          };
+        </pre>
+        <p><dfn>Foo</dfn> is an interface.</p>
+      </section>
+      <section>
+        <h2 id="bar-heading" data-local-lt="Foo.bar">Bar</h2>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    for (const id of ["foo-heading", "bar-heading"]) {
+      const heading = doc.getElementById(id);
+      expect(heading).withContext(id).toBeTruthy();
+      expect(heading.hasAttribute("data-idl")).withContext(id).toBeFalse();
+      expect(heading.hasAttribute("data-dfn-type")).withContext(id).toBeFalse();
+    }
+    const dfn = doc.getElementById("dom-foo");
+    expect(dfn.localName).toBe("dfn");
+    expect(dfn.textContent).toBe("Foo");
+  });
+
+  it("prefers a typed <dfn> over a heading with the same data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The API</h2>
+        <p><dfn data-dfn-type="abstract-op">API</dfn> is an operation.</p>
+        <p id="link">[=API=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const dfn = doc.querySelector("dfn");
+    expect(doc.querySelector("#link a").hash).toBe(`#${dfn.id}`);
+  });
+
+  it("links a heading that is not first in its section to its own section", async () => {
+    const body = `
+      <section id="outer">
+        <h2>Outer</h2>
+        <h3 data-local-lt="inner">Inner</h3>
+        <p id="link">[=inner=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const heading = [...doc.querySelectorAll("h3")].find(h =>
+      h.textContent.includes("Inner")
+    );
+    const section = heading.closest("section");
+    expect(section.id).not.toBe("outer");
+    const link = doc.querySelector("#link a");
+    expect(link.hash).toBe(`#${section.id}`);
+    expect(doc.querySelector(`#toc a[href="#${section.id}"]`)).toBeTruthy();
+  });
+
+  it("does not change section ids when a heading has data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2>Overview</h2>
+      </section>
+      <section>
+        <h2 data-local-lt="second overview">Overview</h2>
+        <p id="link">[=second overview=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const [first, second] = [...doc.querySelectorAll("h2")]
+      .filter(h => h.textContent.includes("Overview"))
+      .map(h => h.closest("section"));
+    expect(first.id).toBe("overview");
+    expect(second.id).toBe("overview-0");
+    expect(doc.querySelector("#link a").hash).toBe("#overview-0");
+  });
+
+  it("does not change <dfn> ids when a heading has data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="Test1">Heading</h2>
+        <p><dfn data-lt="Test2">Test1</dfn></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("dfn").id).toBe("dfn-test2");
+  });
 });
