@@ -806,15 +806,37 @@ export class InsensitiveStringSet extends Set {
   }
 }
 
+/** Attributes that only make sense on a link. */
+const linkAttributes = [
+  "download",
+  "href",
+  "hreflang",
+  "ping",
+  "referrerpolicy",
+  "rel",
+  "target",
+  "type",
+];
+
 /**
  * @param {HTMLElement} node
+ * @param {Object} [options]
+ * @param {boolean} [options.unlinkAnchors] Rename `a` elements in the copy to
+ *   `span` and drop their link-only attributes, keeping global ones such as
+ *   `class` and `lang`. Use this when the copy goes inside another link.
  */
-export function makeSafeCopy(node) {
+export function makeSafeCopy(node, { unlinkAnchors = false } = {}) {
   const clone = node.cloneNode(true);
   clone.querySelectorAll("[id]").forEach(elem => elem.removeAttribute("id"));
   clone.querySelectorAll("dfn").forEach(dfn => {
     renameElement(dfn, "span", { copyAttributes: false });
   });
+  if (unlinkAnchors) {
+    clone.querySelectorAll("a").forEach(anchor => {
+      const span = renameElement(anchor, "span");
+      linkAttributes.forEach(attr => span.removeAttribute(attr));
+    });
+  }
   if (clone.hasAttribute("id")) clone.removeAttribute("id");
   removeCommentNodes(clone);
   return clone;

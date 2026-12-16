@@ -40,11 +40,11 @@ jobs:
       # fact that a build script ran, but the browser that script downloads lands
       # outside node_modules, so on a warm store the install completes in seconds
       # and no browser appears. This command is idempotent.
-      - run: npx puppeteer browsers install chrome
+      - run: pnpm exec puppeteer browsers install chrome
         env:
           PUPPETEER_CACHE_DIR: ${{ github.workspace }}/.cache/puppeteer
 
-      # karma loads the bundles from builds/, not src/, and there is one per
+      # the test runner loads the bundles from builds/, not src/, and there is one per
       # profile. Building all three means the agent can run any suite without first
       # working out why a src/ change had no effect on the tests.
       - run: pnpm build:w3c
