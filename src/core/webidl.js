@@ -396,6 +396,27 @@ function unregisterAliases(dfn, aliases) {
 }
 
 /**
+ * Warns on WebIDL enum values that contain whitespace.
+ * @param {NodeListOf<HTMLPreElement>} idls
+ * @param {(object[] | null)[]} parsedAsts
+ */
+function warnDiscouragedEnumValues(idls, parsedAsts) {
+  for (const [index, ast] of parsedAsts.entries()) {
+    if (!ast) continue;
+    for (const defn of ast) {
+      if (defn.type !== "enum") continue;
+      for (const { value } of defn.values) {
+        if (!/\s/.test(value)) continue;
+        const msg = `The enum value "${value}" in \`enum ${defn.name}\` contains whitespace.`;
+        const suggested = value.trim().toLowerCase().replace(/\s+/g, "-");
+        const hint = `WebIDL strongly suggests lowercase enum values with dashes between words, for example "${suggested}".`;
+        showWarning(msg, pluginName, { elements: [idls[index]], hint });
+      }
+    }
+  }
+}
+
+/**
  * @param {(object[] | null)[]} parsedAsts
  */
 function claimQuotedEnumDfns(parsedAsts) {
@@ -589,6 +610,7 @@ export async function run() {
 
   const parsed = [...idls].map(parseWebIDL);
   claimQuotedEnumDfns(parsed);
+  warnDiscouragedEnumValues(idls, parsed);
   const astArray = parsed.map((parse, index) => {
     if (!parse) return [];
     renderWebIDL(idls[index], parse);

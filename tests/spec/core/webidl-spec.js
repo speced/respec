@@ -2848,4 +2848,68 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     expect(dictDfn.dataset.dfnFor).toBe("");
     expect(enumDfn.dataset.dfnFor).toBe("");
   });
+
+  describe("enum value whitespace warning", () => {
+    const renderBody = body => makeRSDoc(makeStandardOps(null, body));
+    const whitespaceWarnings = doc =>
+      doc.respec.warnings.filter(({ message }) =>
+        message.includes("contains whitespace")
+      );
+
+    it("warns once with a dashed lowercase hint and pre.idl element when an enum value contains spaces", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "beta with spaces" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      const [warning] = warnings;
+      expect(warning.message).toContain("beta with spaces");
+      expect(warning.message).toContain("contains whitespace");
+      expect(warning.hint).toContain("beta-with-spaces");
+      expect(warning.elements).toContain(doc.querySelector("pre.idl"));
+    });
+
+    it("warns when an enum value contains a non-breaking space or tab", async () => {
+      const nbspDoc = await renderBody(
+        `<pre class="idl">enum Foo { "non\u00a0breaking" };</pre>`
+      );
+      const nbspWarnings = whitespaceWarnings(nbspDoc);
+      expect(nbspWarnings.length).toBe(1);
+      expect(nbspWarnings[0].message).toContain("non\u00a0breaking");
+
+      const tabDoc = await renderBody(
+        `<pre class="idl">enum Foo { "with\ttab" };</pre>`
+      );
+      const tabWarnings = whitespaceWarnings(tabDoc);
+      expect(tabWarnings.length).toBe(1);
+      expect(tabWarnings[0].message).toContain("with\ttab");
+    });
+
+    it("emits two warnings when one enum has two values with whitespace", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "first value", "second value" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(2);
+      expect(warnings[0].message).toContain("first value");
+      expect(warnings[1].message).toContain("second value");
+    });
+
+    it("does not warn for lowercase dashed values or the empty string", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "no-cors", "" };</pre>`
+      );
+      expect(whitespaceWarnings(doc).length).toBe(0);
+    });
+
+    it("still emits one warning when a dfn claims the enum value", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "beta with spaces" };</pre>
+        <dfn data-dfn-for="Foo" data-dfn-type="enum-value">"beta with spaces"</dfn>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].message).toContain("beta with spaces");
+    });
+  });
 });
