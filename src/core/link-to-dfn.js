@@ -118,10 +118,23 @@ export async function run(conf) {
   showLinkingError(badLinks);
 
   // core/sections can still wrap a heading in a new <section>, and
-  // core/structure gives sections their ids in document order, so the target
-  // id is only known once core/structure is done.
+  // core/structure and core/id-headers give out ids in document order. Taking
+  // an id here would steal it from an earlier section with the same title, so
+  // the links are filled in after core/id-headers, from the ids it chose.
   if (headingLinks.length) {
-    sub("toc", () => linkToHeadings(headingLinks), { once: true });
+    sub(
+      "toc",
+      () => {
+        // core/structure never sets heading ids, so any id here was authored.
+        const withOwnId = new WeakSet(
+          [...mapLocalTermsToHeadings().values()].filter(h => h.id)
+        );
+        sub("plugins-done", () => linkToHeadings(headingLinks, withOwnId), {
+          once: true,
+        });
+      },
+      { once: true }
+    );
   }
 
   // This needs to run before core/xref adds its data-cite and updates
@@ -205,7 +218,7 @@ function mapLocalTermsToHeadings() {
   const headingAliases = new CaseInsensitiveMap();
   /** @type {NodeListOf<HTMLElement>} */
   const headings = document.querySelectorAll(
-    ":is(h2, h3, h4, h5, h6)[data-local-lt]"
+    ":is(h1, h2, h3, h4, h5, h6)[data-local-lt]"
   );
   for (const heading of headings) {
     if (heading.closest("del")) continue;
@@ -229,6 +242,10 @@ function mapLocalTermsToHeadings() {
 function findMatchingHeading(anchor, headingAliases) {
   const { linkType } = anchor.dataset;
   if (linkType && !linkType.split("|").includes("dfn")) return;
+  // Heading aliases are global terms: [=Other/API=] or a link inside a
+  // data-link-for section must not fall back to them. data-link-for="" opts out.
+  const scope = anchor.closest("[data-link-for]");
+  if (scope instanceof HTMLElement && scope.dataset.linkFor) return;
   const target = getLinkTargets(anchor).find(
     target => !target.for && headingAliases.has(target.title)
   );
@@ -236,23 +253,25 @@ function findMatchingHeading(anchor, headingAliases) {
 }
 
 /**
- * Point each link at the section its heading starts, which is the id the
- * table of contents and the section's self-link use.
+ * Point each link at the id the heading's self-link and the table of contents
+ * use. This mirrors core/id-headers: an authored heading id wins, otherwise the
+ * id of the element that contains the heading.
  * @param {[HTMLAnchorElement, HTMLElement][]} headingLinks
+ * @param {WeakSet<HTMLElement>} withOwnId headings that had an authored id
  */
-function linkToHeadings(headingLinks) {
+function linkToHeadings(headingLinks, withOwnId) {
   const headingAliases = mapLocalTermsToHeadings();
   for (const [anchor] of headingLinks) {
     const heading = findMatchingHeading(anchor, headingAliases);
     if (!heading) continue;
-    const section = heading.parentElement;
-    const target =
-      !heading.id &&
-      section?.localName === "section" &&
-      section.firstElementChild === heading
-        ? section
-        : heading;
-    anchor.href = `#${addId(target, "", heading.textContent)}`;
+    let container = heading.parentElement;
+    if (container?.classList.contains("header-wrapper")) {
+      container = container.parentElement;
+    }
+    const id = withOwnId.has(heading)
+      ? heading.id
+      : container?.id || addId(heading, "", heading.textContent);
+    anchor.href = `#${id}`;
   }
 }
 
