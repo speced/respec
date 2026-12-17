@@ -45,12 +45,16 @@ body:has(input[name='color-scheme'][value='light']:checked) .hljs {
 
 /* Use dark by default when preferred, or when dark scheme is checked. */
 @media (prefers-color-scheme: dark) {
-  .hljs {
-    ${hljsDarkVars}
+  @media not print {
+    .hljs {
+      ${hljsDarkVars}
+    }
   }
 }
-body:has(input[name='color-scheme'][value='dark']:checked) .hljs {
-  ${hljsDarkVars}
+@media not print {
+  body:has(input[name='color-scheme'][value='dark']:checked) .hljs {
+    ${hljsDarkVars}
+  }
 }
 
 .hljs {

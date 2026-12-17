@@ -103,34 +103,41 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     );
   }
 
-  function tokenContrasts(page) {
-    return page.evaluate(fallback => {
-      const parse = c => c.match(/[\d.]+/g).map(Number);
-      const lum = ([r, g, b]) =>
-        [r, g, b]
-          .map(v => {
-            v /= 255;
-            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-          })
-          .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-      const code = document.getElementById("sample");
-      const bg = parse(getComputedStyle(code).backgroundColor).slice(0, 3);
-      const out = {};
-      for (const span of code.querySelectorAll("span")) {
-        const color = parse(getComputedStyle(span).color).slice(0, 3);
-        const [hi, lo] = [lum(color), lum(bg)].sort((x, y) => y - x);
-        out[span.className] = {
-          color: getComputedStyle(span).color,
-          ratio: (hi + 0.05) / (lo + 0.05),
-        };
-      }
-      out.__background = getComputedStyle(code).backgroundColor || fallback;
-      return out;
-    }, TEXT_FALLBACK);
+  function tokenContrasts(page, { paper = false } = {}) {
+    return page.evaluate(
+      (fallback, onPaper) => {
+        const parse = c => c.match(/[\d.]+/g).map(Number);
+        const lum = ([r, g, b]) =>
+          [r, g, b]
+            .map(v => {
+              v /= 255;
+              return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            })
+            .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const code = document.getElementById("sample");
+        // Chrome drops background colors when printing, so printed code sits on white paper.
+        const bg = onPaper
+          ? [255, 255, 255]
+          : parse(getComputedStyle(code).backgroundColor).slice(0, 3);
+        const out = {};
+        for (const span of code.querySelectorAll("span")) {
+          const color = parse(getComputedStyle(span).color).slice(0, 3);
+          const [hi, lo] = [lum(color), lum(bg)].sort((x, y) => y - x);
+          out[span.className] = {
+            color: getComputedStyle(span).color,
+            ratio: (hi + 0.05) / (lo + 0.05),
+          };
+        }
+        out.__background = getComputedStyle(code).backgroundColor || fallback;
+        return out;
+      },
+      TEXT_FALLBACK,
+      paper
+    );
   }
 
-  async function expectReadable(page) {
-    const contrasts = await tokenContrasts(page);
+  async function expectReadable(page, options) {
+    const contrasts = await tokenContrasts(page, options);
     expect(Object.keys(contrasts).length).toBeGreaterThan(5);
     for (const [name, { ratio }] of Object.entries(contrasts)) {
       if (name === "__background") continue;
@@ -161,6 +168,21 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     const { context, page } = await load({ os: "dark", meta: "light dark" });
     await toggle(page, "light");
     await expectReadable(page);
+    await context.close();
+  });
+
+  it("gives every token at least 4.5:1 contrast on white paper when the OS is dark and the code prints", async () => {
+    const { context, page } = await load({ os: "dark", meta: "light dark" });
+    await page.emulateMediaType("print");
+    await expectReadable(page, { paper: true });
+    await context.close();
+  });
+
+  it("gives every token at least 4.5:1 contrast on white paper when the reader toggles Dark and the code prints", async () => {
+    const { context, page } = await load({ os: "light", meta: "light dark" });
+    await toggle(page, "dark");
+    await page.emulateMediaType("print");
+    await expectReadable(page, { paper: true });
     await context.close();
   });
 });
