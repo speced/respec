@@ -50,13 +50,14 @@ describe("WebIDL - colors under color schemes", () => {
         const meta = url.searchParams.get("meta") || "";
         const style = url.searchParams.get("style") || "";
         const darkMode = url.searchParams.get("darkMode") === "false";
+        const noToc = url.searchParams.get("noTOC") === "true";
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end(`<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>WebIDL dark</title>
 ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
 <style>${style}</style>
 <script>var respecConfig = {specStatus: "ED", shortName: "x", group: "webapps",
-  editors: [{name: "T"}], xref: false${darkMode ? ", darkMode: false" : ""}};</script>
+  editors: [{name: "T"}], xref: false${darkMode ? ", darkMode: false" : ""}${noToc ? ", noTOC: true" : ""}};</script>
 <script src="/builds/respec-w3c.js"></script></head>
 <body><section id="abstract"><p>A</p></section><section id="sotd"><p>S</p></section>
 <section id="idl"><h2>IDL</h2><pre class="idl">${IDL}</pre></section></body></html>`);
@@ -107,7 +108,7 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
           .trim() !== "",
       { polling: 100 }
     );
-    if (params.darkMode !== "false") {
+    if (params.darkMode !== "false" && params.noTOC !== "true") {
       await page.waitForSelector("input[name=color-scheme]");
     }
     await page.waitForSelector("pre.idl .idlType");
@@ -158,6 +159,7 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
         out[sel] = {
           color,
           background: getComputedStyle(target).backgroundColor,
+          effective: `rgb(${bgOf(target).join(", ")})`,
           contrast: ratio(parse(color).slice(0, 3), bgOf(target)),
         };
       }
@@ -174,8 +176,64 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     }
   }
 
-  it("keeps light colors when the OS is dark but the spec did not opt in", async () => {
-    await expectColors(await load({ os: "dark" }), LIGHT_COLORS);
+  it("uses dark colors when the OS is dark and the spec did not opt in, because the W3C dark sheet applies", async () => {
+    await expectColors(await load({ os: "dark" }), DARK_COLORS);
+  });
+
+  it("gives every IDL class at least 4.5:1 contrast against its effective background when the OS is dark and the spec did not opt in", async () => {
+    const page = await load({ os: "dark" });
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
+      expect(m[sel].contrast)
+        .withContext(`${sel} text ${m[sel].color} on ${m[sel].effective}`)
+        .toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps light colors on a light block when the OS is light and the reader toggles nothing", async () => {
+    const page = await load({ os: "light" });
+    const m = await measure(page, TOKENS);
+    expect(m[".idlID"].effective).toBe("rgb(221, 238, 255)");
+    await expectColors(page, LIGHT_COLORS);
+    for (const sel of TOKENS) {
+      expect(m[sel].contrast)
+        .withContext(`${sel} text ${m[sel].color} on ${m[sel].effective}`)
+        .toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps light colors on a light block when the spec has no table of contents and the OS is dark", async () => {
+    const page = await load({ os: "dark", params: { noTOC: "true" } });
+    const m = await measure(page, TOKENS);
+    expect(m[".idlID"].effective).toBe("rgb(221, 238, 255)");
+    await expectColors(page, LIGHT_COLORS);
+    for (const sel of TOKENS) {
+      expect(m[sel].contrast)
+        .withContext(`${sel} text ${m[sel].color} on ${m[sel].effective}`)
+        .toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps light colors on a light block when darkMode is false and the OS is dark, without the meta", async () => {
+    const page = await load({ os: "dark", params: { darkMode: "false" } });
+    const m = await measure(page, TOKENS);
+    expect(m[".idlID"].effective).toBe("rgb(221, 238, 255)");
+    await expectColors(page, LIGHT_COLORS);
+    for (const sel of TOKENS) {
+      expect(m[sel].contrast)
+        .withContext(`${sel} text ${m[sel].color} on ${m[sel].effective}`)
+        .toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("gives every IDL class at least 4.5:1 contrast against its effective background when the spec says light and the OS is dark", async () => {
+    const page = await load({ os: "dark", params: { meta: "light" } });
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
+      expect(m[sel].contrast)
+        .withContext(`${sel} text ${m[sel].color} on ${m[sel].effective}`)
+        .toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("uses readable dark colors when the spec opted in and the OS is dark", async () => {

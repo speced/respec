@@ -106,4 +106,10 @@ a.idlEnumItem {
   body:has(input[name='color-scheme'][value='dark']:checked) .extAttr { color: #aaa; }
   body:has(input[name='color-scheme'][value='dark']:checked) .idlSectionComment { color: #999; }
 }
+@media not print {
+  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
+  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) .idlName { color: #ff7b4f; }
+  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) .extAttr { color: #aaa; }
+  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) .idlSectionComment { color: #999; }
+}
 `;
