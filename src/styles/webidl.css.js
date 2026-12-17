@@ -93,13 +93,17 @@ a.idlEnumItem {
 }
 
 @media (prefers-color-scheme: dark) {
-  head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
-  head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .idlName { color: #ff7b4f; }
-  head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .extAttr { color: #aaa; }
-  head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .idlSectionComment { color: #999; }
+  @media not print {
+    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
+    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .idlName { color: #ff7b4f; }
+    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .extAttr { color: #aaa; }
+    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .idlSectionComment { color: #999; }
+  }
 }
-body:has(input[name='color-scheme'][value='dark']:checked) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
-body:has(input[name='color-scheme'][value='dark']:checked) .idlName { color: #ff7b4f; }
-body:has(input[name='color-scheme'][value='dark']:checked) .extAttr { color: #aaa; }
-body:has(input[name='color-scheme'][value='dark']:checked) .idlSectionComment { color: #999; }
+@media not print {
+  body:has(input[name='color-scheme'][value='dark']:checked) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
+  body:has(input[name='color-scheme'][value='dark']:checked) .idlName { color: #ff7b4f; }
+  body:has(input[name='color-scheme'][value='dark']:checked) .extAttr { color: #aaa; }
+  body:has(input[name='color-scheme'][value='dark']:checked) .idlSectionComment { color: #999; }
+}
 `;

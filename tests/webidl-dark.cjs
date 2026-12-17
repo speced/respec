@@ -259,4 +259,41 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
       expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  // Chrome leaves background colors out of printouts by default, so the paper is white.
+  function contrastOnWhite(color) {
+    const lum = ([r, g, b]) =>
+      [r, g, b]
+        .map(v => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        })
+        .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return 1.05 / (lum(color.match(/[\d.]+/g).map(Number)) + 0.05);
+  }
+
+  it("keeps light IDL colors, readable on paper, when the OS is dark and the page prints", async () => {
+    const page = await load({ os: "dark", params: OPT_IN });
+    await page.emulateMediaType("print");
+    await expectColors(page, LIGHT_COLORS);
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
+      expect(contrastOnWhite(m[sel].color))
+        .withContext(sel)
+        .toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps light IDL colors, readable on paper, when the reader toggles Dark and the page prints", async () => {
+    const page = await load({ os: "light", params: OPT_IN });
+    await toggle(page, "dark");
+    await page.emulateMediaType("print");
+    await expectColors(page, LIGHT_COLORS);
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
+      expect(contrastOnWhite(m[sel].color))
+        .withContext(sel)
+        .toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
