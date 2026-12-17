@@ -58,8 +58,7 @@ export function run(conf) {
   addId(h1Elem, "", clashing.length ? "document-title" : "title");
   if (clashing.length) {
     const msg =
-      "Another element already uses the id `title`, which ReSpec uses for the document title. " +
-      "Give one of the two elements a different id.";
+      'The id "title" is reserved by the W3C and ReSpec. Please choose another id.';
     showError(msg, name, { elements: clashing });
   }
   h1Elem.classList.add("title");

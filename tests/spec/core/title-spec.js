@@ -39,7 +39,9 @@ describe("Core - Title", () => {
 
     const errors = doc.respec.errors.filter(fromTitlePlugin);
     expect(errors).toHaveSize(1);
-    expect(errors[0].message).toContain("the id `title`");
+    expect(errors[0].message).toContain(
+      'The id "title" is reserved by the W3C and ReSpec. Please choose another id.'
+    );
     expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(0);
 
     const href = doc.querySelector("#back-to-top a").getAttribute("href");
@@ -94,7 +96,9 @@ describe("Core - Title", () => {
     const text = modal.textContent;
     expect(text).not.toContain("&quot;");
     expect(text).not.toContain("&amp;");
-    expect(text).toContain("Another element already uses the id");
+    expect(text).toContain(
+      'The id "title" is reserved by the W3C and ReSpec. Please choose another id.'
+    );
     expect(text).toContain("title");
   });
 
