@@ -84,10 +84,15 @@ export function run() {
   });
   for (const [summary, list] of lists) {
     if (found.has(summary)) {
-      const summaryLabel =
-        summary.dataset.label?.trim() || l10n.best_practice_summary;
-      summary.appendChild(html`<h1>${summaryLabel}</h1>`);
-      summary.appendChild(list);
+      const existingHeading = summary.querySelector(
+        ":scope > :is(h1, h2, h3, h4, h5, h6)"
+      );
+      if (!existingHeading) {
+        const summaryLabel =
+          summary.dataset.label?.trim() || l10n.best_practice_summary;
+        summary.prepend(html`<h1>${summaryLabel}</h1>`);
+      }
+      summary.append(list);
       continue;
     }
     const msg = bps.length
