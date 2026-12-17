@@ -58,7 +58,7 @@ export function run(conf) {
   addId(h1Elem, "", clashing.length ? "document-title" : "title");
   if (clashing.length) {
     const msg =
-      'Another element already uses `id="title"`, which ReSpec uses for the document title. ' +
+      "Another element already uses the id `title`, which ReSpec uses for the document title. " +
       "Give one of the two elements a different id.";
     showWarning(msg, name, { elements: clashing });
   }

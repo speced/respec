@@ -39,7 +39,7 @@ describe("Core - Title", () => {
 
     const warnings = doc.respec.warnings.filter(fromTitlePlugin);
     expect(warnings).toHaveSize(1);
-    expect(warnings[0].message).toContain('id="title"');
+    expect(warnings[0].message).toContain("the id `title`");
     expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(0);
 
     const href = doc.querySelector("#back-to-top a").getAttribute("href");
@@ -78,6 +78,22 @@ describe("Core - Title", () => {
     expect(h1.textContent).toContain("My Spec Title");
     expect(h1.id).toBe("document-title");
     expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
+  });
+
+  it("shows the collision warning without escaped quote characters", async () => {
+    const doc = await build(
+      `<section id="title"><h4>title</h4><p>A vocabulary term.</p></section>`
+    );
+    doc.getElementById("respec-pill-warning").click();
+    await new Promise(resolve => setTimeout(resolve));
+
+    const modal = doc.querySelector(".respec-modal");
+    expect(modal).toBeTruthy();
+    const text = modal.textContent;
+    expect(text).not.toContain("&quot;");
+    expect(text).not.toContain("&amp;");
+    expect(text).toContain("Another element already uses the id");
+    expect(text).toContain("title");
   });
 
   for (const config of [
