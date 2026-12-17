@@ -5,13 +5,31 @@ import { disableDarkStyles, insertStyle } from "/src/core/insert-style.js";
 describe("Core - insertStyle", () => {
   /** @type {Element[]} */
   let added;
+  /** @type {[Element, Comment][]} */
+  let detached;
+
+  // The runner's own head sheets (jasmine.css) must not count as author sheets. Each one is
+  // swapped for a placeholder comment so it can go back to the same spot.
+  function detachHeadSheets() {
+    return [
+      ...document.head.querySelectorAll(
+        ":scope > style, :scope > link[rel~='stylesheet']"
+      ),
+    ].map(el => {
+      const placeholder = document.createComment("detached head sheet");
+      el.replaceWith(placeholder);
+      return [el, placeholder];
+    });
+  }
 
   beforeEach(() => {
     added = [];
+    detached = detachHeadSheets();
   });
 
   afterEach(() => {
     for (const el of added) el.remove();
+    for (const [el, placeholder] of detached) placeholder.replaceWith(el);
   });
 
   /** @param {Parameters<typeof insertStyle>} args */
