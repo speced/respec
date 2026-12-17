@@ -308,9 +308,11 @@ function dedupeSpecContext(specs) {
   /** @type {Set<string>} tracks all specs seen in higher-priority levels */
   const seen = new Set();
   for (const level of specs) {
-    const uniqueSpecs = [...new Set(level).values().filter(s => !seen.has(s))];
-    uniqueSpecs.forEach(s => seen.add(s));
-    unique.push(uniqueSpecs.sort());
+    const uniqueSpecs = [...new Set(level)].filter(spec => !seen.has(spec));
+    if (uniqueSpecs.length) {
+      uniqueSpecs.forEach(s => seen.add(s));
+      unique.push(uniqueSpecs.sort());
+    }
   }
   return unique;
 }

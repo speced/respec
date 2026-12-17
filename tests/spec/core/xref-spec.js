@@ -307,6 +307,26 @@ describe("Core — xref", () => {
     expect(link.href).toContain("service-workers");
   });
 
+  it("resolves a term when nested ancestors repeat the same data-cite", async () => {
+    // The fixture is keyed by the hash of a query whose context is [["infra"]].
+    // An empty second level changes the hash and leaves the link unresolved.
+    const body = `
+      <section data-cite="infra">
+        <section data-cite="infra">
+          <p><a id="link">list</a></p>
+        </section>
+      </section>
+    `;
+    const config = {
+      xref: { url: `${location.origin}/tests/data/xref/dedupe-context.json` },
+      localBiblio,
+    };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+    expect(doc.getElementById("link").href).toBe(
+      "https://infra.spec.whatwg.org/#list"
+    );
+  });
+
   it("shows data-cite hint in error when spec shortname is wrong", async () => {
     const errors = errorFilters.filter("core/xref");
     const body = `
