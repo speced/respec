@@ -7,9 +7,9 @@ const puppeteer = require("puppeteer");
 const LIGHT_COLORS = {
   ".idlID": "rgb(0, 90, 156)",
   ".idlType": "rgb(0, 90, 156)",
-  ".idlName": "rgb(255, 69, 0)",
+  ".idlName": "rgb(192, 56, 0)",
   ".extAttr": "rgb(102, 102, 102)",
-  ".idlSectionComment": "rgb(128, 128, 128)",
+  ".idlSectionComment": "rgb(102, 102, 102)",
   ".idlSuperclass": "rgb(0, 90, 156)",
 };
 const DARK_COLORS = {
@@ -114,10 +114,20 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     return page;
   }
 
+  // ReSpec loads dark.css after the click, so the IDL background flips a moment later than the
+  // text colors. Wait for the background before measuring, or the test reads light text on a light block.
   async function toggle(page, value) {
     await page.evaluate(v => {
       document.querySelector(`input[name=color-scheme][value=${v}]`).click();
     }, value);
+    await page.waitForFunction(
+      v =>
+        (getComputedStyle(document.querySelector("pre.idl")).backgroundColor !==
+          "rgb(221, 238, 255)") ===
+        (v === "dark"),
+      { polling: 100 },
+      value
+    );
   }
 
   function measure(page, selectors) {
@@ -220,6 +230,32 @@ ${meta ? `<meta name="color-scheme" content="${meta}">` : ""}
     const page = await load({ os: "light" });
     const m = await measure(page, [".idlHeader", ".idlHeader a.self-link"]);
     for (const sel of Object.keys(m)) {
+      expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("gives every light-mode IDL class at least 4.5:1 contrast on the OS-light path", async () => {
+    const page = await load({ os: "light", params: OPT_IN });
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
+      expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("gives every light-mode IDL class at least 4.5:1 contrast when the reader toggles Light on a dark OS", async () => {
+    const page = await load({ os: "dark", params: OPT_IN });
+    await toggle(page, "light");
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
+      expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("gives every dark-mode IDL class at least 4.5:1 contrast when the reader toggles Dark on a light OS", async () => {
+    const page = await load({ os: "light", params: OPT_IN });
+    await toggle(page, "dark");
+    const m = await measure(page, TOKENS);
+    for (const sel of TOKENS) {
       expect(m[sel].contrast).withContext(sel).toBeGreaterThanOrEqual(4.5);
     }
   });

@@ -51,12 +51,12 @@ pre.idl > code {
 }
 
 .idlName {
-  color: #ff4500;
+  color: #c03800;
 }
 
 .idlName a {
-  color: #ff4500;
-  border-bottom: 1px dotted #ff4500;
+  color: #c03800;
+  border-bottom: 1px dotted #c03800;
   text-decoration: none;
 }
 
@@ -85,7 +85,7 @@ a.idlEnumItem {
 /*.idlSectionComment*/
 
 .idlSectionComment {
-  color: gray;
+  color: #666;
 }
 
 .idlIncludes a {
