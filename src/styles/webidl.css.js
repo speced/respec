@@ -1,6 +1,14 @@
 /* --- WEB IDL --- */
 const css = String.raw;
 
+// Dark IDL rules for one scope. Pass one scope per call: :is() takes the specificity of its most specific argument, which changes the cascade.
+const idlDarkRules = scope => `
+  ${scope} :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
+  ${scope} .idlName { color: #ff7b4f; }
+  ${scope} .extAttr { color: #aaa; }
+  ${scope} .idlSectionComment { color: #999; }
+`;
+
 // Prettier ignore only to keep code indented from level 0.
 // prettier-ignore
 export default css`
@@ -94,22 +102,11 @@ a.idlEnumItem {
 
 @media (prefers-color-scheme: dark) {
   @media not print {
-    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
-    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .idlName { color: #ff7b4f; }
-    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .extAttr { color: #aaa; }
-    head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked)) .idlSectionComment { color: #999; }
+    ${idlDarkRules("head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked))")}
   }
 }
 @media not print {
-  body:has(input[name='color-scheme'][value='dark']:checked) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
-  body:has(input[name='color-scheme'][value='dark']:checked) .idlName { color: #ff7b4f; }
-  body:has(input[name='color-scheme'][value='dark']:checked) .extAttr { color: #aaa; }
-  body:has(input[name='color-scheme'][value='dark']:checked) .idlSectionComment { color: #999; }
-}
-@media not print {
-  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
-  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) .idlName { color: #ff7b4f; }
-  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) .extAttr { color: #aaa; }
-  html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) .idlSectionComment { color: #999; }
+  ${idlDarkRules("body:has(input[name='color-scheme'][value='dark']:checked)")}
+  ${idlDarkRules("html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) ")}
 }
 `;
