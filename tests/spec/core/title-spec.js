@@ -25,7 +25,7 @@ describe("Core - Title", () => {
     expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(0);
   });
 
-  it("keeps the author's section at #title, gives the heading another id, and warns", async () => {
+  it("keeps the author's section at #title, gives the heading another id, and reports an error", async () => {
     const doc = await build(
       `<section id="title"><h4>title</h4><p>A vocabulary term.</p></section>`
     );
@@ -37,10 +37,10 @@ describe("Core - Title", () => {
     expect(h1.id).toBe("document-title");
     expect(doc.querySelector(".head h1.title")).toBe(h1);
 
-    const warnings = doc.respec.warnings.filter(fromTitlePlugin);
-    expect(warnings).toHaveSize(1);
-    expect(warnings[0].message).toContain("the id `title`");
-    expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(0);
+    const errors = doc.respec.errors.filter(fromTitlePlugin);
+    expect(errors).toHaveSize(1);
+    expect(errors[0].message).toContain("the id `title`");
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(0);
 
     const href = doc.querySelector("#back-to-top a").getAttribute("href");
     expect(href).toBe("#document-title");
@@ -62,10 +62,11 @@ describe("Core - Title", () => {
     expect(generated.id).toBe("document-title");
     expect(generated.textContent).not.toContain("My Spec Title");
     expect(doc.getElementById("title").localName).toBe("span");
-    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
+    expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(1);
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(0);
   });
 
-  it("gives an authored h1#title another id and warns when a section also uses id='title'", async () => {
+  it("gives an authored h1#title another id and reports an error when a section also uses id='title'", async () => {
     const doc = await build(
       `<h1 id="title">My Spec Title</h1>
        <section id="title"><h4>title</h4></section>`
@@ -77,14 +78,15 @@ describe("Core - Title", () => {
     const h1 = doc.querySelector("h1.title");
     expect(h1.textContent).toContain("My Spec Title");
     expect(h1.id).toBe("document-title");
-    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(1);
+    expect(doc.respec.errors.filter(fromTitlePlugin)).toHaveSize(1);
+    expect(doc.respec.warnings.filter(fromTitlePlugin)).toHaveSize(0);
   });
 
-  it("shows the collision warning without escaped quote characters", async () => {
+  it("shows the collision error without escaped quote characters", async () => {
     const doc = await build(
       `<section id="title"><h4>title</h4><p>A vocabulary term.</p></section>`
     );
-    doc.getElementById("respec-pill-warning").click();
+    doc.getElementById("respec-pill-error").click();
     await new Promise(resolve => setTimeout(resolve));
 
     const modal = doc.querySelector(".respec-modal");

@@ -10,7 +10,7 @@
  *
  */
 
-import { addId, getIntlData, norm, showError, showWarning } from "./utils.js";
+import { addId, getIntlData, norm, showError } from "./utils.js";
 import { html } from "./import-maps.js";
 export const name = "core/title";
 
@@ -60,7 +60,7 @@ export function run(conf) {
     const msg =
       "Another element already uses the id `title`, which ReSpec uses for the document title. " +
       "Give one of the two elements a different id.";
-    showWarning(msg, name, { elements: clashing });
+    showError(msg, name, { elements: clashing });
   }
   h1Elem.classList.add("title");
 
