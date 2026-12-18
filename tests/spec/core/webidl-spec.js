@@ -5,10 +5,12 @@ import {
   flushIframes,
   makeRSDoc,
   makeStandardOps,
+  warningFilters,
 } from "../SpecHelper.js";
 import { clearXrefData } from "../../../src/core/xref-db.js";
 
 const errorsFilter = errorFilters.filter("core/webidl");
+const warningsFilter = warningFilters.filter("core/webidl");
 
 describe("Core - WebIDL", () => {
   afterAll(flushIframes);
@@ -1958,5 +1960,148 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     expect(enumDfn).toBeTruthy();
     expect(dictDfn.dataset.dfnFor).toBe("");
     expect(enumDfn.dataset.dfnFor).toBe("");
+  });
+});
+
+describe("Core - WebIDL qualified method argument types", () => {
+  const geolocationIdl = `
+    <pre class="idl">
+      [Exposed=Window]
+      interface Geolocation {
+        undefined watchPosition(PositionCallback successCallback, PositionErrorCallback errorCallback, optional PositionOptions options);
+      };
+    </pre>`;
+
+  it("sets data-type on each argument from the matching interface operation", async () => {
+    const body = `
+      <section data-dfn-for="Geolocation" id="geo">
+        <h2>Geolocation</h2>
+        ${geolocationIdl}
+        <p><dfn id="wp">watchPosition(successCallback, errorCallback, options)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("wp").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBe("PositionCallback");
+    expect(vars[1].dataset.type).toBe("PositionErrorCallback");
+    expect(vars[2].dataset.type).toBe("PositionOptions");
+  });
+
+  it("narrows overloaded operations by argument names", async () => {
+    const body = `
+      <section data-dfn-for="Messenger" id="msg">
+        <h2>Messenger</h2>
+        <pre class="idl">
+          [Exposed=Window]
+          interface Messenger {
+            undefined send(Blob data);
+            undefined send(DOMString message);
+          };
+        </pre>
+        <p><dfn id="send-dfn">send(message)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("send-dfn").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBe("DOMString");
+  });
+
+  it("warns when the method is missing from the named container", async () => {
+    const body = `
+      <section data-dfn-for="Geolocation" id="geo">
+        <h2>Geolocation</h2>
+        ${geolocationIdl}
+        <p><dfn id="cw">clearWatch(watchId)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("cw").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBeUndefined();
+    expect(doc.querySelectorAll("[data-method-arg]")).toHaveSize(0);
+    const warnings = warningsFilter(doc);
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("clearWatch");
+  });
+
+  it("warns on an arity mismatch and leaves plain vars", async () => {
+    const body = `
+      <section data-dfn-for="Geolocation" id="geo">
+        <h2>Geolocation</h2>
+        ${geolocationIdl}
+        <p><dfn id="wp1">watchPosition(successCallback)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("wp1").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBeUndefined();
+    expect(doc.querySelectorAll("[data-method-arg]")).toHaveSize(0);
+    const warnings = warningsFilter(doc);
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("watchPosition");
+  });
+
+  it("gives plain vars and no warning when the document has no IDL", async () => {
+    const body = `
+      <section id="plain">
+        <h2>Plain</h2>
+        <p><dfn id="fetch-dfn">fetchData(url)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("fetch-dfn").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBeUndefined();
+    expect(doc.querySelectorAll("[data-method-arg]")).toHaveSize(0);
+    expect(warningsFilter(doc)).toHaveSize(0);
+  });
+
+  it("never throws on a container name that is not in the document IDL", async () => {
+    const body = `
+      <section data-dfn-for="NoSuchInterface" id="ghost">
+        <h2>Ghost</h2>
+        <p><dfn id="ghost-dfn">doThing(a, b)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("ghost-dfn").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBeUndefined();
+    expect(warningsFilter(doc)).toHaveSize(0);
+  });
+
+  it("never puts a data-method-arg attribute in the output, with or without IDL", async () => {
+    const body = `
+      <section data-dfn-for="Geolocation" id="geo">
+        <h2>Geolocation</h2>
+        ${geolocationIdl}
+        <p><dfn id="ok">watchPosition(successCallback, errorCallback, options)</dfn></p>
+        <p><dfn id="short">watchPosition(successCallback)</dfn></p>
+      </section>
+      <section id="plain">
+        <h2>Plain</h2>
+        <p><dfn id="free">fetchData(url)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelectorAll("[data-method-arg]")).toHaveSize(0);
+  });
+
+  it("keeps the data-type an author gave an argument with |name: type|", async () => {
+    const body = `
+      <section data-dfn-for="Geolocation" id="geo">
+        <h2>Geolocation</h2>
+        ${geolocationIdl}
+        <p><dfn id="typed">watchPosition(|successCallback: Foo|, errorCallback, options)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("typed").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBe("Foo");
+    expect(vars[1].dataset.type).toBe("PositionErrorCallback");
+    expect(vars[2].dataset.type).toBe("PositionOptions");
+  });
+
+  it("types the argument vars of a method dfn that core/dfn did not rebuild", async () => {
+    const body = `
+      <section data-dfn-for="Geolocation" id="geo">
+        <h2>Geolocation</h2>
+        ${geolocationIdl}
+        <p><dfn id="own" data-lt="watchPosition()" data-dfn-type="method">watchPosition(<var>successCallback</var>, <var>errorCallback</var>, <var>options</var>)</dfn></p>
+      </section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const vars = doc.getElementById("own").querySelectorAll("var");
+    expect(vars[0].dataset.type).toBe("PositionCallback");
+    expect(vars[1].dataset.type).toBe("PositionErrorCallback");
+    expect(vars[2].dataset.type).toBe("PositionOptions");
   });
 });

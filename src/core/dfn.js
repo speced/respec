@@ -314,11 +314,20 @@ function processQualifiedMethodDfn(dfn) {
     const args = trimmedArgs.split(/\s*,\s*/);
     // Re-build the dfn's inner content: methodName( <var>arg1</var>, ... )
     const { ownerDocument } = dfn;
+    const authorVars = new Map(
+      [...dfn.querySelectorAll("var")].map(varElem => [
+        varElem.textContent.trim(),
+        varElem,
+      ])
+    );
     dfn.textContent = "";
     dfn.append(`${methodName}(`);
     args.forEach((arg, i) => {
-      const varElem = ownerDocument.createElement("var");
-      varElem.textContent = arg;
+      let varElem = authorVars.get(arg);
+      if (!varElem) {
+        varElem = ownerDocument.createElement("var");
+        varElem.textContent = arg;
+      }
       dfn.append(varElem);
       if (i < args.length - 1) {
         dfn.append(", ");
