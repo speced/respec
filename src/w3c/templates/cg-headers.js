@@ -439,7 +439,7 @@ export default (conf, _options) => {
   if (existingCopyright) existingCopyright.remove();
 
   const group = incubatingGroup(conf);
-  const specTitleElem = document.querySelector("h1#title");
+  const specTitleElem = document.querySelector("h1.title");
   const specTitleElemClone = specTitleElem?.cloneNode(true);
   const variant = cgVariant(conf);
   if (specTitleElem && variant !== "snapshot") {
