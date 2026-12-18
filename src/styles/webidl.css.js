@@ -1,6 +1,14 @@
 /* --- WEB IDL --- */
 const css = String.raw;
 
+// Dark IDL rules for one scope. Pass one scope per call: :is() takes the specificity of its most specific argument, which changes the cascade.
+const idlDarkRules = scope => `
+  ${scope} :is(.idlID, .idlType, .idlSuperclass) { color: #6cb4ee; }
+  ${scope} .idlName { color: #ff7b4f; }
+  ${scope} .extAttr { color: #aaa; }
+  ${scope} .idlSectionComment { color: #999; }
+`;
+
 // Prettier ignore only to keep code indented from level 0.
 // prettier-ignore
 export default css`
@@ -25,9 +33,8 @@ pre.idl > code {
   width: 150px;
   background: #8ccbf2;
   background: var(--def-border, #8ccbf2);
-  color: #fff;
-  /* TODO: need a better color here */
-  color: var(--defrow-border, #fff);
+  color: #136;
+  color: var(--idl-header-text, #136);
   font-family: sans-serif;
   font-weight: bold;
   margin: -1em 0 1em -1em;
@@ -52,12 +59,12 @@ pre.idl > code {
 }
 
 .idlName {
-  color: #ff4500;
+  color: #c03800;
 }
 
 .idlName a {
-  color: #ff4500;
-  border-bottom: 1px dotted #ff4500;
+  color: #c03800;
+  border-bottom: 1px dotted #c03800;
   text-decoration: none;
 }
 
@@ -86,10 +93,20 @@ a.idlEnumItem {
 /*.idlSectionComment*/
 
 .idlSectionComment {
-  color: gray;
+  color: #666;
 }
 
 .idlIncludes a {
   font-weight: bold;
+}
+
+@media (prefers-color-scheme: dark) {
+  @media not print {
+    ${idlDarkRules("head:has(meta[name='color-scheme'][content~='dark']) + body:not(:has(input[name='color-scheme'][value='light']:checked))")}
+  }
+}
+@media not print {
+  ${idlDarkRules("body:has(input[name='color-scheme'][value='dark']:checked)")}
+  ${idlDarkRules("html:has(head > link[rel~='stylesheet'][href='https://www.w3.org/StyleSheets/TR/2021/dark.css']:not([disabled]):is(:not([media]), [media=''])) ")}
 }
 `;
