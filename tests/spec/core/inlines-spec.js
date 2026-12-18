@@ -1439,4 +1439,29 @@ describe("Core - Inlines", () => {
     expect(link.textContent).toBe("the iframe element");
     expect(link.dataset.lt).toBe("iframe");
   });
+
+  it("accepts the no-space form of |text, !!type and their combination in [^element^]", async () => {
+    const body = `
+      <section>
+        <p id="text">[^iframe|the iframe element^]</p>
+        <p id="type">[^input/type!!element-attr^]</p>
+        <p id="both">[^iframe!!element|the iframe element^]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const text = doc.querySelector("#text code a");
+    expect(text).toBeTruthy();
+    expect(text.textContent).toBe("the iframe element");
+    expect(text.dataset.lt).toBe("iframe");
+    expect(text.dataset.xrefType).toBe("element");
+    const type = doc.querySelector("#type code a");
+    expect(type).toBeTruthy();
+    expect(type.textContent).toBe("type");
+    expect(type.dataset.xrefType).toBe("element-attr");
+    const both = doc.querySelector("#both code a");
+    expect(both).toBeTruthy();
+    expect(both.textContent).toBe("the iframe element");
+    expect(both.dataset.lt).toBe("iframe");
+    expect(both.dataset.xrefType).toBe("element");
+  });
 });
