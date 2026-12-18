@@ -12,7 +12,7 @@ import {
   wrapInner,
   xmlEscape,
 } from "./utils.js";
-import { decorateDfn, findDfn } from "./dfn-finder.js";
+import { decorateDfn, findDfn, getDataType } from "./dfn-finder.js";
 import { html, webidl2 } from "./import-maps.js";
 import { createCopyButton } from "./clipboard.js";
 import css from "../styles/webidl.css.js";
@@ -405,6 +405,120 @@ export function addIDLHeader(pre) {
   header.append(createCopyButton(".idlHeader", "Copy IDL to clipboard"));
 }
 
+/**
+ * Maps each IDL container name to its operations, as argument lists keyed by operation name.
+ * Partial interfaces and mixins share their container's name, so their operations merge.
+ * @param {any[][]} astArray parsed definitions, one array per IDL block
+ * @returns {Map<string, Map<string, any[][]>>}
+ */
+function collectOperations(astArray) {
+  const containers = new Map();
+  for (const definitions of astArray) {
+    for (const definition of definitions) {
+      if (!definition.name) continue;
+      const byName = containers.get(definition.name) ?? new Map();
+      containers.set(definition.name, byName);
+      for (const member of definition.members ?? []) {
+        if (member.type !== "operation" || !member.name) continue;
+        const argumentLists = byName.get(member.name) ?? [];
+        argumentLists.push(member.arguments ?? []);
+        byName.set(member.name, argumentLists);
+      }
+    }
+  }
+  return containers;
+}
+
+/**
+ * Sets data-type on the argument vars of each method dfn that the author did not type.
+ * @param {any[][]} astArray parsed definitions, one array per IDL block
+ */
+function annotateMethodDfnVars(astArray) {
+  const containers = collectOperations(astArray);
+  for (const dfn of document.querySelectorAll('dfn[data-dfn-type="method"]')) {
+    annotateMethodDfn(dfn, containers);
+  }
+}
+
+/**
+ * Reads the method name from the first data-lt entry, or from the dfn text when data-lt has none.
+ * @param {HTMLElement} dfn
+ * @returns {string | null}
+ */
+function methodNameOf(dfn) {
+  const pattern = /^([A-Za-z_$][A-Za-z0-9_$]*)\(/;
+  const firstLt = (dfn.dataset.lt ?? "").split("|")[0];
+  const match = pattern.exec(firstLt) ?? pattern.exec(dfn.textContent.trim());
+  return match ? match[1] : null;
+}
+
+/**
+ * @param {HTMLElement} dfn
+ * @param {Map<string, Map<string, any[][]>>} containers
+ */
+function annotateMethodDfn(dfn, containers) {
+  const methodName = methodNameOf(dfn);
+  const argVars = [...dfn.querySelectorAll("var")].filter(
+    varElem => varElem.closest("dfn") === dfn
+  );
+  if (!methodName || !argVars.length) return;
+  const argNames = argVars.map(varElem => varElem.textContent.trim());
+  const container =
+    dfn.dataset.dfnFor || dfn.closest("[data-dfn-for]")?.dataset.dfnFor || "";
+  const where = container ? `"${container}"` : "this document's WebIDL";
+
+  const candidates = container
+    ? (containers.get(container)?.get(methodName) ?? [])
+    : [...containers.values()].flatMap(byName => byName.get(methodName) ?? []);
+  if (!candidates.length) {
+    if (container && containers.has(container)) {
+      showWarning(
+        `"${methodName}" is not an operation of "${container}" in the WebIDL.`,
+        pluginName,
+        { elements: [dfn] }
+      );
+    }
+    return;
+  }
+
+  const sameArity = candidates.filter(args => args.length === argNames.length);
+  if (!sameArity.length) {
+    showWarning(
+      `The argument count of "${methodName}" does not match its WebIDL operation in ${where}.`,
+      pluginName,
+      { elements: [dfn] }
+    );
+    return;
+  }
+  const sameNames = sameArity.filter(args =>
+    args.every((arg, i) => arg.name === argNames[i])
+  );
+  if (!sameNames.length) {
+    showWarning(
+      `The argument names of "${methodName}" do not match its WebIDL operation in ${where}.`,
+      pluginName,
+      { elements: [dfn] }
+    );
+    return;
+  }
+
+  argVars.forEach((varElem, i) => {
+    if (varElem.hasAttribute("data-type")) return;
+    const types = new Set(sameNames.map(args => getDataType(args[i].idlType)));
+    if (types.size === 1) {
+      const [type] = types;
+      if (type) varElem.dataset.type = type;
+    }
+  });
+  if (sameNames.length > 1) {
+    showWarning(
+      `"${methodName}" matches more than one WebIDL operation in ${where}.`,
+      pluginName,
+      { elements: [dfn] }
+    );
+  }
+}
+
 export async function run() {
   const idls = document.querySelectorAll("pre.idl, pre.webidl");
   if (!idls.length) {
@@ -434,5 +548,6 @@ export async function run() {
       title: validation.bareMessage,
     });
   }
+  annotateMethodDfnVars(astArray);
   document.normalize();
 }
