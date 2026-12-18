@@ -390,6 +390,34 @@ describe("W3C — Defaults", () => {
         );
         expect(mixedError).toBeUndefined();
       });
+
+      it("errors when a group array of only WGs uses a CG-only status", async () => {
+        const ops = makeStandardOps({
+          groupType: ["wg", "wg"],
+          wgId: ["1", "2"],
+          specStatus: "CG-DRAFT",
+        });
+        const doc = await makeRSDoc(ops);
+        const errors = errorsFilter(doc);
+        const mismatchError = errors.find(e =>
+          e.message.includes("Working Group documents can't use")
+        );
+        expect(mismatchError).toBeTruthy();
+      });
+
+      it("errors when a group array of only CGs uses a WG-only status", async () => {
+        const ops = makeStandardOps({
+          groupType: ["cg", "cg"],
+          wgId: ["1", "2"],
+          specStatus: "WD",
+        });
+        const doc = await makeRSDoc(ops);
+        const errors = errorsFilter(doc);
+        const mismatchError = errors.find(e =>
+          e.message.includes("Community Group documents can't use")
+        );
+        expect(mismatchError).toBeTruthy();
+      });
     });
   });
 });

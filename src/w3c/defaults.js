@@ -198,6 +198,7 @@ function validateStatusForGroup(conf) {
   // When group is an array, groupType becomes an array. Check for heterogeneous
   // group arrays mixing community/business groups with working/interest groups,
   // which is disallowed due to incompatible IPR frameworks.
+  let singleGroupType = groupType;
   if (Array.isArray(groupType)) {
     const cgbgTypes = new Set(["cg", "bg"]);
     const wgigTypes = new Set(["wg", "ig"]);
@@ -208,11 +209,16 @@ function validateStatusForGroup(conf) {
       const hint =
         "CGs and BGs operate under the W3C CLA, while WGs and IGs operate under the W3C Patent Policy. They cannot produce joint deliverables. Use separate documents instead.";
       showError(msg, name, { hint });
+      return;
     }
-    return;
+    // Arrays with two distinct non-mixed types (for example cg and bg) are not checked against specStatus.
+    if (new Set(groupType).size !== 1) {
+      return;
+    }
+    singleGroupType = groupType[0];
   }
 
-  switch (groupType) {
+  switch (singleGroupType) {
     case "cg": {
       if (
         ![...cgStatus, ...cgRedesignStatus, "unofficial", "UD"].includes(
