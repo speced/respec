@@ -283,6 +283,36 @@ describe("Core — data-cite attribute", () => {
     });
   });
 
+  it("warns instead of throwing when a URL-less string biblio entry is cited with a fragment", async () => {
+    const body = `<p id="t1"><a data-cite="SAX#frag">sax</a></p><p id="t2"><a data-cite="SAX">sax2</a></p>`;
+    const ops = makeStandardOps(
+      { localBiblio: { SAX: "SAX reference" } },
+      body
+    );
+    const doc = await makeRSDoc(ops);
+    const a = doc.querySelector("#t1 > a");
+    expect(a).toBeTruthy();
+    expect(a.getAttribute("href")).toBeNull();
+    const warning = doc.respec.warnings.find(w =>
+      w.message.includes('Couldn\'t find a match for "SAX#frag"')
+    );
+    expect(warning).toBeTruthy();
+  });
+
+  it("warns instead of throwing when a biblio entry with a blank href is cited with a fragment", async () => {
+    const body = `<p id="t1"><a data-cite="BLANK#frag">blank</a></p>`;
+    const ops = makeStandardOps(
+      { localBiblio: { BLANK: { title: "Blank", href: "   " } } },
+      body
+    );
+    const doc = await makeRSDoc(ops);
+    expect(doc.querySelector("#t1 > a").getAttribute("href")).toBeNull();
+    const warning = doc.respec.warnings.find(w =>
+      w.message.includes('Couldn\'t find a match for "BLANK#frag"')
+    );
+    expect(warning).toBeTruthy();
+  });
+
   it("Adds title to a reference when inline-link is empty normative reference", async () => {
     const body = `
       <section>

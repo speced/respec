@@ -49,14 +49,18 @@ async function getLinkProps(citeDetails) {
     if (!entry) {
       return null;
     }
-    href = entry.href ?? "";
-    title = entry.title;
+    // A plain string entry (local biblio) has no link or title of its own.
+    const data = typeof entry === "string" ? null : entry;
+    href = data?.href ?? "";
+    title = data?.title ?? "";
   }
 
   if (canonicalHref) {
     // Xref gave us a canonical link, so let's use that.
     href = canonicalHref;
   } else {
+    // A URL-less entry has no base to resolve a path or fragment against.
+    if (!href.trim() && (path || frag)) return null;
     if (path) {
       // See: https://github.com/speced/respec/issues/1856#issuecomment-429579475
       const relPath = path.startsWith("/") ? `.${path}` : path;

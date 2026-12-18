@@ -367,6 +367,53 @@ describe("W3C — Bibliographic References", () => {
     expect(errors[0].message).toContain("must be an array");
     expect(errors[0].hint).toContain('authors: ["Jane Doe"]');
   });
+
+  it("keeps separate string localBiblio entries apart", async () => {
+    const body = `
+      <section id="conformance">
+        <p>[[StrOne]] [[StrTwo]]</p>
+      </section>
+    `;
+    const localBiblio = {
+      StrOne: "First string reference.",
+      StrTwo: "Second string reference.",
+    };
+    const ops = makeStandardOps({ localBiblio }, body);
+    const doc = await makeRSDoc(ops);
+
+    expect(doc.querySelectorAll("#references dt")).toHaveSize(2);
+    expect(doc.querySelector("#bib-strone + dd").textContent).toContain(
+      "First"
+    );
+    expect(doc.querySelector("#bib-strtwo + dd").textContent).toContain(
+      "Second"
+    );
+    for (const id of ["strone", "strtwo"]) {
+      const link = doc.querySelector(`a.bibref[href="#bib-${id}"]`);
+      expect(link).withContext(id).toBeTruthy();
+      expect(link.hasAttribute("title")).withContext(`title ${id}`).toBeFalse();
+    }
+  });
+
+  it("omits the title attribute for an object localBiblio entry without a title", async () => {
+    const body = `
+      <section id="conformance">
+        <p>[[NoTitle]]</p>
+      </section>
+    `;
+    const localBiblio = {
+      NoTitle: {
+        href: "https://example.com/no-title",
+        publisher: "Example Publisher",
+      },
+    };
+    const ops = makeStandardOps({ localBiblio }, body);
+    const doc = await makeRSDoc(ops);
+
+    const link = doc.querySelector('a.bibref[href="#bib-notitle"]');
+    expect(link).toBeTruthy();
+    expect(link.hasAttribute("title")).toBeFalse();
+  });
 });
 
 it("makes sure references section has expected localization text", async () => {

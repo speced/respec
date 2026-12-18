@@ -111,12 +111,12 @@ type ProcessFn = (config: Conf, doc: Document, utils?: unknown) => Promise<void>
 interface Conf {
   authors?: Person[];
   /** Object containing bibliographic data */
-  biblio: Record<string, BiblioData>;
+  biblio: Record<string, BiblioData | string>;
   editors?: Person[];
   formerEditors?: Person[];
   /** Set of informative references */
   informativeReferences: InsensitiveStringSet;
-  localBiblio?: Record<string, BiblioData>;
+  localBiblio?: Record<string, BiblioData | string>;
   /** Set of normative references */
   normativeReferences: InsensitiveStringSet;
   shortName: string;
