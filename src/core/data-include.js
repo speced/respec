@@ -15,6 +15,8 @@ import { restructure } from "./sections.js";
 
 export const name = "core/data-include";
 
+let isMarkdownPage = false;
+
 /**
  * @param {HTMLElement} el
  * @param {string} data
@@ -25,7 +27,12 @@ function fillWithText(el, data, { replace }) {
   const { includeFormat } = el.dataset;
   let fill = data;
   if (includeFormat === "markdown") {
-    fill = markdownToHtml(fill, { inline: false, raw: true });
+    // Mark every code span, then keep only those a later conversion will decode.
+    fill = markdownToHtml(fill, {
+      inline: false,
+      raw: true,
+      inMarkdownSection: true,
+    });
   }
 
   if (includeFormat === "text") {
@@ -36,11 +43,33 @@ function fillWithText(el, data, { replace }) {
 
   if (includeFormat === "markdown") {
     restructure(el);
+    // Check ancestry after restructure, which can unwrap a markdown section.
+    for (const code of el.querySelectorAll("code[data-raw-code]")) {
+      if (!isConvertedAgain(code, el, replace)) {
+        code.removeAttribute("data-raw-code");
+      }
+    }
   }
 
   if (replace) {
     el.replaceWith(...el.childNodes);
   }
+}
+
+/**
+ * True when markdown.js converts `node` again after the include is in the page.
+ * A replaced include is removed, so its own data-format must not count.
+ * @param {Element} node
+ * @param {HTMLElement} el
+ * @param {boolean} replace
+ */
+function isConvertedAgain(node, el, replace) {
+  const selector = "[data-format='markdown']";
+  let section = node.closest(selector);
+  if (replace && section === el) {
+    section = el.parentElement?.closest(selector) ?? null;
+  }
+  return !!section || isMarkdownPage;
 }
 
 /**
@@ -75,7 +104,9 @@ function removeIncludeAttributes(el) {
   ].forEach(attr => el.removeAttribute(attr));
 }
 
-export async function run() {
+/** @param {Conf} conf */
+export async function run(conf) {
+  isMarkdownPage = conf.format === "markdown";
   await runIncludes(document, 1);
 }
 
