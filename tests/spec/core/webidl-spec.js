@@ -1048,6 +1048,895 @@ enum EnumBasic {
       );
       expect(doc.getElementById("idl-def-enumbasic")).toBeTruthy();
     });
+
+    const renderBody = body => makeRSDoc(makeStandardOps(null, body));
+    const findStandardDfns = doc =>
+      [...doc.querySelectorAll("dfn")].filter(dfn =>
+        dfn.textContent.includes("standard")
+      );
+    const standardMessages = doc =>
+      [...doc.respec.errors, ...doc.respec.warnings].filter(({ message }) =>
+        message.includes("standard")
+      );
+    const idlDefines = (doc, id) =>
+      doc.getElementById(id).closest("pre.idl") !== null;
+
+    it("links quoted enum value definitions to IDL", async () => {
+      const body = `
+        <pre class="idl">
+          enum QuotedEnum {
+            "alpha",
+            "beta with spaces"
+          };
+        </pre>
+        <p>
+          <dfn data-dfn-for="QuotedEnum" data-dfn-type="enum-value">"alpha"</dfn>
+          <dfn data-dfn-for="QuotedEnum" data-dfn-type="enum-value">"beta with spaces"</dfn>
+        </p>
+        <p id="link-test" data-link-for="QuotedEnum">
+          <a>alpha</a> — <a>beta with spaces</a>
+        </p>
+      `;
+      const doc = await renderBody(body);
+
+      const idlBlock = doc.querySelector("pre.idl code");
+      const linkTest = doc.getElementById("link-test");
+      for (const id of [
+        "dom-quotedenum-alpha",
+        "dom-quotedenum-beta-with-spaces",
+      ]) {
+        expect(doc.getElementById(id))
+          .withContext(`dfn ${id} must exist`)
+          .toBeTruthy();
+        expect(idlBlock.querySelector(`a[href='#${id}']`))
+          .withContext(`IDL block links to ${id}`)
+          .toBeTruthy();
+        expect(linkTest.querySelector(`a[href='#${id}']`))
+          .withContext(`inline link to ${id} resolves`)
+          .toBeTruthy();
+      }
+      expect(doc.getElementById("dom-quotedenum-alpha").dataset.dfnType)
+        .withContext("dfn type must be enum-value")
+        .toBe("enum-value");
+    });
+
+    const quotedEnumContexts = {
+      "bare dfn": `<dfn>"standard"</dfn>`,
+      "ancestor data-dfn-for": `<section data-dfn-for="Foo"><dfn>"standard"</dfn></section>`,
+      "explicit data-dfn-for": `<dfn data-dfn-for="Foo">"standard"</dfn>`,
+      "explicit data-dfn-for and data-dfn-type": `<dfn data-dfn-for="Foo" data-dfn-type="enum-value">"standard"</dfn>`,
+      "ancestor data-dfn-for and data-dfn-type": `<section data-dfn-for="Foo" data-dfn-type="enum-value"><dfn>"standard"</dfn></section>`,
+      "explicit data-dfn-type without data-dfn-for": `<dfn data-dfn-type="enum-value">"standard"</dfn>`,
+    };
+    for (const [name, dfnMarkup] of Object.entries(quotedEnumContexts)) {
+      it(`defines one enum value dfn from a quoted dfn: ${name}`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          ${dfnMarkup}
+          <p id="links"><a data-link-for="Foo">standard</a> {{Foo/"standard"}}</p>
+        `;
+        const doc = await renderBody(body);
+        const standardDfns = findStandardDfns(doc);
+        expect(standardDfns).toHaveSize(1);
+        expect(standardDfns[0].closest("pre.idl")).toBeNull();
+        expect(standardDfns[0].id).toBe("dom-foo-standard");
+        expect(
+          doc.querySelector("pre.idl a[href='#dom-foo-standard']")
+        ).toBeTruthy();
+        expect(
+          doc.querySelectorAll("#links a[href='#dom-foo-standard']")
+        ).toHaveSize(2);
+        expect(standardMessages(doc))
+          .withContext("no error or warning mentions the enum value")
+          .toEqual([]);
+      });
+    }
+
+    it("claims a bare quoted dfn before an enum in a later idl block", async () => {
+      const body = `
+        <pre class="idl">interface Bar {};</pre>
+        <dfn>"standard"</dfn>
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="links"><a data-link-for="Foo">standard</a> {{Foo/"standard"}}</p>
+      `;
+      const doc = await renderBody(body);
+      const standardDfns = findStandardDfns(doc);
+      expect(standardDfns).toHaveSize(1);
+      expect(standardDfns[0].closest("pre.idl")).toBeNull();
+      expect(standardDfns[0].id).toBe("dom-foo-standard");
+      expect(
+        doc.querySelector("pre.idl a[href='#dom-foo-standard']")
+      ).toBeTruthy();
+      expect(
+        doc.querySelectorAll("#links a[href='#dom-foo-standard']")
+      ).toHaveSize(2);
+      expect(standardMessages(doc)).toEqual([]);
+    });
+
+    it("claims a bare quoted empty-string enum dfn", async () => {
+      const body = `
+        <pre class="idl">enum E { "" };</pre>
+        <dfn>""</dfn>
+      `;
+      const doc = await renderBody(body);
+      const emptyDfns = [...doc.querySelectorAll("dfn")].filter(
+        dfn => dfn.textContent === '""'
+      );
+      expect(emptyDfns).toHaveSize(1);
+      expect(emptyDfns[0].closest("pre.idl")).toBeNull();
+      expect(emptyDfns[0].id).toBe("dom-e-the-empty-string");
+      expect(
+        doc.querySelector("pre.idl a[href='#dom-e-the-empty-string']")
+      ).toBeTruthy();
+    });
+
+    it("does not claim a whitespace-padded quoted empty-string dfn", async () => {
+      const body = `
+        <pre class="idl">enum E { "" };</pre>
+        <p id="padded"><dfn> "" </dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const paddedDfn = doc.querySelector("#padded dfn");
+      expect(paddedDfn.dataset.dfnType).toBe("dfn");
+      expect(idlDefines(doc, "dom-e-the-empty-string")).toBeTrue();
+    });
+
+    it("resolves quoted link text to a claimed quoted enum dfn", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <dfn>"standard"</dfn>
+        <p id="links"><a data-link-for="Foo">"standard"</a></p>
+      `;
+      const doc = await renderBody(body);
+      expect(doc.querySelector("#links a").getAttribute("href")).toBe(
+        "#dom-foo-standard"
+      );
+    });
+
+    it("does not link quoted enum values across enums", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" }; enum Bar { "standard" };</pre>
+        <dfn data-dfn-for="Foo" data-dfn-type="enum-value">"standard"</dfn>
+        <p id="links"><a data-link-for="Bar">standard</a></p>
+      `;
+      const doc = await renderBody(body);
+      expect(doc.getElementById("dom-foo-standard").closest("pre.idl"))
+        .withContext("author dfn defines Foo's value")
+        .toBeNull();
+      expect(doc.querySelector("#links a").getAttribute("href")).toBe(
+        "#dom-bar-standard"
+      );
+    });
+
+    it("does not claim a bare quoted dfn when two enums share the value", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" }; enum Bar { "standard" };</pre>
+        <p id="author"><dfn>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).toBe("dfn");
+      expect(authorDfn.dataset.dfnFor).toBeUndefined();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+      expect(idlDefines(doc, "dom-bar-standard")).toBeTrue();
+    });
+
+    it("claims a quoted dfn for the matching ancestor enum when two enums share the value", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" }; enum Bar { "standard" };</pre>
+        <section data-dfn-for="Foo"><dfn>"standard"</dfn></section>
+        <p id="links"><a data-link-for="Bar">standard</a></p>
+      `;
+      const doc = await renderBody(body);
+      expect(
+        doc.getElementById("dom-foo-standard").closest("pre.idl")
+      ).toBeNull();
+      expect(
+        doc.querySelector("pre.idl a[href='#dom-foo-standard']")
+      ).toBeTruthy();
+      expect(idlDefines(doc, "dom-bar-standard")).toBeTrue();
+      expect(doc.querySelector("#links a").getAttribute("href")).toBe(
+        "#dom-bar-standard"
+      );
+    });
+
+    it("keeps the quotes of a dfn that is not an enum value", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="other"><dfn>"quoted"</dfn></p>
+        <p id="links"><a>quoted</a></p>
+      `;
+      const doc = await renderBody(body);
+      const otherDfn = doc.querySelector("#other dfn");
+      expect(otherDfn.textContent).toBe('"quoted"');
+      expect(otherDfn.dataset.dfnType).toBe("dfn");
+      expect(doc.querySelector("#links a").getAttribute("href")).toBeNull();
+    });
+
+    const optOutCases = [
+      {
+        name: "class-typed dfn",
+        markup: `<dfn class="permission">"standard"</dfn>`,
+        expectedType: "permission",
+      },
+      {
+        name: "explicit data-dfn-type='dfn'",
+        markup: `<dfn data-dfn-type="dfn">"standard"</dfn>`,
+        expectedType: "dfn",
+      },
+      {
+        name: "explicit data-lt",
+        markup: `<dfn data-lt="x">"standard"</dfn>`,
+        expectedType: "dfn",
+      },
+      {
+        name: "explicit data-cite",
+        markup: `<dfn data-cite="x">"standard"</dfn>`,
+        expectedType: null,
+      },
+      {
+        name: "explicit empty data-dfn-for",
+        markup: `<section data-dfn-for="Foo"><dfn data-dfn-for="">"standard"</dfn></section>`,
+        expectedType: "dfn",
+      },
+    ];
+    for (const { name, markup, expectedType } of optOutCases) {
+      it(`does not claim a quoted dfn with opt-out: ${name}`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          <div id="author">${markup}</div>
+        `;
+        const doc = await renderBody(body);
+        const authorDfn = doc.querySelector("#author dfn");
+        expect(authorDfn.dataset.dfnType).not.toBe("enum-value");
+        if (expectedType) {
+          expect(authorDfn.dataset.dfnType).toBe(expectedType);
+        }
+        expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+      });
+    }
+
+    for (const [position, markup] of [
+      [
+        "before",
+        `<p id="quoted"><dfn>"standard"</dfn></p><p id="explicit"><dfn data-dfn-for="Foo">standard</dfn></p>`,
+      ],
+      [
+        "after",
+        `<p id="explicit"><dfn data-dfn-for="Foo">standard</dfn></p><p id="quoted"><dfn>"standard"</dfn></p>`,
+      ],
+    ]) {
+      it(`does not claim a bare quoted dfn ${position} an existing explicit enum dfn`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          ${markup}
+        `;
+        const doc = await renderBody(body);
+        const explicitDfn = doc.querySelector("#explicit dfn");
+        const quotedDfn = doc.querySelector("#quoted dfn");
+        expect(explicitDfn.id).toBe("dom-foo-standard");
+        expect(explicitDfn.dataset.dfnType).toBe("enum-value");
+        expect(
+          doc.querySelector("pre.idl a[href='#dom-foo-standard']")
+        ).toBeTruthy();
+        expect(quotedDfn.dataset.dfnType).toBe("dfn");
+        expect(quotedDfn.dataset.dfnFor).toBeUndefined();
+        expect(standardMessages(doc)).toEqual([]);
+      });
+    }
+
+    it("claims both bare quoted dfns when two define the same enum value", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="first"><dfn>"standard"</dfn></p>
+        <p id="second"><dfn>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      expect(doc.querySelector("#first dfn").dataset.dfnType).toBe(
+        "enum-value"
+      );
+      expect(doc.querySelector("#second dfn").dataset.dfnType).toBe(
+        "enum-value"
+      );
+      const messages = [...doc.respec.errors, ...doc.respec.warnings];
+      expect(messages.length).toBeGreaterThan(0);
+    });
+
+    it("is idempotent when re-processing an already claimed quoted enum dfn", async () => {
+      const idl = `<pre class="idl">enum Foo { "standard" };</pre>`;
+      const doc1 = await renderBody(`${idl}<dfn>"standard"</dfn>`);
+      const claimed = doc1.getElementById("dom-foo-standard");
+      const doc2 = await renderBody(`${idl}${claimed.outerHTML}`);
+      const standardDfns = findStandardDfns(doc2);
+      expect(standardDfns).toHaveSize(1);
+      expect(standardDfns[0].closest("pre.idl")).toBeNull();
+      expect(standardDfns[0].id).toBe("dom-foo-standard");
+      expect(standardDfns[0].dataset.dfnType).toBe("enum-value");
+      expect(standardDfns[0].dataset.dfnFor).toBe("Foo");
+      expect(standardDfns[0].dataset.lt).toBe('"standard"|standard');
+      expect(
+        doc2.querySelector("pre.idl a[href='#dom-foo-standard']")
+      ).toBeTruthy();
+      expect(standardMessages(doc2)).toEqual([]);
+    });
+
+    it("does not claim a quoted dfn inside an ancestor data-dfn-for for a non-owning enum", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" }; enum Bar { "other" };</pre>
+        <section id="author" data-dfn-for="Bar"><dfn>"standard"</dfn></section>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).toBe("dfn");
+      expect(authorDfn.dataset.lt).toBeUndefined();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+    });
+
+    it("does not claim a dfn wrapped in non-double-quote characters", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="author"><dfn>'standard'</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).toBe("dfn");
+      expect(authorDfn.dataset.dfnFor).toBeUndefined();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+    });
+
+    it("does not claim a quoted dfn inside del", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <del id="deleted"><dfn>"standard"</dfn></del>
+      `;
+      const doc = await renderBody(body);
+      const deletedDfn = doc.querySelector("#deleted dfn");
+      expect(deletedDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(deletedDfn.dataset.dfnFor).toBeUndefined();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+    });
+
+    it("does not claim a quoted dfn inside an unparseable pre.idl or pre.webidl", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" }; enum Bar { "other" };</pre>
+        <pre class="idl nohighlight" id="broken-idl">not valid idl <dfn>"standard"</dfn></pre>
+        <pre class="webidl nohighlight" id="broken-webidl">not valid idl <dfn>"other"</dfn></pre>
+      `;
+      const doc = await renderBody(body);
+      const idlDfn = doc.querySelector("#broken-idl dfn");
+      const webidlDfn = doc.querySelector("#broken-webidl dfn");
+      expect(idlDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(idlDfn.dataset.dfnFor).toBeUndefined();
+      expect(webidlDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(webidlDfn.dataset.dfnFor).toBeUndefined();
+      expect(
+        doc.getElementById("dom-foo-standard").closest("#broken-idl")
+      ).toBeNull();
+      expect(
+        doc.getElementById("dom-bar-other").closest("#broken-webidl")
+      ).toBeNull();
+    });
+
+    it("does not claim a quoted dfn with data-lt-nodefault and no data-lt", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="author"><dfn data-lt-nodefault>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(authorDfn.dataset.dfnFor).toBeUndefined();
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+    });
+
+    for (const [name, attrs] of [
+      ["data-cite", 'data-cite="x"'],
+      ["foreign data-lt", 'data-lt="other"'],
+    ]) {
+      it(`does not let an enum-value dfn with ${name} replace the IDL definition`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          <p id="author"><dfn data-dfn-for="Foo" data-dfn-type="enum-value" ${attrs}>"standard"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+      });
+    }
+
+    it("does not claim a nodefault dfn whose data-lt lacks the unquoted key", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="author"><dfn data-lt-nodefault data-lt='"standard"'>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(idlDefines(doc, "dom-foo-standard")).toBeTrue();
+    });
+
+    it("claims a bare quoted dfn next to a concept-typed dfn of the same word", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p><dfn data-dfn-for="Foo" data-dfn-type="dfn">standard</dfn></p>
+        <p id="author"><dfn>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).toBe("enum-value");
+      expect(idlDefines(doc, "dom-foo-standard")).toBeFalse();
+    });
+
+    it("claims a quoted empty-string dfn with an explicit data-lt", async () => {
+      const body = `
+        <pre class="idl">enum E { "" };</pre>
+        <p id="author"><dfn data-lt='""'>""</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#author dfn");
+      expect(authorDfn.dataset.dfnType).toBe("enum-value");
+      expect(idlDefines(doc, "dom-e-the-empty-string")).toBeFalse();
+      expect(
+        doc.querySelector("pre.idl a[href='#dom-e-the-empty-string']")
+      ).toBeTruthy();
+    });
+
+    it("keeps the whitespace inside a quoted enum value", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "beta  with spaces", "beta with spaces" };</pre>
+        <p id="double"><dfn>"beta  with spaces"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const authorDfn = doc.querySelector("#double dfn");
+      expect(authorDfn.dataset.dfnType).toBe("enum-value");
+      expect(authorDfn.dataset.dfnFor).toBe("Foo");
+      const doubleLink = [
+        ...doc.querySelectorAll("pre.idl .idlEnumItem a"),
+      ].filter(a => a.textContent === "beta  with spaces");
+      expect(doubleLink).toHaveSize(1);
+      expect(doubleLink[0].getAttribute("href")).toBe(`#${authorDfn.id}`);
+      const singleLink = [
+        ...doc.querySelectorAll("pre.idl .idlEnumItem a"),
+      ].filter(a => a.textContent === "beta with spaces");
+      expect(singleLink).toHaveSize(0);
+    });
+
+    for (const [kind, ODD] of [
+      ["a non-breaking space", "a\u00a0b"],
+      ["two plain spaces", "a  b"],
+    ]) {
+      describe(`values that differ only by whitespace kind: ${kind}`, () => {
+        const PLAIN = "a b";
+        const idl = `<pre class="idl">enum Foo { "${PLAIN}", "${ODD}" };</pre>`;
+        const linkFor = (doc, value) =>
+          [...doc.querySelectorAll("pre.idl .idlEnumItem a")].find(
+            a => a.textContent === value
+          );
+        const expectOnlyClaims = (doc, dfn, value, otherValue) => {
+          expect(dfn.dataset.dfnType).toBe("enum-value");
+          expect(linkFor(doc, value).getAttribute("href")).toBe(`#${dfn.id}`);
+          const otherItem = [
+            ...doc.querySelectorAll("pre.idl .idlEnumItem"),
+          ].find(item => item.textContent === `"${otherValue}"`);
+          expect(otherItem.querySelector(`a[href="#${dfn.id}"]`)).toBeNull();
+          expect(otherItem.querySelector("dfn, a")).not.toBeNull();
+        };
+
+        it("keeps the odd-whitespace dfn on its own value when re-processed", async () => {
+          const doc1 = await renderBody(`${idl}<dfn id="x">"${ODD}"</dfn>`);
+          expectOnlyClaims(doc1, doc1.getElementById("x"), ODD, PLAIN);
+          const doc2 = await renderBody(
+            `${idl}${doc1.getElementById("x").outerHTML}`
+          );
+          const dfn = doc2.getElementById("x");
+          expect(dfn.dataset.lt).toBe(ODD);
+          expectOnlyClaims(doc2, dfn, ODD, PLAIN);
+        });
+
+        it("keeps the single-space dfn on its own value when re-processed", async () => {
+          const doc1 = await renderBody(`${idl}<dfn id="x">"${PLAIN}"</dfn>`);
+          expectOnlyClaims(doc1, doc1.getElementById("x"), PLAIN, ODD);
+          const doc2 = await renderBody(
+            `${idl}${doc1.getElementById("x").outerHTML}`
+          );
+          expectOnlyClaims(doc2, doc2.getElementById("x"), PLAIN, ODD);
+        });
+
+        for (const [name, value, otherValue] of [
+          ["the odd-whitespace value", ODD, PLAIN],
+          ["the single-space value", PLAIN, ODD],
+        ]) {
+          it(`keeps an explicit data-lt with ${name} on its own value`, async () => {
+            const doc = await renderBody(
+              `${idl}<dfn id="x" data-lt="${value}">"${value}"</dfn>`
+            );
+            expectOnlyClaims(doc, doc.getElementById("x"), value, otherValue);
+          });
+        }
+
+        it("claims the enum that owns the exact value, not the one owning its collapsed form", async () => {
+          const doc = await renderBody(`
+          <pre class="idl">
+            enum Exact { "${ODD}" };
+            enum Normalized { "${PLAIN}" };
+          </pre>
+          <dfn id="x">"${ODD}"</dfn>
+        `);
+          const dfn = doc.getElementById("x");
+          expect(dfn.dataset.dfnType).toBe("enum-value");
+          expect(dfn.dataset.dfnFor).toBe("Exact");
+          expect(linkFor(doc, ODD).getAttribute("href")).toBe(`#${dfn.id}`);
+          expect(
+            doc.querySelectorAll(`pre.idl a[href="#${dfn.id}"]`)
+          ).toHaveSize(1);
+        });
+        // Plain spaces are never collapsed, so only other whitespace falls back.
+        if (ODD.includes("\u00a0")) {
+          it("claims the scoped enum by its collapsed value when another enum owns the exact text", async () => {
+            const doc = await renderBody(`
+          <pre class="idl">
+            enum Exact { "${ODD}" };
+            enum Normalized { "${PLAIN}" };
+          </pre>
+          <dfn id="x" data-dfn-for="Normalized">"${ODD}"</dfn>
+        `);
+            const dfn = doc.getElementById("x");
+            expect(dfn.dataset.dfnType).toBe("enum-value");
+            expect(dfn.dataset.dfnFor).toBe("Normalized");
+            expect(linkFor(doc, PLAIN).getAttribute("href")).toBe(`#${dfn.id}`);
+          });
+        }
+
+        it("drops the collapsed data-lt alias when it is not an enum value", async () => {
+          const doc = await renderBody(`
+          <pre class="idl">enum Foo { "${ODD}" };</pre>
+          <dfn id="plain">${PLAIN}</dfn>
+          <dfn id="x" data-lt="${ODD}">"${ODD}"</dfn>
+          <a id="ref">${PLAIN}</a>
+        `);
+          const dfn = doc.getElementById("x");
+          expect(dfn.dataset.dfnType).toBe("enum-value");
+          expect(dfn.dataset.lt.split("|")).not.toContain(PLAIN);
+          expect(doc.getElementById("ref").getAttribute("href")).toBe("#plain");
+        });
+
+        for (const [order, markup] of [
+          [
+            "scoped first",
+            `<dfn id="odd" data-dfn-type="enum-value" data-dfn-for="Foo">"${ODD}"</dfn><dfn id="plain">"${PLAIN}"</dfn>`,
+          ],
+          [
+            "bare first",
+            `<dfn id="plain">"${PLAIN}"</dfn><dfn id="odd" data-dfn-type="enum-value" data-dfn-for="Foo">"${ODD}"</dfn>`,
+          ],
+        ]) {
+          it(`claims a bare dfn for its own value next to a pre-typed scoped dfn for the other (${order})`, async () => {
+            const doc = await renderBody(`${idl}${markup}`);
+            const odd = doc.getElementById("odd");
+            const plain = doc.getElementById("plain");
+            expect(plain.dataset.dfnType).toBe("enum-value");
+            expect(plain.dataset.dfnFor).toBe("Foo");
+            expect(
+              doc.respec.errors.filter(e => e.message.includes("Duplicate"))
+            ).toHaveSize(0);
+            expect(linkFor(doc, PLAIN).getAttribute("href")).toBe("#plain");
+            expect(linkFor(doc, ODD).getAttribute("href")).toBe("#odd");
+            expect(
+              doc.querySelectorAll("pre.idl dfn[data-dfn-type='enum-value']")
+            ).toHaveSize(0);
+            expect(odd.dataset.lt.split("|")).not.toContain(PLAIN);
+          });
+        }
+      });
+    }
+
+    it("keeps data-local-lt links on a claimed quoted enum dfn", async () => {
+      const doc = await renderBody(`
+        <pre class="idl">enum Foo { "bar" };</pre>
+        <dfn id="x" data-local-lt="baz">"bar"</dfn>
+        <a id="ref" data-link-type="enum-value" data-link-for="Foo">baz</a>
+      `);
+      expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+      expect(doc.getElementById("ref").getAttribute("href")).toBe("#x");
+    });
+
+    it("keeps a data-local-lt equal to the collapsed value of a claimed dfn", async () => {
+      const doc = await renderBody(`
+        <pre class="idl">enum Foo { "a\u00a0b" };</pre>
+        <dfn id="x" data-local-lt="a b">"a\u00a0b"</dfn>
+        <a id="ref" data-link-type="enum-value" data-link-for="Foo">a b</a>
+      `);
+      expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+      expect(doc.getElementById("ref").getAttribute("href")).toBe("#x");
+    });
+
+    describe("collapsed quoted alias of a non-breaking-space value", () => {
+      const quotedLink = `<a id="ref" data-link-type="enum-value" data-link-for="Foo">"a b"</a>`;
+
+      it("keeps links to the exact and collapsed quoted text working when no enum has the collapsed value", async () => {
+        for (const text of ["a\u00a0b", "a b"]) {
+          const doc = await renderBody(`
+            <pre class="idl">enum Foo { "a\u00a0b" };</pre>
+            <dfn id="x">"a\u00a0b"</dfn>
+            <a id="ref" data-link-for="Foo">"${text}"</a>
+          `);
+          expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+          expect(doc.getElementById("ref").getAttribute("href")).toBe("#x");
+        }
+      });
+
+      it("keeps the registrations of two scoped dfns that carry the same odd value", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="o1" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          <dfn id="o2" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          ${quotedLink}
+        `);
+        expect(doc.getElementById("o1").dataset.lt.split("|")).toContain(
+          '"a b"'
+        );
+        expect(doc.getElementById("o2").dataset.lt.split("|")).toContain(
+          '"a b"'
+        );
+        expect(doc.getElementById("ref").getAttribute("href")).toBe("#o1");
+      });
+
+      it("keeps the registrations of a scoped dfn blocked by an explicit definition", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="o1" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          <dfn id="o2" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          ${quotedLink}
+        `);
+        expect(doc.getElementById("o2").dataset.dfnType).toBe("dfn");
+        expect(doc.getElementById("ref").getAttribute("href")).toBe("#o2");
+      });
+
+      it("leaves a bare plain dfn alone while a rejected scoped dfn still holds its alias", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="o1" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a\u00a0b">"a\u00a0b"</dfn>
+          <dfn id="o2" data-dfn-type="enum-value" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          <dfn id="plain">"a b"</dfn>
+          <a id="ref">"a b"</a>
+        `);
+        expect(doc.getElementById("plain").dataset.dfnType).not.toBe(
+          "enum-value"
+        );
+        expect(doc.getElementById("ref").getAttribute("href")).toBe("#plain");
+      });
+
+      it("claims a scoped dfn for a plain value next to a scoped dfn for the odd value", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>
+          <dfn id="odd" data-dfn-type="enum-value" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          <dfn id="plain" data-dfn-for="Foo">"a b"</dfn>
+        `);
+        expect(doc.getElementById("plain").dataset.dfnType).toBe("enum-value");
+      });
+
+      it("keeps the quoted alias and its scoped links when only another enum has the collapsed value", async () => {
+        const doc = await renderBody(`
+          <pre class="idl">enum Foo { "a\u00a0b" }; enum Bar { "a b" };</pre>
+          <dfn id="x" data-dfn-for="Foo">"a\u00a0b"</dfn>
+          <a id="r1" data-link-for="Foo">"a b"</a>
+          <a id="r2" data-link-for="Foo">"a\u00a0b"</a>
+        `);
+        expect(doc.getElementById("x").dataset.dfnType).toBe("enum-value");
+        expect(doc.getElementById("r1").getAttribute("href")).toBe("#x");
+        expect(doc.getElementById("r2").getAttribute("href")).toBe("#x");
+      });
+
+      it("honors data-local-lt for the quoted alias alone", async () => {
+        const idl = `<pre class="idl">enum Foo { "a b", "a\u00a0b" };</pre>`;
+        const withLocalLt = await renderBody(
+          `${idl}<dfn id="x" data-local-lt='"a b"'>"a\u00a0b"</dfn>${quotedLink}`
+        );
+        expect(withLocalLt.getElementById("ref").getAttribute("href")).toBe(
+          "#x"
+        );
+        const without = await renderBody(
+          `${idl}<dfn id="x">"a\u00a0b"</dfn>${quotedLink}`
+        );
+        expect(without.getElementById("ref").getAttribute("href")).not.toBe(
+          "#x"
+        );
+      });
+    });
+
+    it("resolves the collapsed value to a pre-typed enum-value dfn with a wrapped data-lt", async () => {
+      const doc = await renderBody(`
+        <pre class="idl">enum Foo { "a b" };</pre>
+        <dfn id="x" data-dfn-type="enum-value" data-dfn-for="Foo" data-lt="a&#10;b">"a&#10;b"</dfn>
+      `);
+      const link = [...doc.querySelectorAll("pre.idl .idlEnumItem a")].find(
+        a => a.textContent === "a b"
+      );
+      expect(link.getAttribute("href")).toBe("#x");
+    });
+
+    for (const [name, markup] of [
+      ["a line break", '<dfn>"beta\n     with spaces"</dfn>'],
+      ["a tab", '<dfn>"beta\t\twith spaces"</dfn>'],
+      [
+        "a line break and indentation",
+        '<dfn data-dfn-for="Foo">"beta \n   with spaces"</dfn>',
+      ],
+    ]) {
+      it(`claims a quoted dfn wrapped with ${name} for a single-space value`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "beta with spaces" };</pre>
+          <p id="author">${markup}</p>
+        `;
+        const doc = await renderBody(body);
+        const authorDfn = doc.querySelector("#author dfn");
+        expect(authorDfn.dataset.dfnType).toBe("enum-value");
+        const links = [
+          ...doc.querySelectorAll("pre.idl .idlEnumItem a"),
+        ].filter(a => a.textContent === "beta with spaces");
+        expect(links).toHaveSize(1);
+        expect(links[0].getAttribute("href")).toBe(`#${authorDfn.id}`);
+        expect(idlDefines(doc, authorDfn.id)).toBeFalse();
+      });
+    }
+
+    for (const [name, markup] of [
+      ["a non-breaking space", '<dfn>"beta&nbsp;with spaces"</dfn>'],
+      ["an em space", '<dfn>"beta&emsp;with spaces"</dfn>'],
+      [
+        "a non-breaking space between spaces",
+        '<dfn>"beta &nbsp; with spaces"</dfn>',
+      ],
+    ]) {
+      it(`claims a quoted dfn with ${name} for a single-space value`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "beta with spaces" };</pre>
+          <p id="author">${markup}</p>
+        `;
+        const doc = await renderBody(body);
+        const authorDfn = doc.querySelector("#author dfn");
+        expect(authorDfn.dataset.dfnType).toBe("enum-value");
+        expect(idlDefines(doc, authorDfn.id)).toBeFalse();
+      });
+    }
+
+    for (const [name, attrs] of [
+      ["data-lt and data-lt-nodefault", "data-lt-nodefault"],
+      ["only data-lt", ""],
+    ]) {
+      it(`does not claim a dfn for a padded value when data-lt is trimmed: ${name}`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { " bar" };</pre>
+          <p id="author"><dfn data-lt="bar" ${attrs}>" bar"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        expect(doc.querySelector("#author dfn").dataset.dfnType).toBe("dfn");
+      });
+    }
+
+    for (const [name, attrs] of [
+      ["data-lt and data-lt-nodefault", "data-lt-nodefault"],
+      ["only data-lt", ""],
+    ]) {
+      it(`claims a double-space dfn whose data-lt keeps both spaces: ${name}`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "a  b" };</pre>
+          <p id="author"><dfn data-lt="a  b" ${attrs}>"a  b"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        expect(doc.querySelector("#author dfn").dataset.dfnType).toBe(
+          "enum-value"
+        );
+        expect(
+          idlDefines(doc, doc.querySelector("#author dfn").id)
+        ).toBeFalse();
+      });
+    }
+
+    for (const [name, dotted] of [
+      [
+        "scoped to another enum",
+        '<dfn data-dfn-for="Other">Foo.standard</dfn>',
+      ],
+      ["in lowercase", "<dfn>foo.standard</dfn>"],
+    ]) {
+      it(`follows findDfn and keeps a dotted dfn ${name} ahead of a bare quoted dfn`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          <p id="dotted">${dotted}</p>
+          <p id="quoted"><dfn>"standard"</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        const dottedDfn = doc.querySelector("#dotted dfn");
+        expect(
+          doc.querySelector(`pre.idl a[href='#${dottedDfn.id}']`)
+        ).toBeTruthy();
+        expect(doc.querySelector("#quoted dfn").dataset.dfnType).toBe("dfn");
+      });
+    }
+
+    it("does not claim a double-space quoted dfn for a single-space value", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "beta with spaces" };</pre>
+        <p id="author"><dfn>"beta  with spaces"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      expect(doc.querySelector("#author dfn").dataset.dfnType).toBe("dfn");
+      expect(
+        doc.querySelector("pre.idl dfn[data-dfn-type='enum-value']")
+      ).toBeTruthy();
+    });
+
+    it("keeps an explicit scoped quoted dfn ahead of a dotted dfn", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="dotted"><dfn>Foo.standard</dfn></p>
+        <p id="scoped"><dfn data-dfn-for="Foo">"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const scopedDfn = doc.querySelector("#scoped dfn");
+      expect(scopedDfn.dataset.dfnType).toBe("enum-value");
+      expect(
+        doc.querySelector(`pre.idl a[href='#${scopedDfn.id}']`)
+      ).toBeTruthy();
+    });
+
+    for (const [name, attrs] of [
+      ["data-lt and data-lt-nodefault", 'data-lt=" " data-lt-nodefault'],
+      ["data-lt", 'data-lt=" "'],
+    ]) {
+      it(`does not claim a whitespace-only quoted dfn with ${name}`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { " " };</pre>
+          <p id="author"><dfn ${attrs}>" "</dfn></p>
+        `;
+        const doc = await renderBody(body);
+        expect(doc.querySelector("#author dfn").dataset.dfnType).toBe("dfn");
+      });
+    }
+
+    it("keeps an existing dotted dfn ahead of a bare quoted dfn", async () => {
+      const body = `
+        <pre class="idl">enum Foo { "standard" };</pre>
+        <p id="dotted"><dfn>Foo.standard</dfn></p>
+        <p id="quoted"><dfn>"standard"</dfn></p>
+      `;
+      const doc = await renderBody(body);
+      const dottedDfn = doc.querySelector("#dotted dfn");
+      const quotedDfn = doc.querySelector("#quoted dfn");
+      expect(
+        doc.querySelector(`pre.idl a[href='#${dottedDfn.id}']`)
+      ).toBeTruthy();
+      expect(quotedDfn.id).not.toBe(dottedDfn.id);
+      expect(quotedDfn.dataset.dfnType).not.toBe("enum-value");
+      expect(standardMessages(doc)).toEqual([]);
+    });
+
+    for (const [position, markup] of [
+      [
+        "before",
+        `<p id="quoted"><dfn>"standard"</dfn></p><p id="explicit"><dfn data-dfn-for="Foo">"standard"</dfn></p>`,
+      ],
+      [
+        "after",
+        `<p id="explicit"><dfn data-dfn-for="Foo">"standard"</dfn></p><p id="quoted"><dfn>"standard"</dfn></p>`,
+      ],
+    ]) {
+      it(`does not claim a bare quoted dfn ${position} a scoped quoted dfn`, async () => {
+        const body = `
+          <pre class="idl">enum Foo { "standard" };</pre>
+          ${markup}
+        `;
+        const doc = await renderBody(body);
+        const explicitDfn = doc.querySelector("#explicit dfn");
+        const quotedDfn = doc.querySelector("#quoted dfn");
+        expect(explicitDfn.dataset.dfnType).toBe("enum-value");
+        expect(
+          doc.querySelector(`pre.idl a[href='#${explicitDfn.id}']`)
+        ).toBeTruthy();
+        expect(quotedDfn.dataset.dfnType).not.toBe("enum-value");
+        expect(standardMessages(doc)).toEqual([]);
+      });
+    }
   });
 
   it("should handle enumeration value definitions", () => {
@@ -1958,5 +2847,202 @@ callback CallBack = Z? (X x, optional Y y, /*trivia*/ optional Z z);
     expect(enumDfn).toBeTruthy();
     expect(dictDfn.dataset.dfnFor).toBe("");
     expect(enumDfn.dataset.dfnFor).toBe("");
+  });
+
+  describe("enum value whitespace warning", () => {
+    const renderBody = body => makeRSDoc(makeStandardOps(null, body));
+    const whitespaceWarnings = doc =>
+      doc.respec.warnings.filter(({ message }) =>
+        message.includes("contains whitespace")
+      );
+
+    it("warns once with a dashed lowercase hint and pre.idl element when an enum value contains spaces", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "beta with spaces" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      const [warning] = warnings;
+      expect(warning.message).toContain("beta with spaces");
+      expect(warning.message).toContain("contains whitespace");
+      expect(warning.hint).toContain("beta-with-spaces");
+      expect(warning.elements).toContain(doc.querySelector("pre.idl"));
+    });
+
+    it("warns when an enum value contains a non-breaking space or tab", async () => {
+      const nbspDoc = await renderBody(
+        `<pre class="idl">enum Foo { "non\u00a0breaking" };</pre>`
+      );
+      const nbspWarnings = whitespaceWarnings(nbspDoc);
+      expect(nbspWarnings.length).toBe(1);
+      expect(nbspWarnings[0].message).toContain("non\u00a0breaking");
+
+      const tabDoc = await renderBody(
+        `<pre class="idl">enum Foo { "with\ttab" };</pre>`
+      );
+      const tabWarnings = whitespaceWarnings(tabDoc);
+      expect(tabWarnings.length).toBe(1);
+      expect(tabWarnings[0].message).toContain("with\ttab");
+    });
+
+    it("emits two warnings when one enum has two values with whitespace", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "first value", "second value" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(2);
+      expect(warnings[0].message).toContain("first value");
+      expect(warnings[1].message).toContain("second value");
+    });
+
+    it("does not warn for lowercase dashed values or the empty string", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "no-cors", "" };</pre>`
+      );
+      expect(whitespaceWarnings(doc).length).toBe(0);
+    });
+
+    it("still emits one warning when a dfn claims the enum value", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "beta with spaces" };</pre>
+        <dfn data-dfn-for="Foo" data-dfn-type="enum-value">"beta with spaces"</dfn>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].message).toContain("beta with spaces");
+    });
+
+    it("leaves out the example when the value is only whitespace", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { " ", "ok" };</pre>`
+      );
+      const warnings = doc.respec.warnings.filter(
+        ({ plugin }) => plugin === "core/webidl"
+      );
+      expect(warnings.length).toBe(1);
+      const [warning] = warnings;
+      expect(warning.message).toContain("contains whitespace");
+      expect(warning.hint).not.toContain("for example");
+      expect(warning.hint).toContain(
+        "WebIDL strongly suggests lowercase enum values with dashes between words"
+      );
+    });
+
+    it("suggests one dash for a run of dashes between words", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "foo - bar" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"foo-bar"');
+    });
+
+    it("removes a zero-width space from the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "a\u200b b" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"a-b"');
+    });
+
+    it("keeps an uppercase acronym together in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum Foo { "iOS app", "macOS app" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(2);
+      expect(warnings[0].hint).toContain('"ios-app"');
+      expect(warnings[1].hint).toContain('"macos-app"');
+    });
+
+    it("leaves out the example when the suggestion equals another value in the same enum", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo-bar", "foo bar" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).not.toContain("for example");
+      expect(warnings[0].hint).toContain(
+        "WebIDL strongly suggests lowercase enum values with dashes between words"
+      );
+    });
+
+    it("leaves out the example when the value has only punctuation and whitespace", async () => {
+      const doc = await renderBody(`<pre class="idl">enum E { " ! " };</pre>`);
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).not.toContain("for example");
+    });
+
+    it("keeps brand-style capitals together in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "JavaScript mode", "ok" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"javascript-mode"');
+    });
+
+    it("keeps punctuation inside words in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "c++ mode", "don't care" };</pre>`
+      );
+      const cppWarning = whitespaceWarnings(doc).find(({ message }) =>
+        message.includes('"c++ mode"')
+      );
+      expect(cppWarning).toBeDefined();
+      expect(cppWarning.hint).toContain('"c++-mode"');
+      const dontWarning = whitespaceWarnings(doc).find(({ message }) =>
+        message.includes('"don\'t care"')
+      );
+      expect(dontWarning).toBeDefined();
+      expect(dontWarning.hint).toContain('"don\'t-care"');
+    });
+
+    it("keeps a zero-width non-joiner inside a word in the suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo\u200cbar baz" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"foo\u200cbar-baz"');
+    });
+
+    it("treats a byte order mark as a word separator", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo\ufeffbar", "ok" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"foo-bar"');
+    });
+
+    it("keeps leading dashes that belong to the word", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "--verbose mode" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(1);
+      expect(warnings[0].hint).toContain('"--verbose-mode"');
+    });
+
+    it("omits the example when two values give the same suggestion", async () => {
+      const doc = await renderBody(
+        `<pre class="idl">enum E { "foo bar", "foo  bar" };</pre>`
+      );
+      const warnings = whitespaceWarnings(doc);
+      expect(warnings.length).toBe(2);
+      const single = warnings.find(({ message }) =>
+        message.includes('"foo bar"')
+      );
+      const double = warnings.find(({ message }) =>
+        message.includes('"foo  bar"')
+      );
+      expect(single).toBeDefined();
+      expect(double).toBeDefined();
+      expect(single.hint).not.toContain("for example");
+      expect(double.hint).not.toContain("for example");
+    });
   });
 });

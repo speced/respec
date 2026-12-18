@@ -7,17 +7,21 @@
 import {
   addHashId,
   docLink,
+  getDfnTitles,
+  getQuotedEnumValue,
+  norm,
+  setDfnLt,
   showError,
   showWarning,
   wrapInner,
   xmlEscape,
 } from "./utils.js";
 import { decorateDfn, findDfn } from "./dfn-finder.js";
+import { definitionMap, registerDefinition } from "./dfn-map.js";
 import { html, webidl2 } from "./import-maps.js";
 import { createCopyButton } from "./clipboard.js";
 import css from "../styles/webidl.css.js";
 import { insertStyle } from "./insert-style.js";
-import { registerDefinition } from "./dfn-map.js";
 
 export const name = "core/webidl";
 const pluginName = name;
@@ -343,10 +347,9 @@ const topLevelIdlTypes = [
  * @param {Element} idlElement
  * @param {number} index
  */
-function renderWebIDL(idlElement, index) {
-  let parse;
+function parseWebIDL(idlElement, index) {
   try {
-    parse = webidl2.parse(idlElement.textContent, {
+    return webidl2.parse(idlElement.textContent, {
       sourceName: String(index),
     });
   } catch (e) {
@@ -357,8 +360,225 @@ function renderWebIDL(idlElement, index) {
       elements: [idlElement],
     });
     // Skip this <pre> and move on to the next one.
-    return [];
+    return null;
   }
+}
+
+/**
+ * dfn.js collapses odd whitespace, so a dfn for "a\u00a0b" is also registered
+ * as "a b" and '"a b"'. The unquoted alias goes, as does the quoted one when
+ * "a b" is also a value of the same enum; data-local-lt can keep either.
+ * Otherwise the quoted alias stays, because links normalize "a\u00a0b" to it.
+ * @param {HTMLElement} dfn
+ * @param {string} value
+ * @param {string} targetEnum
+ * @param {Map<string, Set<string>>} owners
+ */
+function collapsedAliases(dfn, value, targetEnum, owners) {
+  const collapsed = norm(value);
+  if (collapsed === value) return [];
+  const localLts = (dfn.dataset.localLt || "").split("|").map(norm);
+  const aliases = [collapsed];
+  if (owners.get(collapsed)?.has(targetEnum)) aliases.push(`"${collapsed}"`);
+  return aliases.filter(alias => !localLts.includes(alias));
+}
+
+/**
+ * @param {HTMLElement} dfn
+ * @param {string[]} aliases
+ */
+function unregisterAliases(dfn, aliases) {
+  for (const alias of aliases) {
+    const registered = definitionMap.get(alias);
+    registered?.delete(dfn);
+    if (registered && !registered.size) definitionMap.delete(alias);
+  }
+}
+
+/**
+ * Builds a dashed lowercase suggestion from an enum value, keeping punctuation inside words.
+ * @param {string} value
+ * @returns {string}
+ */
+function suggestEnumValue(value) {
+  return value
+    .replace(/[\u00ad\u200b\u2060]/g, "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(word => !/^-+$/.test(word))
+    .join("-");
+}
+
+/**
+ * Warns on WebIDL enum values that contain whitespace.
+ * @param {NodeListOf<HTMLPreElement>} idls
+ * @param {(object[] | null)[]} parsedAsts
+ */
+function warnDiscouragedEnumValues(idls, parsedAsts) {
+  for (const [index, ast] of parsedAsts.entries()) {
+    if (!ast) continue;
+    for (const defn of ast) {
+      if (defn.type !== "enum") continue;
+      const flagged = defn.values
+        .map(({ value }) => value)
+        .filter(value => /\s/.test(value));
+      const suggestions = flagged.map(suggestEnumValue);
+      for (const [position, value] of flagged.entries()) {
+        const msg = `The enum value "${value}" in \`enum ${defn.name}\` contains whitespace.`;
+        const suggested = suggestions[position];
+        const isUnique = suggestions.filter(s => s === suggested).length === 1;
+        const isUsable =
+          /[\p{L}\p{N}]/u.test(suggested) &&
+          isUnique &&
+          !defn.values.some(other => other.value === suggested);
+        const hint = isUsable
+          ? `WebIDL strongly suggests lowercase enum values with dashes between words, for example "${suggested}".`
+          : "WebIDL strongly suggests lowercase enum values with dashes between words.";
+        showWarning(msg, pluginName, { elements: [idls[index]], hint });
+      }
+    }
+  }
+}
+
+/**
+ * @param {(object[] | null)[]} parsedAsts
+ */
+function claimQuotedEnumDfns(parsedAsts) {
+  /** @type {Map<string, Set<string>>} */
+  const owners = new Map();
+  for (const ast of parsedAsts) {
+    if (!ast) continue;
+    for (const defn of ast) {
+      if (defn.type !== "enum") continue;
+      for (const { value } of defn.values) {
+        if (!owners.has(value)) owners.set(value, new Set());
+        owners.get(value)?.add(defn.name);
+      }
+    }
+  }
+  if (!owners.size) return;
+
+  /** @type {{ dfn: HTMLElement, targetEnum: string, value: string, hasFor: boolean }[]} */
+  const candidates = [];
+  for (const dfn of document.querySelectorAll("dfn")) {
+    if (dfn.closest("del, pre.idl, pre.webidl")) continue;
+    // Prefer the exact text: "a\u00a0b" and "a b" can be different values.
+    // Under an explicit data-dfn-for only that enum can own the exact text.
+    const scope = dfn.closest("[data-dfn-for]")?.getAttribute("data-dfn-for");
+    const value = getQuotedEnumValue(dfn, exact =>
+      scope ? Boolean(owners.get(exact)?.has(scope)) : owners.has(exact)
+    );
+    if (value === null) continue;
+
+    const { dfnType } = dfn.dataset;
+    if (dfnType && dfnType !== "enum-value") continue;
+
+    const valueOwners = owners.get(value);
+    if (!valueOwners) continue;
+
+    const closestFor = dfn.closest("[data-dfn-for]");
+    let targetEnum;
+    if (closestFor) {
+      const forName = closestFor.getAttribute("data-dfn-for");
+      if (!forName || !valueOwners.has(forName)) continue;
+      targetEnum = forName;
+    } else {
+      if (valueOwners.size !== 1) continue;
+      [targetEnum] = valueOwners;
+    }
+    candidates.push({ dfn, targetEnum, value, hasFor: Boolean(closestFor) });
+  }
+
+  const candidateOf = new Map(candidates.map(c => [c.dfn, c]));
+  const claimed = new Set();
+  // A claimed odd-whitespace dfn drops its collapsed alias, so that alias
+  // cannot block another value. A rejected one keeps it registered.
+  const isStaleAlias = (other, key) => {
+    const candidate = candidateOf.get(other);
+    return (
+      candidate !== undefined &&
+      claimed.has(candidate) &&
+      collapsedAliases(
+        other,
+        candidate.value,
+        candidate.targetEnum,
+        owners
+      ).includes(key)
+    );
+  };
+
+  const isBlocked = ({ dfn, targetEnum, value, hasFor }) => {
+    const lookupKey = value === "" ? "the-empty-string" : value;
+    const existing = definitionMap.get(lookupKey);
+    if (
+      existing &&
+      [...existing].some(
+        other =>
+          other !== dfn &&
+          // findDfn ignores concept dfns, so they cannot supply the enum value.
+          other.dataset.dfnType !== "dfn" &&
+          !other.closest("pre.idl, pre.webidl") &&
+          !isStaleAlias(other, lookupKey) &&
+          other.closest("[data-dfn-for]")?.getAttribute("data-dfn-for") ===
+            targetEnum
+      )
+    ) {
+      return true;
+    }
+    // findDfn falls back to a unique "Enum.value" dfn, which a bare dfn must
+    // not displace. A scoped dfn already beats that fallback.
+    return (
+      !hasFor && definitionMap.get(`${targetEnum}.${lookupKey}`)?.size === 1
+    );
+  };
+
+  // Collect before mutating definitionMap so multiple candidates for the same
+  // enum all claim and surface the duplicate definition error. Odd-whitespace
+  // values go first: aliases are always collapsed text, so they never equal the
+  // odd text those candidates look up, and the plain values can then see
+  // exactly which aliases will be dropped.
+  const isOdd = ({ value }) => norm(value) !== value;
+  for (const odd of [true, false]) {
+    for (const c of candidates) {
+      if (isOdd(c) === odd && !isBlocked(c)) claimed.add(c);
+    }
+  }
+  const toClaim = candidates.filter(c => claimed.has(c));
+
+  for (const { dfn, targetEnum, value, hasFor } of toClaim) {
+    // A scoped quoted dfn is only registered under its quoted key, so the
+    // checks above miss it. It keeps precedence over a bare one.
+    if (
+      !hasFor &&
+      toClaim.some(
+        other =>
+          other.hasFor &&
+          other.targetEnum === targetEnum &&
+          other.value === value
+      )
+    ) {
+      continue;
+    }
+    dfn.dataset.dfnType = "enum-value";
+    if (!hasFor) {
+      dfn.dataset.dfnFor = targetEnum;
+    }
+    const aliases = collapsedAliases(dfn, value, targetEnum, owners);
+    const titles = getDfnTitles(dfn, value).filter(
+      title => !aliases.includes(title)
+    );
+    unregisterAliases(dfn, aliases);
+    registerDefinition(dfn, titles);
+    setDfnLt(dfn, titles);
+  }
+}
+
+/**
+ * @param {Element} idlElement
+ * @param {object[]} parse
+ */
+function renderWebIDL(idlElement, parse) {
   // we add "idl" as the canonical match, so both "webidl" and "idl" work
   idlElement.classList.add("def", "idl");
   const highlights = webidl2.write(parse, { templates });
@@ -390,7 +610,6 @@ function renderWebIDL(idlElement, index) {
     dataset.cite = ["WEBIDL", ...cites].join(" ");
   }
   addIDLHeader(idlElement);
-  return parse;
 }
 /**
  * Adds a "WebIDL" decorative header/permalink to a block of WebIDL.
@@ -414,7 +633,14 @@ export async function run() {
     before: document.querySelector("head link, head > *:last-child"),
   });
 
-  const astArray = [...idls].map(renderWebIDL);
+  const parsed = [...idls].map(parseWebIDL);
+  claimQuotedEnumDfns(parsed);
+  warnDiscouragedEnumValues(idls, parsed);
+  const astArray = parsed.map((parse, index) => {
+    if (!parse) return [];
+    renderWebIDL(idls[index], parse);
+    return parse;
+  });
   reportPartialDfns(astArray.flat());
 
   const validations = webidl2.validate(astArray);

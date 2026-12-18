@@ -509,10 +509,15 @@ export function getTextNodes(el, exclusions = [], options = { wsNodes: true }) {
  * That attribute is added by this method to `<dfn>` elements, so subsequent
  * calls to this method will return the `data-lt` based list.
  * @param {HTMLElement} elem
+ * @param {string | null} [claimedValue] the enum value the caller claimed for a quoted dfn
  * @returns {String[]} array of title strings
  */
-export function getDfnTitles(elem) {
+export function getDfnTitles(elem, claimedValue) {
   const titleSet = new Set();
+  const enumValue =
+    elem.dataset.dfnType === "enum-value"
+      ? (claimedValue ?? getQuotedEnumValue(elem))
+      : null;
   // data-lt-noDefault avoid using the text content of a definition
   // in the definition list.
   // ltNodefault is === "data-lt-noDefault"... someone screwed up 😖
@@ -522,7 +527,9 @@ export function getDfnTitles(elem) {
     // prefer @data-lt for the list of title aliases
     elem.dataset.lt
       .split("|")
-      .map(item => norm(item))
+      // norm() would collapse a non-breaking space in a claimed enum value
+      // into a plain space, which names a different value.
+      .map(item => (item === enumValue ? item : norm(item)))
       .forEach(item => titleSet.add(item));
   } else if (
     elem.childNodes.length === 1 &&
@@ -536,6 +543,11 @@ export function getDfnTitles(elem) {
   }
 
   titleSet.add(normText);
+
+  // Also register the unquoted form so the IDL block and {{ Enum/"value" }} find <dfn>"value"</dfn>.
+  if (enumValue !== null) {
+    titleSet.add(enumValue === "" ? "the-empty-string" : enumValue);
+  }
   titleSet.delete("");
 
   // We could have done this with @data-lt (as the logic is same), but if
@@ -548,6 +560,58 @@ export function getDfnTitles(elem) {
 
   const titles = [...titleSet];
   return titles;
+}
+
+/**
+ * Returns the unquoted value of a <dfn>"value"</dfn> that may stand for an enum
+ * value, or null when its text, data-cite or data-lt opt it out. The empty
+ * string returns "" and only when the text is exactly '""'.
+ * The exact text wins over its whitespace-collapsed form when isExact accepts
+ * it; by default that means data-lt already lists it.
+ * @param {HTMLElement} dfn
+ * @param {(exactValue: string) => boolean} [isExact]
+ * @returns {string | null}
+ */
+export function getQuotedEnumValue(dfn, isExact) {
+  const quoted = norm(dfn.textContent);
+  if (!/^"[^"]*"$/.test(quoted) || "cite" in dfn.dataset) return null;
+  // Plain spaces inside the quotes stay exact, but any other whitespace
+  // (newline, tab, nbsp...) and its neighbors is one space, as norm() did.
+  const exactValue = dfn.textContent.trim().slice(1, -1);
+  const collapsed = exactValue.replace(/\s*[^\S ]\s*/g, " ");
+  const listedInLt = (/** @type {string} */ lt) =>
+    (dfn.dataset.lt || "").split("|").includes(lt);
+  const value = (isExact ?? listedInLt)(exactValue) ? exactValue : collapsed;
+  // Whitespace outside the quotes (<dfn> "" </dfn>) is not the empty string.
+  if (value === "" && dfn.textContent !== '""') return null;
+  const lookupKey = value === "" ? "the-empty-string" : value;
+  // dfn.js stores data-lt through norm(), so "a  b" arrives as "a b". Accept
+  // that form, but not when edge spaces matter: data-lt "bar" is not " bar".
+  const looseKey = value && value === value.trim() ? norm(value) : value;
+  const lts = dfn.dataset.lt ? dfn.dataset.lt.split("|").map(norm) : [];
+  // The IDL looks up the unquoted key, so data-lt-nodefault needs it in data-lt.
+  if (
+    "ltNodefault" in dfn.dataset &&
+    !lts.includes(lookupKey) &&
+    !(looseKey && lts.includes(looseKey))
+  ) {
+    return null;
+  }
+  const allowedLt = new Set([quoted, lookupKey, value, looseKey]);
+  return lts.every(lt => allowedLt.has(lt)) ? value : null;
+}
+
+/**
+ * Sets data-lt to the titles that differ from the text content and local-lts.
+ * @param {HTMLElement} dfn
+ * @param {string[]} titles result of getDfnTitles(dfn)
+ */
+export function setDfnLt(dfn, titles) {
+  const localLt = (dfn.dataset.localLt || "").split("|").map(norm);
+  const lt = titles.filter(t => !localLt.includes(t));
+  if (lt.length > 1 || titles[0] !== norm(dfn.textContent)) {
+    dfn.dataset.lt = lt.join("|");
+  }
 }
 
 /**
