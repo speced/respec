@@ -1182,6 +1182,35 @@ describe("W3C — Headers", () => {
     });
   });
 
+  describe("charter", () => {
+    it("accepts the charter status with no group", async () => {
+      const ops = makeStandardOps({ specStatus: "charter" });
+      const doc = await makeRSDoc(ops);
+      expect(defaultErrors(doc)).toHaveSize(0);
+      expect(headerErrors(doc)).toHaveSize(0);
+      expect(contains(doc, "#w3c-state", "Charter")).toHaveSize(1);
+    });
+
+    it("keeps the author's status text without the W3C-internal disclaimer", async () => {
+      const ops = makeStandardOps({ specStatus: "charter" });
+      const doc = await makeRSDoc(ops);
+      const sotd = collapsedTextContent(doc.getElementById("sotd"));
+      expect(sotd).toContain("foo");
+      expect(sotd).not.toContain("W3C-internal");
+      expect(sotd).not.toContain("no official standing");
+    });
+
+    for (const group of ["webapps", "wicg", "publishingbg", "tag"]) {
+      it(`still rejects charter when a group (${group}) is set`, async () => {
+        const ops = makeStandardOps({ specStatus: "charter", group });
+        const doc = await makeRSDoc(ops);
+        const errors = defaultErrors(doc);
+        expect(errors).toHaveSize(1);
+        expect(errors[0].message).toContain("can't use");
+      });
+    }
+  });
+
   describe("license configuration", () => {
     it("shows and error when the license is unknown", async () => {
       const ops = makeStandardOps({

@@ -87,7 +87,7 @@ export default (conf, opts) => {
     ${
       conf.isUnofficial
         ? renderIsUnofficial(opts)
-        : conf.isTagFinding
+        : conf.isTagFinding || conf.specStatus === "charter"
           ? opts.additionalContent
           : conf.isNoTrack
             ? renderIsNoTrack(conf, opts)
