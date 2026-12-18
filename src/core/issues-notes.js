@@ -196,6 +196,12 @@ function handleIssues(ins, ghIssues, conf) {
         body = document
           .createRange()
           .createContextualFragment(ghIssue.bodyHTML);
+        if ([...body.querySelectorAll("img[src]")].some(isGitHubUserContent)) {
+          const msg = `Issue #${dataNum} contains images hosted on githubusercontent.com which may be rejected by W3C publication tools.`;
+          const hint =
+            "Write the issue text, with images hosted alongside the spec source, inside the issue block. ReSpec only inserts the GitHub text when the block is empty.";
+          showWarning(msg, name, { hint });
+        }
       }
       div.append(titleParent, body);
     }
@@ -257,6 +263,26 @@ function getIssueType(inno) {
         ? l10n.editors_note
         : l10n.note;
   return { type, displayType, isFeatureAtRisk };
+}
+
+/**
+ * Whether an image is served from githubusercontent.com or one of its
+ * subdomains. Compares the parsed hostname, so a local file name that merely
+ * contains the text does not count and the host's letter case does not matter.
+ * @param {Element} img
+ */
+function isGitHubUserContent(img) {
+  try {
+    const src = img.getAttribute("src") ?? "";
+    // A trailing dot ("example.com.") names the same host.
+    const hostname = new URL(src, document.baseURI).hostname.replace(/\.$/, "");
+    return (
+      hostname === "githubusercontent.com" ||
+      hostname.endsWith(".githubusercontent.com")
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**

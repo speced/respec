@@ -70,6 +70,17 @@ export async function serviceWorkerRedirects() {
 }
 
 /**
+ * Every GitHub-hosted image URL the service worker answered locally since the
+ * last `makeRSDoc` call, so a spec can show the request never left the machine.
+ *
+ * @returns {Promise<string[]>}
+ */
+export async function serviceWorkerBlocked() {
+  const { blocked } = await askServiceWorker({ type: "report" });
+  return blocked;
+}
+
+/**
  * @return {Promise<Document>}
  */
 export async function makeRSDoc(opts, src, style = "") {
