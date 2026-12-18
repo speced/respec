@@ -8,6 +8,7 @@ import {
   bgStatus,
   cgRedesignStatus,
   cgStatus,
+  cgbgStatus,
   isCGSpec,
   recTrackStatus,
   registryTrackStatus,
@@ -195,7 +196,46 @@ function validateStatusForGroup(conf) {
     return;
   }
 
-  switch (groupType) {
+  // When group is an array, groupType becomes an array. Check for heterogeneous
+  // group arrays mixing community/business groups with working/interest groups,
+  // which is disallowed due to incompatible IPR frameworks.
+  let singleGroupType = groupType;
+  if (Array.isArray(groupType)) {
+    const cgbgTypes = new Set(["cg", "bg"]);
+    const wgigTypes = new Set(["wg", "ig"]);
+    const hasCgBg = groupType.some(t => cgbgTypes.has(t));
+    const hasWgIg = groupType.some(t => wgigTypes.has(t));
+    if (hasCgBg && hasWgIg) {
+      const msg = docLink`The ${"[group]"} configuration option mixes Community/Business Groups with Working/Interest Groups.`;
+      const hint =
+        "CGs and BGs operate under the W3C CLA, while WGs and IGs operate under the W3C Patent Policy. They cannot produce joint deliverables. Use separate documents instead.";
+      showError(msg, name, { hint });
+      return;
+    }
+    // Non-mixed arrays with two distinct types must match the union of their side's statuses.
+    if (new Set(groupType).size !== 1) {
+      if (hasCgBg) {
+        const allowed = [...cgbgStatus, "unofficial", "UD"];
+        if (!allowed.includes(specStatus)) {
+          const msg = docLink`W3C Community or Business Group documents can't use \`"${specStatus}"\` for the ${"[specStatus]"} configuration option.`;
+          const supportedStatus = codedJoinOr(cgbgStatus, { quotes: true });
+          const hint = `Please use one of: ${supportedStatus}.`;
+          showError(msg, name, { hint });
+        }
+      } else {
+        const allowed = [...trStatus, "unofficial", "UD", "ED"];
+        if (!allowed.includes(specStatus)) {
+          const msg = docLink`W3C Working or Interest Group documents can't use \`"${specStatus}"\` for the ${"[specStatus]"} configuration option.`;
+          const hint = docLink`Please see ${"[specStatus]"} for appropriate status for W3C Working and Interest Group documents.`;
+          showError(msg, name, { hint });
+        }
+      }
+      return;
+    }
+    singleGroupType = groupType[0];
+  }
+
+  switch (singleGroupType) {
     case "cg": {
       if (
         ![...cgStatus, ...cgRedesignStatus, "unofficial", "UD"].includes(
@@ -223,10 +263,18 @@ function validateStatusForGroup(conf) {
       }
       break;
     }
+    case "ig": {
+      if (![...trStatus, "unofficial", "UD", "ED"].includes(specStatus)) {
+        const msg = docLink`W3C Interest Group documents can't use \`"${specStatus}"\` for the ${"[specStatus]"} configuration option.`;
+        const hint = docLink`Please see ${"[specStatus]"} for appropriate status for W3C Interest Group documents.`;
+        showError(msg, name, { hint });
+      }
+      break;
+    }
     case "wg": {
       if (![...trStatus, "unofficial", "UD", "ED"].includes(specStatus)) {
         const msg = docLink`W3C Working Group documents can't use \`"${specStatus}"\` for the ${"[specStatus]"} configuration option.`;
-        const hint = docLink`Pleas see ${"[specStatus]"} for appropriate status for W3C Working Group documents.`;
+        const hint = docLink`Please see ${"[specStatus]"} for appropriate status for W3C Working Group documents.`;
         showError(msg, name, { hint });
       }
       break;
