@@ -6,6 +6,7 @@ import {
   CaseInsensitiveMap,
   addId,
   docLink,
+  getDfnTitles,
   getIntlData,
   getLinkTargets,
   regExpEscape,
@@ -114,12 +115,18 @@ export async function run(conf) {
   }
 }
 
+/** @type {CaseInsensitiveMap<Map<string, Map<string, HTMLElement>>>} */
+let slashAliases = new CaseInsensitiveMap();
+
 function mapTitleToDfns() {
   /** @type {CaseInsensitiveMap<Map<string, Map<string, HTMLElement>>>} */
   const titleToDfns = new CaseInsensitiveMap();
+  const slashKeys = [];
   for (const key of definitionMap.keys()) {
     const { result, duplicates } = collectDfns(key);
     titleToDfns.set(key, result);
+    const slash = key.lastIndexOf("/");
+    if (slash > 0 && slash < key.length - 1) slashKeys.push(key);
     if (duplicates.length > 0) {
       showError(l10n.duplicateMsg(key), name, {
         title: l10n.duplicateTitle,
@@ -127,7 +134,63 @@ function mapTitleToDfns() {
       });
     }
   }
+  // `data-lt="script/src"` also defines `src` for `script`. Aliases live apart
+  // from titleToDfns so they never stop or widen a search for a link without a slash.
+  slashAliases = new CaseInsensitiveMap();
+  for (const key of slashKeys) {
+    const typeMap = titleToDfns.get(key)?.get("");
+    if (!typeMap) continue;
+    const shortTitle = key.slice(key.lastIndexOf("/") + 1);
+    const byFor = slashAliases.get(shortTitle) ?? new Map();
+    slashAliases.set(shortTitle, byFor);
+    for (const [scope, authored] of authoredScopes(key)) {
+      const types = new Map();
+      for (const [type, dfn] of typeMap) {
+        if (authored === null || authored.has(dfn)) types.set(type, dfn);
+      }
+      if (authored && !types.has("idl")) {
+        // typeMap's idl may point at a dfn of another spelling: rebuild it, last one wins.
+        for (const dfn of definitionMap.get(key) ?? []) {
+          const { dfnType = "dfn" } = dfn.dataset;
+          if (
+            authored.has(dfn) &&
+            ("idl" in dfn.dataset || dfnType !== "dfn")
+          ) {
+            types.set("idl", dfn);
+          }
+        }
+      }
+      const existing = byFor.get(scope) ?? new Map();
+      for (const [type, dfn] of types) {
+        if (!existing.has(type)) existing.set(type, dfn);
+      }
+      byFor.set(scope, existing);
+    }
+  }
   return titleToDfns;
+}
+
+/**
+ * Maps each scope spelling of an unscoped "scope/title" key to the dfns that
+ * wrote it. The lowercase scope maps to null (any dfn) so a lowercase
+ * data-link-for keeps matching.
+ * @param {string} key lowercase "scope/title" key of definitionMap
+ * @returns {Map<string, Set<HTMLElement> | null>}
+ */
+function authoredScopes(key) {
+  /** @type {Map<string, Set<HTMLElement> | null>} */
+  const scopes = new Map([[key.slice(0, key.lastIndexOf("/")), null]]);
+  for (const dfn of definitionMap.get(key) ?? []) {
+    if (dfn.dataset.dfnFor) continue;
+    for (const title of getDfnTitles(dfn)) {
+      if (title.toLowerCase() !== key) continue;
+      const scope = title.slice(0, title.lastIndexOf("/"));
+      if (scopes.get(scope) === null) continue;
+      if (!scopes.has(scope)) scopes.set(scope, new Set());
+      scopes.get(scope)?.add(dfn);
+    }
+  }
+  return scopes;
 }
 
 /**
@@ -183,27 +246,64 @@ function collectDfns(title) {
  * @param {ReturnType<typeof mapTitleToDfns>} titleToDfns
  */
 function findMatchingDfn(anchor, titleToDfns) {
-  const linkTargets = getLinkTargets(anchor);
-  const target = linkTargets.find(
-    target =>
-      titleToDfns.has(target.title) &&
-      titleToDfns.get(target.title)?.has(target.for)
-  );
-  if (!target) return;
-
-  const dfnsByType = titleToDfns.get(target.title)?.get(target.for);
   const { linkType } = anchor.dataset;
-  if (linkType) {
-    for (const type of linkType.split("|")) {
-      if (dfnsByType?.get(type)) {
-        return dfnsByType.get(type);
-      }
+  const types = linkType ? linkType.split("|") : [];
+  /** @param {Map<string, HTMLElement> | undefined} byType @param {boolean} isScoped @param {boolean} [isSplit] */
+  const exact = (byType, isScoped, isSplit = false) => {
+    if (!byType) return undefined;
+    for (const type of types) {
+      if (byType.get(type)) return byType.get(type);
     }
-    return dfnsByType?.get("dfn");
-  } else {
+    if (linkType) return undefined;
     // Assumption: if it's for something, it's more likely IDL.
-    const type = target.for ? "idl" : "dfn";
-    return dfnsByType?.get(type) || dfnsByType?.get("idl");
+    const dfn = byType.get(isScoped ? "idl" : "dfn") || byType.get("idl");
+    return dfn || (isSplit ? byType.get("dfn") : undefined);
+  };
+  /** @param {string} title */
+  const split = title => {
+    const slash = title.lastIndexOf("/");
+    if (slash < 1 || slash === title.length - 1) return undefined;
+    return { for: title.slice(0, slash), title: title.slice(slash + 1) };
+  };
+  // "script/src" also means title "src" for "script", tried right after the
+  // literal title. Generated dot-split and possessive targets are never split.
+  const all = getLinkTargets(anchor);
+  /** @type {Array<ReturnType<typeof getLinkTargets>[number] & {parent?: string}>} */
+  const linkTargets = all.flatMap((target, i) => {
+    if (target.dotSource !== undefined || target.isPossessive) return [target];
+    const next = all.slice(i + 1).find(t => !t.dotSource && !t.isPossessive);
+    const scoped =
+      next?.title === target.title ? undefined : split(target.title);
+    return scoped ? [target, { ...scoped, parent: target.title }] : [target];
+  });
+  // A literal slash title that exists with the wrong type still lets its own
+  // titles and its own scoped form be tried, but nothing after them.
+  let blockedTitle;
+  for (const target of linkTargets) {
+    const parent = "parent" in target ? target.parent : undefined;
+    if (
+      blockedTitle &&
+      target.title !== blockedTitle &&
+      parent !== blockedTitle
+    ) {
+      return undefined;
+    }
+    const byType = titleToDfns.get(target.title)?.get(target.for);
+    const isScoped = target.for !== "";
+    const alias =
+      parent || target.dotSource !== undefined
+        ? undefined
+        : slashAliases.get(target.title)?.get(target.for);
+    const dfn =
+      exact(byType, isScoped, !!parent) ??
+      exact(alias, true) ??
+      (linkType ? (byType?.get("dfn") ?? alias?.get("dfn")) : undefined);
+    if (dfn) return dfn;
+    if (!byType || parent) continue;
+    // A dot-split of a slash title must not block that title's own scoped form.
+    if (target.dotSource?.includes("/")) continue;
+    if (!split(target.title)) return undefined;
+    blockedTitle = target.title;
   }
 }
 

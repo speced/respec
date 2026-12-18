@@ -447,4 +447,407 @@ describe("Core — Link to definitions", () => {
     const corrupt = doc.querySelector("[data-cite*='__SPEC__']");
     expect(corrupt).toBeNull();
   });
+
+  it("resolves scoped link using data-lt with slash notation", async () => {
+    const body = `
+      <section>
+        <p>
+          <dfn id="dfn-src" data-lt="script/src" data-dfn-type="element-attr">
+            The src IDL attribute
+          </dfn>
+        </p>
+        <p id="link-test">[^ script/src ^]</p>
+      </section>
+    `;
+    const ops = makeStandardOps(null, body);
+    const doc = await makeRSDoc(ops);
+
+    const a = doc.querySelector("#link-test a");
+    expect(a).toBeTruthy();
+    expect(a.hash).toBe("#dfn-src");
+    expect(a.classList).toContain("internalDFN");
+    expect(a.classList).not.toContain("respec-offending-element");
+  });
+
+  it("keeps a data-lt slash link when a plain dfn with the short title comes later", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="fakeel/fakeattr" data-dfn-type="element-attr">The fakeattr attribute</dfn></p>
+        <p><dfn id="d2" data-dfn-type="element-attr">fakeattr</dfn></p>
+        <p id="link-test">[^ fakeel/fakeattr ^]</p>
+        <p id="plain-test"><a data-link-type="element-attr">fakeattr</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    expect(doc.querySelector("#plain-test a").hash).toBe("#d2");
+  });
+
+  it("links an anchor with data-lt slash notation to a scoped dfn", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p id="link-test"><a data-lt="script/src">src</a></p>
+        <p id="text-test"><a>script/src</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    expect(doc.querySelector("#text-test a").hash).toBe("#d1");
+  });
+
+  it("prefers a literal slash dfn over the scoped split of an anchor title", async () => {
+    const body = `
+      <section>
+        <p><dfn id="lit">script/src</dfn></p>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p id="link-test"><a data-lt="script/src">src</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#lit");
+  });
+
+  it("keeps a data-lt slash definition when a scoped generic dfn exists", async () => {
+    for (const order of ["generic first", "generic last"]) {
+      const generic = `<p><dfn id="g" data-dfn-for="script">src</dfn></p>`;
+      const attr = `<p><dfn id="d1" data-lt="script/src" data-dfn-type="element-attr">The src</dfn></p>`;
+      const body = `
+        <section>
+          ${order === "generic first" ? generic + attr : attr + generic}
+          <p id="link-test">[^ script/src ^]</p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      expect(doc.querySelector("#link-test a").hash)
+        .withContext(order)
+        .toBe("#d1");
+    }
+  });
+
+  it("resolves a mixed-case slash scope through data-link-for", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">The bar attribute</dfn></p>
+        <p id="link-test" data-link-for="Foo"><a data-link-type="element-attr">bar</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("reaches the scoped dfn when a literal slash dfn has another type", async () => {
+    const body = `
+      <section>
+        <p><dfn id="lit" data-dfn-type="element">script/src</dfn></p>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p id="link-test"><a data-lt="script/src" data-link-type="element-attr">src</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("keeps data-lt ahead of display text for a scoped slash link", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <p><dfn id="fb">fallback</dfn></p>
+        <p id="link-test"><a data-lt="script/src">fallback</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("does not let display text rescue a link whose data-lt title has another type", async () => {
+    const body = `
+      <section>
+        <p><dfn id="la" data-dfn-type="attribute">open</dfn></p>
+        <p><dfn id="lc">opening</dfn></p>
+        <p id="link-test"><a data-lt="open" data-link-type="method">opening</a></p>
+        <p id="slash-test"><a data-lt="a/b" data-link-type="method">opening</a></p>
+        <p><dfn id="lit" data-dfn-type="element">a/b</dfn></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").getAttribute("href")).not.toBe(
+      "#lc"
+    );
+    expect(doc.querySelector("#slash-test a").getAttribute("href")).not.toBe(
+      "#lc"
+    );
+  });
+
+  it("links an untyped scoped slash anchor to a plain scoped dfn before display text", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="script">src</dfn></p>
+        <p><dfn id="fb">fallback</dfn></p>
+        <p id="link-test"><a data-lt="script/src">fallback</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("does not register a slash scope spelling from a scoped dfn on an unscoped one", async () => {
+    const body = `
+      <section>
+        <p><dfn id="u" data-lt="foo/bar" data-dfn-type="element-attr">The u</dfn></p>
+        <p><dfn id="s" data-lt="Foo/bar" data-dfn-for="Other" data-dfn-type="element-attr">The s</dfn></p>
+        <p id="link-test"><a data-link-for="Foo" data-link-type="element-attr">bar</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").getAttribute("href")).not.toBe(
+      "#u"
+    );
+  });
+
+  it("still resolves a lowercase data-link-for to a mixed-case slash scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">The bar</dfn></p>
+        <p id="link-test"><a data-link-for="foo" data-link-type="element-attr">bar</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("skips a slash alias scope whose types do not fit a typed link", async () => {
+    const body = `<section>
+        <p><dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">bar attr</dfn><dfn id="d2" data-dfn-type="method">bar</dfn></p>
+        <section data-link-for="Foo"><p id="t"><a data-link-type="method">bar</a></p></section></section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const href = doc.querySelector("#t a").getAttribute("href");
+    expect(href).toBe("#d2");
+  });
+
+  it("skips a plain slash alias for an untyped scoped link", async () => {
+    const body = `<section>
+        <p><dfn id="d1" data-lt="Foo/bar">bar alias</dfn><dfn id="d2">bar</dfn></p>
+        <section data-link-for="Foo"><p id="t"><a>bar</a></p></section></section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const href = doc.querySelector("#t a").getAttribute("href");
+    expect(href).toBe("#d2");
+  });
+
+  it("resolves a typed link to a plain slash dfn through its scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-lt="script/src">The src attribute</dfn></p>
+        <section data-link-for="script"><p id="link-test"><a data-link-type="element-attr">src</a></p></section>
+        <p id="ref-test">[^ script/src ^]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    expect(doc.querySelector("#ref-test a").hash).toBe("#d1");
+  });
+
+  it("keeps slash alias types apart per scope spelling", async () => {
+    const body = `<section>
+        <p><dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">attr</dfn><dfn id="d2" data-lt="FOO/bar" data-dfn-type="method">meth</dfn></p>
+        <section data-link-for="Foo"><p id="t"><a data-link-type="method">bar</a></p></section></section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const href = doc.querySelector("#t a").getAttribute("href");
+    expect(href).not.toBe("#d2");
+  });
+
+  it("resolves a data-local-lt slash scope", async () => {
+    const body = `<section>
+        <p><dfn id="d1" data-local-lt="Foo/bar" data-dfn-type="element-attr">The bar</dfn></p>
+        <section data-link-for="Foo"><p id="t"><a data-link-type="element-attr">bar</a></p></section></section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const href = doc.querySelector("#t a").getAttribute("href");
+    expect(href).toBe("#d1");
+  });
+
+  it("falls back to display text when the scoped slash dfn has another type", async () => {
+    const body = `<section>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="method">src</dfn><dfn id="fb" data-dfn-type="element-attr">fallback</dfn></p>
+        <p id="t"><a data-lt="script/src" data-link-type="element-attr">fallback</a></p></section>`;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const href = doc.querySelector("#t a").getAttribute("href");
+    expect(href).toBe("#fb");
+  });
+
+  it("tries an unscoped literal slash dfn before the scoped split", async () => {
+    const body = `
+      <section>
+        <p><dfn id="ls" data-dfn-for="Foo" data-dfn-type="method">script/src</dfn></p>
+        <p><dfn id="lg" data-dfn-type="element-attr">script/src</dfn></p>
+        <p><dfn id="d1" data-dfn-for="script" data-dfn-type="element-attr">src</dfn></p>
+        <section data-link-for="Foo">
+          <p id="link-test"><a data-lt="script/src" data-link-type="element-attr">src</a></p>
+        </section>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#lg");
+  });
+
+  it("keeps the idl fallback of a slash scope spelling in either definition order", async () => {
+    const attr = `<dfn id="d1" data-lt="Foo/bar" data-dfn-type="element-attr">attr</dfn>`;
+    const method = `<dfn id="d2" data-lt="FOO/bar" data-dfn-type="method">meth</dfn>`;
+    for (const [order, dfns] of [
+      ["attr first", attr + method],
+      ["method first", method + attr],
+    ]) {
+      for (const linkType of ["", ' data-link-type="idl"']) {
+        for (const [scope, expected] of [
+          ["Foo", "#d1"],
+          ["FOO", "#d2"],
+        ]) {
+          const body = `
+            <section>
+              <p>${dfns}</p>
+              <section data-link-for="${scope}"><p id="link-test"><a${linkType}>bar</a></p></section>
+            </section>
+          `;
+          const doc = await makeRSDoc(makeStandardOps(null, body));
+          expect(doc.querySelector("#link-test a").hash)
+            .withContext(`${order}${linkType} ${scope}`)
+            .toBe(expected);
+        }
+      }
+    }
+  });
+
+  it("keeps a literal slash title that contains a dot ahead of a scoped split", async () => {
+    const body = `
+      <section>
+        <p><dfn id="lit" data-dfn-type="element">package.opf/metadata</dfn></p>
+        <p><dfn id="sc" data-dfn-for="opf" data-dfn-type="element">metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#lit");
+  });
+
+  it("does not split a dot-split title into an unrelated scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="sc" data-dfn-for="opf" data-dfn-type="element">metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").getAttribute("href")).not.toBe(
+      "#sc"
+    );
+  });
+
+  it("keeps the first literal when a later title equals its dot-split suffix", async () => {
+    for (const [titles, expected] of [
+      ["package.opf/metadata|opf/metadata", "#lit"],
+      ["opf/metadata|package.opf/metadata", "#sc"],
+    ]) {
+      const body = `
+        <section>
+          <p><dfn id="lit" data-dfn-type="element">package.opf/metadata</dfn></p>
+          <p><dfn id="sc" data-dfn-for="opf" data-dfn-type="element">metadata</dfn></p>
+          <p id="link-test"><a data-lt="${titles}" data-link-type="element">x</a></p>
+        </section>
+      `;
+      const doc = await makeRSDoc(makeStandardOps(null, body));
+      expect(doc.querySelector("#link-test a").hash)
+        .withContext(titles)
+        .toBe(expected);
+    }
+  });
+
+  it("tries a slash literal before its dot-derived scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-type="element">package/opf.metadata</dfn></p>
+        <p><dfn id="d2" data-dfn-type="element">package/opf/metadata</dfn></p>
+        <p id="link-test"><a data-lt="package/opf.metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("lets a dot-derived target with the wrong type step aside for the slash scope", async () => {
+    const body = `
+      <section>
+        <p><dfn id="wrong" data-dfn-for="package" data-dfn-type="method">opf/metadata</dfn></p>
+        <p><dfn id="ok" data-dfn-for="package.opf" data-dfn-type="element">metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#ok");
+  });
+
+  it("does not let a dot-derived wrong-type target block the next authored title", async () => {
+    const body = `
+      <section>
+        <p><dfn id="wrong" data-dfn-for="package" data-dfn-type="method">opf/metadata</dfn></p>
+        <p><dfn id="fb" data-dfn-type="element">fallback</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata|fallback" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#fb");
+  });
+
+  it("keeps an earlier literal target ahead of a later dot-shaped title", async () => {
+    const cases = [
+      [
+        `<dfn id="d1" data-dfn-for="a/b" data-dfn-type="element">c</dfn><dfn id="d2" data-dfn-for="a/b" data-dfn-type="element">a/b.c</dfn>`,
+        `<div data-link-for="a/b"><p id="link-test"><a data-lt="c|a/b.c" data-link-type="element">x</a></p></div>`,
+      ],
+      [
+        `<dfn id="d1" data-dfn-type="element">foo/bar</dfn><dfn id="d2" data-dfn-for="" data-dfn-type="element">.foo/bar</dfn>`,
+        `<p id="link-test"><a data-lt="foo/bar|.foo/bar" data-link-type="element">x</a></p>`,
+      ],
+    ];
+    for (const [dfns, link] of cases) {
+      const doc = await makeRSDoc(
+        makeStandardOps(null, `<section><p>${dfns}</p>${link}</section>`)
+      );
+      expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+    }
+  });
+
+  it("keeps a dot-split real dfn ahead of the literal slash title as before", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="a/b" data-dfn-type="element">c</dfn></p>
+        <p><dfn id="d2" data-dfn-type="element">a/b.c</dfn></p>
+        <p id="link-test"><a data-lt="a/b.c" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("reaches the dot-split dfn when a wrong-type literal slash dfn exists", async () => {
+    const body = `
+      <section>
+        <p><dfn id="d1" data-dfn-for="package" data-dfn-type="element">opf/metadata</dfn></p>
+        <p><dfn id="d2" data-dfn-type="method">package.opf/metadata</dfn></p>
+        <p id="link-test"><a data-lt="package.opf/metadata" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#d1");
+  });
+
+  it("does not let a dot-split of a slash title block when its own title has no slash", async () => {
+    const body = `
+      <section>
+        <p><dfn id="wrong" data-dfn-for="package/opf" data-dfn-type="method">metadata</dfn></p>
+        <p><dfn id="fb" data-dfn-type="element">fallback</dfn></p>
+        <p id="link-test"><a data-lt="package/opf.metadata|fallback" data-link-type="element">x</a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#link-test a").hash).toBe("#fb");
+  });
 });
