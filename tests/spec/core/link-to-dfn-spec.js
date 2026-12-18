@@ -1,6 +1,11 @@
 "use strict";
 
-import { flushIframes, makeRSDoc, makeStandardOps } from "../SpecHelper.js";
+import {
+  flushIframes,
+  makeRSDoc,
+  makeStandardOps,
+  warningFilters,
+} from "../SpecHelper.js";
 
 describe("Core — Link to definitions", () => {
   afterAll(flushIframes);
@@ -446,5 +451,226 @@ describe("Core — Link to definitions", () => {
     // Check there is no element with __SPEC__ in its data-cite
     const corrupt = doc.querySelector("[data-cite*='__SPEC__']");
     expect(corrupt).toBeNull();
+  });
+
+  it("links [=term=] to a section through its heading's data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The Digital Credentials API</h2>
+        <p id="link">The [=API=].</p>
+      </section>
+      <section id="explicit">
+        <h2 data-local-lt="explicit section">Explicit id</h2>
+        <p id="explicit-link">See the [=explicit section=].</p>
+      </section>
+      <section>
+        <h2 id="own-id" data-local-lt="own id|own heading">Own id</h2>
+        <p id="own-links">[=own id=] and [=own heading=].</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+
+    const link = doc.querySelector("#link a");
+    const heading = [...doc.querySelectorAll("h2")].find(h =>
+      h.textContent.includes("The Digital Credentials API")
+    );
+    const section = heading.closest("section");
+    expect(link.hash).toBe(`#${section.id}`);
+    expect(link.classList).toContain("internalDFN");
+    const tocLink = doc.querySelector(`#toc a[href="#${section.id}"]`);
+    expect(tocLink).toBeTruthy();
+
+    expect(doc.querySelector("#explicit-link a").hash).toBe("#explicit");
+
+    const ownLinks = doc.querySelectorAll("#own-links a");
+    expect(ownLinks).toHaveSize(2);
+    ownLinks.forEach(a => expect(a.hash).toBe("#own-id"));
+
+    expect(warningFilters.filter("core/link-to-dfn")(doc)).toHaveSize(0);
+  });
+
+  it("does not make heading text linkable when the heading has data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The Digital Credentials API</h2>
+        <p id="link">[=The Digital Credentials API=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const link = doc.querySelector("#link a");
+    expect(link.hasAttribute("href")).toBeFalse();
+    expect(link.classList).not.toContain("internalDFN");
+  });
+
+  it("keeps headings with data-local-lt out of WebIDL definitions", async () => {
+    const body = `
+      <section>
+        <h2 id="foo-heading" data-local-lt="Foo">Foo</h2>
+        <pre class="idl">
+          [Exposed=Window]
+          interface Foo {
+            attribute long bar;
+          };
+        </pre>
+        <p><dfn>Foo</dfn> is an interface.</p>
+      </section>
+      <section>
+        <h2 id="bar-heading" data-local-lt="Foo.bar">Bar</h2>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    for (const id of ["foo-heading", "bar-heading"]) {
+      const heading = doc.getElementById(id);
+      expect(heading).withContext(id).toBeTruthy();
+      expect(heading.hasAttribute("data-idl")).withContext(id).toBeFalse();
+      expect(heading.hasAttribute("data-dfn-type")).withContext(id).toBeFalse();
+    }
+    const dfn = doc.getElementById("dom-foo");
+    expect(dfn.localName).toBe("dfn");
+    expect(dfn.textContent).toBe("Foo");
+  });
+
+  it("prefers a typed <dfn> over a heading with the same data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The API</h2>
+        <p><dfn data-dfn-type="abstract-op">API</dfn> is an operation.</p>
+        <p id="link">[=API=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const dfn = doc.querySelector("dfn");
+    expect(doc.querySelector("#link a").hash).toBe(`#${dfn.id}`);
+  });
+
+  it("links a heading that is not first in its section to its own section", async () => {
+    const body = `
+      <section id="outer">
+        <h2>Outer</h2>
+        <h3 data-local-lt="inner">Inner</h3>
+        <p id="link">[=inner=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const heading = [...doc.querySelectorAll("h3")].find(h =>
+      h.textContent.includes("Inner")
+    );
+    const section = heading.closest("section");
+    expect(section.id).not.toBe("outer");
+    const link = doc.querySelector("#link a");
+    expect(link.hash).toBe(`#${section.id}`);
+    expect(doc.querySelector(`#toc a[href="#${section.id}"]`)).toBeTruthy();
+  });
+
+  it("does not change section ids when a heading has data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2>Overview</h2>
+      </section>
+      <section>
+        <h2 data-local-lt="second overview">Overview</h2>
+        <p id="link">[=second overview=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const [first, second] = [...doc.querySelectorAll("h2")]
+      .filter(h => h.textContent.includes("Overview"))
+      .map(h => h.closest("section"));
+    expect(first.id).toBe("overview");
+    expect(second.id).toBe("overview-0");
+    expect(doc.querySelector("#link a").hash).toBe("#overview-0");
+  });
+
+  it("does not take an earlier section's id when noTOC is set", async () => {
+    const body = `
+      <section>
+        <h2>Overview</h2>
+        <p id="first-link"><a href="#overview">first</a></p>
+      </section>
+      <section>
+        <h2 data-local-lt="second overview">Overview</h2>
+        <p id="link">[=second overview=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps({ noTOC: true }, body));
+    const [first, second] = [...doc.querySelectorAll("h2")].filter(h =>
+      h.textContent.includes("Overview")
+    );
+    expect(first.id).toBe("overview");
+    const link = doc.querySelector("#link a");
+    expect(link.hash).not.toBe("#overview");
+    expect(link.hash).toBe(`#${second.id}`);
+    const selfLink = second.parentElement.querySelector("a.self-link");
+    expect(selfLink.hash).toBe(link.hash);
+  });
+
+  it("links a heading authored as <h1> inside a section", async () => {
+    const body = `
+      <section>
+        <h1 data-local-lt="API">The API</h1>
+        <p id="link">[=API=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const section = doc.querySelector("#link").closest("section");
+    const link = doc.querySelector("#link a");
+    expect(link.classList).toContain("internalDFN");
+    expect(link.hash).toBe(`#${section.id}`);
+  });
+
+  it("links nested headings whose level core/fix-headers changes", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="outer">Outer</h2>
+        <section>
+          <h2 data-local-lt="inner">Inner</h2>
+        </section>
+        <p id="links">[=outer=] [=inner=]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const inner = [...doc.querySelectorAll("h3")].find(h =>
+      h.textContent.includes("Inner")
+    );
+    expect(inner).toBeTruthy();
+    const innerSection = inner.closest("section");
+    const [outerLink, innerLink] = doc.querySelectorAll("#links a");
+    expect(outerLink.hash).toBe(`#${innerSection.parentElement.id}`);
+    expect(innerLink.hash).toBe(`#${innerSection.id}`);
+    expect(
+      doc.querySelector(`#toc a[href="#${innerSection.id}"]`)
+    ).toBeTruthy();
+  });
+
+  it("does not link scoped [=for/term=] links to a heading alias", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The API</h2>
+        <p id="scoped">[=Other/API=]</p>
+        <div data-link-for="Other">
+          <p id="in-scope">[=API=]</p>
+          <p id="opt-out"><a data-link-for="">API</a></p>
+        </div>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const section = doc.querySelector("#scoped").closest("section");
+    for (const id of ["scoped", "in-scope"]) {
+      const a = doc.querySelector(`#${id} a`);
+      expect(a.getAttribute("href")).not.toBe(`#${section.id}`);
+      expect(a.classList).not.toContain("internalDFN");
+    }
+    expect(doc.querySelector("#opt-out a").hash).toBe(`#${section.id}`);
+  });
+
+  it("does not change <dfn> ids when a heading has data-local-lt", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="Test1">Heading</h2>
+        <p><dfn data-lt="Test2">Test1</dfn></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("dfn").id).toBe("dfn-test2");
   });
 });
