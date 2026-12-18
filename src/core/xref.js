@@ -32,7 +32,7 @@ import { sub } from "./pubsubhub.js";
 
 export const name = "core/xref";
 
-const profiles = {
+export const profiles = {
   "web-platform": ["HTML", "INFRA", "URL", "WEBIDL", "DOM", "FETCH"],
 };
 
@@ -40,6 +40,9 @@ export const API_URL = "https://respec.org/xref/";
 
 /** @type {{ term: string; spec: string; element: HTMLElement }[]} */
 export const informativeRefsInNormative = [];
+
+/** Elements whose data-cite was set from an xref result. */
+export const resolvedByXref = new WeakSet();
 
 if (
   !document.querySelector("link[rel='preconnect'][href='https://respec.org']")
@@ -480,6 +483,7 @@ function addDataCite(elem, query, result, conf) {
     dataset.citeHref = url.href;
   }
   Object.assign(elem.dataset, dataset);
+  resolvedByXref.add(elem);
 
   addToReferences(elem, cite, normative, term, conf);
 }
