@@ -275,10 +275,28 @@ describe("W3C — Defaults", () => {
     });
 
     describe("IG", () => {
-      it("errors when an IG uses a Rec-track status", async () => {
+      it("does not error when an IG uses a Rec-track status", async () => {
         // Inject groupType directly: IGs don't appear in test fixtures, so we
         // bypass the API and set groupType + wgId to simulate a resolved IG.
         for (const specStatus of ["WD", "CR", "PR", "REC"]) {
+          const ops = makeStandardOps({
+            groupType: "ig",
+            wgId: "1",
+            specStatus,
+          });
+          const doc = await makeRSDoc(ops);
+          const errors = errorsFilter(doc);
+          const mismatchError = errors.find(e =>
+            e.message.includes("Interest Group documents can't use")
+          );
+          expect(mismatchError)
+            .withContext(`specStatus: ${specStatus}`)
+            .toBeUndefined();
+        }
+      });
+
+      it("errors when an IG uses a CG or BG status", async () => {
+        for (const specStatus of ["CG-DRAFT", "BG-DRAFT"]) {
           const ops = makeStandardOps({
             groupType: "ig",
             wgId: "1",

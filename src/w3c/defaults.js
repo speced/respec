@@ -264,17 +264,9 @@ function validateStatusForGroup(conf) {
       break;
     }
     case "ig": {
-      const allowedIgStatus = [
-        ...W3CNotes,
-        ...registryTrackStatus,
-        "unofficial",
-        "UD",
-        "ED",
-      ];
-      if (!allowedIgStatus.includes(specStatus)) {
+      if (![...trStatus, "unofficial", "UD", "ED"].includes(specStatus)) {
         const msg = docLink`W3C Interest Group documents can't use \`"${specStatus}"\` for the ${"[specStatus]"} configuration option.`;
-        const supportedStatus = codedJoinOr(allowedIgStatus, { quotes: true });
-        const hint = docLink`Please use one of: ${supportedStatus}. Interest Groups don't publish on the W3C Recommendation track. See ${"[specStatus]"} for details.`;
+        const hint = docLink`Please see ${"[specStatus]"} for appropriate status for W3C Interest Group documents.`;
         showError(msg, name, { hint });
       }
       break;
