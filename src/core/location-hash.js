@@ -5,6 +5,8 @@
 // is to reset window's location hash, which will cause the browser to scroll
 // the window to the correct point in the document when processing is done.
 
+import { legacyDfnIds } from "./link-to-dfn.js";
+
 export const name = "core/location-hash";
 
 export function run() {
@@ -39,6 +41,9 @@ export function run() {
       const updatedElement = document.getElementById(id);
       if (updatedElement) {
         newHash = id;
+      } else {
+        // Old generated dfn ids that now have a different id.
+        newHash = legacyDfnIds.get(id)?.id ?? newHash;
       }
     }
     window.location.hash = `#${newHash}`;

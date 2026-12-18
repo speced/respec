@@ -11,6 +11,7 @@ import {
   regExpEscape,
   showError,
   showWarning,
+  toId,
   wrapInner,
 } from "./utils.js";
 import { THIS_SPEC, toCiteDetails } from "./data-cite.js";
@@ -20,6 +21,17 @@ export const name = "core/link-to-dfn";
 
 /** @type {HTMLElement[]} */
 export const possibleExternalLinks = [];
+
+/**
+ * Ids that earlier ReSpec versions generated for dfns, mapped to the dfn that
+ * now has a different id. Read by core/location-hash to recover old links.
+ * @type {Map<string, HTMLElement>}
+ */
+export const legacyDfnIds = new Map();
+/** Dfns that had an id before this module ran. */
+let authoredDfns = new Set();
+/** Ids the earlier id scheme would have found taken, in the order it ran. */
+let legacyTaken = new Set();
 
 const localizationStrings = {
   en: {
@@ -115,6 +127,13 @@ export async function run(conf) {
 }
 
 function mapTitleToDfns() {
+  legacyDfnIds.clear();
+  authoredDfns = new Set(
+    [...definitionMap.values()].flatMap(dfns => [...dfns]).filter(d => d.id)
+  );
+  legacyTaken = new Set(
+    Array.from(document.querySelectorAll("[id]"), elem => elem.id)
+  );
   /** @type {CaseInsensitiveMap<Map<string, Map<string, HTMLElement>>>} */
   const titleToDfns = new CaseInsensitiveMap();
   for (const key of definitionMap.keys()) {
@@ -130,6 +149,10 @@ function mapTitleToDfns() {
   return titleToDfns;
 }
 
+/** @param {HTMLElement} dfn */
+const getDfnFors = dfn =>
+  dfn.dataset.dfnFor?.split(",").map(s => s.trim()) ?? [""];
+
 /**
  * @param {string} title
  */
@@ -137,9 +160,19 @@ function collectDfns(title) {
   /** @type {Map<string, Map<string, HTMLElement>>} */
   const result = new Map();
   const duplicates = [];
-  for (const dfn of definitionMap.get(title) ?? []) {
+  const dfns = definitionMap.get(title) ?? [];
+  // Only a term defined for several different things needs its "for" in the
+  // id; every other term keeps the id it always had, so old links still work.
+  // A dfn with an id of its own never takes a generated one, so it cannot clash.
+  const needsFor =
+    new Set(
+      Array.from(dfns)
+        .filter(dfn => !authoredDfns.has(dfn))
+        .map(dfn => [...new Set(getDfnFors(dfn))].sort().join(","))
+    ).size > 1;
+  for (const dfn of dfns) {
     const { dfnType = "dfn" } = dfn.dataset;
-    const dfnFors = dfn.dataset.dfnFor?.split(",").map(s => s.trim()) ?? [""];
+    const dfnFors = getDfnFors(dfn);
     for (const dfnFor of dfnFors) {
       // check for potential duplicate definition
       if (result.has(dfnFor) && result.get(dfnFor)?.has(dfnType)) {
@@ -170,11 +203,30 @@ function collectDfns(title) {
       if ("idl" in dfn.dataset || dfnType !== "dfn") {
         result.get(dfnFor)?.set("idl", dfn);
       }
-      addId(dfn, "dfn", title);
+      const idText = needsFor && dfnFor ? `${dfnFor}-${title}` : title;
+      const hadId = !!dfn.id;
+      addId(dfn, "dfn", idText);
+      if (!hadId) recordLegacyId(dfn, title);
     }
   }
 
   return { result, duplicates };
+}
+
+/**
+ * Works out the id the earlier scheme (title only, then -0, -1, ...) gave a
+ * generated dfn id, so that old links can be recovered.
+ * @param {HTMLElement} dfn
+ * @param {string} title
+ */
+function recordLegacyId(dfn, title) {
+  const base = `dfn-${toId(title) || "generatedID"}`;
+  let legacyId = base;
+  for (let i = 0; legacyTaken.has(legacyId); i++) {
+    legacyId = `${base}-${i}`;
+  }
+  legacyTaken.add(legacyId);
+  if (legacyId !== dfn.id) legacyDfnIds.set(legacyId, dfn);
 }
 
 /**
