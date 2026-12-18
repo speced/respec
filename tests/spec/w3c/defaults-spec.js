@@ -418,6 +418,78 @@ describe("W3C — Defaults", () => {
         );
         expect(mismatchError).toBeTruthy();
       });
+
+      it("errors when a CG/BG array uses a WG-only status", async () => {
+        for (const specStatus of ["ED", "WD"]) {
+          const ops = makeStandardOps({
+            groupType: ["cg", "bg"],
+            wgId: ["1", "2"],
+            specStatus,
+          });
+          const doc = await makeRSDoc(ops);
+          const errors = errorsFilter(doc);
+          const mismatchError = errors.find(e =>
+            e.message.includes(
+              "Community or Business Group documents can't use"
+            )
+          );
+          expect(mismatchError)
+            .withContext(`specStatus: ${specStatus}`)
+            .toBeTruthy();
+        }
+      });
+
+      it("does not error when a CG/BG array uses CG-DRAFT or BG-DRAFT", async () => {
+        for (const specStatus of ["CG-DRAFT", "BG-DRAFT"]) {
+          const ops = makeStandardOps({
+            groupType: ["cg", "bg"],
+            wgId: ["1", "2"],
+            specStatus,
+          });
+          const doc = await makeRSDoc(ops);
+          const errors = errorsFilter(doc);
+          const mismatchError = errors.find(e =>
+            e.message.includes(
+              "Community or Business Group documents can't use"
+            )
+          );
+          expect(mismatchError)
+            .withContext(`specStatus: ${specStatus}`)
+            .toBeUndefined();
+        }
+      });
+
+      it("errors when a WG/IG array uses a CG-only status", async () => {
+        const ops = makeStandardOps({
+          groupType: ["wg", "ig"],
+          wgId: ["1", "2"],
+          specStatus: "CG-DRAFT",
+        });
+        const doc = await makeRSDoc(ops);
+        const errors = errorsFilter(doc);
+        const mismatchError = errors.find(e =>
+          e.message.includes("Working or Interest Group documents can't use")
+        );
+        expect(mismatchError).toBeTruthy();
+      });
+
+      it("does not error when a WG/IG array uses WD or ED", async () => {
+        for (const specStatus of ["WD", "ED"]) {
+          const ops = makeStandardOps({
+            groupType: ["wg", "ig"],
+            wgId: ["1", "2"],
+            specStatus,
+          });
+          const doc = await makeRSDoc(ops);
+          const errors = errorsFilter(doc);
+          const mismatchError = errors.find(e =>
+            e.message.includes("Working or Interest Group documents can't use")
+          );
+          expect(mismatchError)
+            .withContext(`specStatus: ${specStatus}`)
+            .toBeUndefined();
+        }
+      });
     });
   });
 });

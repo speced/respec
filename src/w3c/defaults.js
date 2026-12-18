@@ -8,6 +8,7 @@ import {
   bgStatus,
   cgRedesignStatus,
   cgStatus,
+  cgbgStatus,
   isCGSpec,
   recTrackStatus,
   registryTrackStatus,
@@ -211,8 +212,24 @@ function validateStatusForGroup(conf) {
       showError(msg, name, { hint });
       return;
     }
-    // Arrays with two distinct non-mixed types (for example cg and bg) are not checked against specStatus.
+    // Non-mixed arrays with two distinct types must match the union of their side's statuses.
     if (new Set(groupType).size !== 1) {
+      if (hasCgBg) {
+        const allowed = [...cgbgStatus, "unofficial", "UD"];
+        if (!allowed.includes(specStatus)) {
+          const msg = docLink`W3C Community or Business Group documents can't use \`"${specStatus}"\` for the ${"[specStatus]"} configuration option.`;
+          const supportedStatus = codedJoinOr(cgbgStatus, { quotes: true });
+          const hint = `Please use one of: ${supportedStatus}.`;
+          showError(msg, name, { hint });
+        }
+      } else {
+        const allowed = [...trStatus, "unofficial", "UD", "ED"];
+        if (!allowed.includes(specStatus)) {
+          const msg = docLink`W3C Working or Interest Group documents can't use \`"${specStatus}"\` for the ${"[specStatus]"} configuration option.`;
+          const hint = docLink`Please see ${"[specStatus]"} for appropriate status for W3C Working and Interest Group documents.`;
+          showError(msg, name, { hint });
+        }
+      }
       return;
     }
     singleGroupType = groupType[0];
