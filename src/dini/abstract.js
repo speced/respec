@@ -26,6 +26,9 @@ const localizationStrings = {
   de: {
     abstract: "Zusammenfassung",
   },
+  pt: {
+    abstract: "Resumo",
+  },
 };
 const l10n = getIntlData(localizationStrings);
 

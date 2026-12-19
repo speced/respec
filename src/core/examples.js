@@ -41,6 +41,9 @@ const localizationStrings = {
   cs: {
     example: "Příklad",
   },
+  pt: {
+    example: "Exemplo",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);

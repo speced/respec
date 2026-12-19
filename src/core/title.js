@@ -30,6 +30,9 @@ const localizationStrings = {
   fr: {
     default_title: "Sans titre",
   },
+  pt: {
+    default_title: "Sem título",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);

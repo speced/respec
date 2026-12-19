@@ -87,6 +87,11 @@ const localizationStrings = {
     note: "Note",
     warning: "Avertissement",
   },
+  pt: {
+    editors_note: "Nota do editor",
+    note: "Nota",
+    warning: "Aviso",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);

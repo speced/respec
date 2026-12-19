@@ -61,6 +61,9 @@ const localizationStrings = {
       <a href="https://www.w3.org/TR/">indexu standardů a návrhů W3C</a>
       na https://www.w3.org/TR/.`,
   },
+  pt: {
+    sotd: "Status deste documento",
+  },
 };
 
 export const l10n = getIntlData(localizationStrings);

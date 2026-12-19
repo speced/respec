@@ -27,6 +27,10 @@ const localizationStrings = {
     list_of_tables: "Lijst met tabellen",
     table: "Tabel ",
   },
+  pt: {
+    list_of_tables: "Lista de tabelas",
+    table: "Tabela ",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);
