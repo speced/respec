@@ -81,6 +81,11 @@ const localizationStrings = {
     dfnOf: "的定义",
     definesFollowing: "定义以下内容:",
   },
+  pt: {
+    heading: "Índice",
+    headingLocal: "Termos definidos nesta especificação",
+    dfnOf: "definição de",
+  },
 };
 const l10n = getIntlData(localizationStrings);
 

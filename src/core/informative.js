@@ -31,6 +31,9 @@ const localizationStrings = {
   fr: {
     informative: "Cette section est non normative.",
   },
+  pt: {
+    informative: "Esta seção não é normativa.",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);

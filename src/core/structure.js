@@ -58,6 +58,10 @@ const localizationStrings = {
     toc: "Obsah",
     back_to_top: "Zpět na začátek",
   },
+  pt: {
+    toc: "Sumário",
+    back_to_top: "Voltar ao topo",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);

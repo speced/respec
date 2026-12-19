@@ -83,6 +83,16 @@ const localizationStrings = {
     latest_published_version: "Letzte publizierte Fassung:",
     this_version: "Diese Fassung:",
   },
+  pt: {
+    author: "Autor:",
+    authors: "Autores:",
+    editor: "Editor:",
+    editors: "Editores:",
+    former_editor: "Editor anterior:",
+    former_editors: "Editores anteriores:",
+    latest_published_version: "Última versão publicada:",
+    this_version: "Esta versão:",
+  },
 };
 
 export const l10n = getIntlData(localizationStrings);

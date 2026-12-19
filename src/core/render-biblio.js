@@ -61,6 +61,12 @@ const localizationStrings = {
     references: "Odkazy",
     reference_not_found: "Odkaz nebyl nalezen.",
   },
+  pt: {
+    info_references: "Referências informativas",
+    norm_references: "Referências normativas",
+    references: "Referências",
+    reference_not_found: "Referência não encontrada.",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);

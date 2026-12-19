@@ -221,6 +221,22 @@ const localizationStrings = {
     with_subject_line: "s předmětem",
     your_topic_here: "VÁŠ PŘEDMĚT ZDE",
   },
+  pt: {
+    author: "Autor:",
+    authors: "Autores:",
+    commit_history: "Histórico de alterações",
+    editor: "Editor:",
+    editors: "Editores:",
+    feedback: "Comentários:",
+    former_editor: "Editor anterior:",
+    former_editors: "Editores anteriores:",
+    history: "Histórico:",
+    latest_editors_draft: "Última versão do editor:",
+    latest_published_version: "Última versão publicada:",
+    more_details_about_this_doc: "Mais detalhes sobre este documento:",
+    prev_version: "Última versão:",
+    this_version: "Esta versão:",
+  },
 };
 export const l10n = getIntlData(localizationStrings);
 

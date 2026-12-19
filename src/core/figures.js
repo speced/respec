@@ -49,6 +49,10 @@ const localizationStrings = {
     fig: "Abbildung",
     list_of_figures: "Abbildungsverzeichnis",
   },
+  pt: {
+    list_of_figures: "Lista de figuras",
+    fig: "Figura ",
+  },
 };
 
 const l10n = getIntlData(localizationStrings);

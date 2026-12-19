@@ -8,6 +8,9 @@ const localizationStrings = {
   en: {
     abstract: "Abstract",
   },
+  pt: {
+    abstract: "Resumo",
+  },
 };
 const l10n = getIntlData(localizationStrings);
 
