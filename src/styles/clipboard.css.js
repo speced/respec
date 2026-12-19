@@ -12,13 +12,14 @@ export default css`
   cursor: pointer;
   background-image: linear-gradient(#fcfcfc, #eee);
   border: 1px solid rgb(144, 184, 222);
-  border-left: 0;
-  border-radius: 0px 0px 3px 0;
+  border-inline-start: 0;
+  border-radius: 0;
+  border-end-end-radius: 3px;
   -webkit-user-select: none;
   user-select: none;
   -webkit-appearance: none;
   top: 0;
-  left: 127px;
+  inset-inline-start: 127px;
   display: none;
   place-items: center;
 }

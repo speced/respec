@@ -30,13 +30,14 @@ pre.idl > code {
   color: var(--defrow-border, #fff);
   font-family: sans-serif;
   font-weight: bold;
-  margin: -1em 0 1em -1em;
+  margin-block: -1em 1em;
+  margin-inline: -1em 0;
   height: 28px;
   line-height: 28px;
 }
 
 .idlHeader a.self-link {
-  margin-left: 0.3cm;
+  margin-inline-start: 0.3cm;
   text-decoration: none;
   border-bottom: none;
   color: inherit;

@@ -74,12 +74,12 @@ dfn {
 
 .dfn-panel a.self-link {
   font-weight: bold;
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .dfn-panel .marker {
   padding: 0.1em;
-  margin-left: 0.5em;
+  margin-inline-start: 0.5em;
   border-radius: 0.2em;
   text-align: center;
   white-space: nowrap;
@@ -114,16 +114,16 @@ dfn {
 }
 
 .dfn-panel li {
-  margin-left: 1em;
+  margin-inline-start: 1em;
 }
 
 .dfn-panel.docked {
   position: fixed;
-  left: 0.5em;
+  inset-inline-start: 0.5em;
   top: unset;
   bottom: 2em;
   margin: 0 auto;
-  /* 0.75em from padding (x2), 0.5em from left position, 0.2em border (x2) */
+  /* 0.75em from padding (x2), 0.5em from inline-start position, 0.2em border (x2) */
   max-width: calc(100vw - 0.75em * 2 - 0.5em - 0.2em * 2);
   max-height: 30vh;
   overflow: auto;

@@ -57,7 +57,7 @@ export default css`
 .baseline-support-icon {
   width: 17px;
   height: 21px;
-  margin-left: -4px;
+  margin-inline-start: -4px;
 }
 
 .support-available .baseline-support-icon {

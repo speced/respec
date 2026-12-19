@@ -6,7 +6,7 @@ export default css`
 .mdn {
   font-size: 0.75em;
   position: absolute;
-  right: 0.3em;
+  inset-inline-end: 0.3em;
   min-width: 0;
   margin-top: 3rem;
 }
@@ -40,9 +40,9 @@ export default css`
 }
 
 .mdn summary {
-  text-align: right;
+  text-align: end;
   cursor: default;
-  margin-right: -0.4em;
+  margin-inline-end: -0.4em;
 }
 
 .mdn summary span {
@@ -81,7 +81,7 @@ export default css`
 }
 
 .mdn td:nth-child(2) {
-  text-align: right;
+  text-align: end;
 }
 
 .mdn .nosupportdata {

@@ -251,4 +251,73 @@ describe("Core - UI", () => {
       expect(errorButton.getAttribute("aria-expanded")).toBe("false");
     });
   });
+
+  describe("right-to-left documents", () => {
+    async function makeUiDoc(htmlAttrs, { classicScrollbar = false } = {}) {
+      const ops = { ...makeStandardOps(), htmlAttrs };
+      const doc = await makeRSDoc(ops, null, "display: block");
+      if (classicScrollbar) {
+        // Linux and Windows draw a scrollbar that takes room; macOS overlays it.
+        // Chrome and Safari honor the pseudo-element; Firefox ignores it.
+        const style = doc.createElement("style");
+        style.textContent =
+          "html { overflow-y: scroll } html::-webkit-scrollbar { width: 15px }";
+        doc.head.append(style);
+      }
+      const ui = doc.defaultView.respecUI;
+      ui.show();
+      ui.error({ message: "test" });
+      doc.getElementById("respec-pill-error").click();
+      return doc;
+    }
+
+    function measure(doc, dir) {
+      const [start, end] =
+        dir === "rtl" ? ["Right", "Left"] : ["Left", "Right"];
+      const style = selector =>
+        doc.defaultView.getComputedStyle(doc.querySelector(selector));
+      const px = (selector, property) => parseFloat(style(selector)[property]);
+      const pill = doc.getElementById("respec-pill").getBoundingClientRect();
+      const width = doc.documentElement.clientWidth;
+      // The page box starts after a left-hand scrollbar, which the viewport edge does not.
+      const root = doc.documentElement.getBoundingClientRect();
+      return {
+        width,
+        pillEndGap:
+          dir === "rtl" ? pill.left - root.left : root.right - pill.right,
+        uiEnd: px("#respec-ui", end.toLowerCase()),
+        modalStart: px(".respec-modal", start.toLowerCase()),
+        closeMarginStart: px(".close-button", `margin${start}`),
+        closeMarginEnd: px(".close-button", `margin${end}`),
+        infoMarginStart: px(".respec-info-button", `margin${start}`),
+        infoMarginEnd: px(".respec-info-button", `margin${end}`),
+        itemPaddingStart: px(".respec-error-list > li", `padding${start}`),
+        itemPaddingEnd: px(".respec-error-list > li", `padding${end}`),
+        iconPaddingStart: px(".respec-cmd-icon", `padding${start}`),
+        iconPaddingEnd: px(".respec-cmd-icon", `padding${end}`),
+      };
+    }
+
+    for (const [dir, classicScrollbar] of [
+      ["ltr", false],
+      ["rtl", false],
+      ["ltr", true],
+      ["rtl", true],
+    ]) {
+      const beside = classicScrollbar ? " beside a classic scrollbar" : "";
+      it(`places the pill, modal and spacing by inline direction when dir is ${dir}${beside}`, async () => {
+        const m = measure(await makeUiDoc({ dir }, { classicScrollbar }), dir);
+        expect(m.uiEnd).toBe(20);
+        expect(m.pillEndGap).toBe(20);
+        expect(m.modalStart).toBeCloseTo(m.width * 0.2, 0);
+        expect(m.closeMarginStart).toBe(5);
+        expect(m.closeMarginEnd).toBe(0);
+        expect(m.infoMarginEnd).toBeGreaterThan(0);
+        expect(m.infoMarginStart).toBe(0);
+        expect(m.itemPaddingStart).toBeGreaterThan(m.itemPaddingEnd);
+        expect(m.iconPaddingEnd).toBeGreaterThan(0);
+        expect(m.iconPaddingStart).toBe(0);
+      });
+    }
+  });
 });

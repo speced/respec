@@ -77,7 +77,7 @@ img.caniuse-browser {
 }
 
 .caniuse-cell span.browser-version {
-  margin-left: 0.4em;
+  margin-inline-start: 0.4em;
   text-shadow: 0 0 0.1em #fff;
   font-weight: 100;
   font-size: .9em;

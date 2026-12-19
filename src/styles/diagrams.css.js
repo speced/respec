@@ -111,7 +111,8 @@ export default css`
   align-items: center;
   justify-content: space-between;
   gap: 0.75em;
-  padding: 0.4em 0.6em 0.4em 0.75em;
+  padding-block: 0.4em;
+  padding-inline: 0.75em 0.6em;
   min-height: 2em;
   box-sizing: border-box;
 }
@@ -140,7 +141,7 @@ export default css`
   z-index: 1;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s, left 0.3s ease-in-out;
+  transition: opacity 0.3s, inset-inline-start 0.3s ease-in-out;
 }
 
 .diagram-container:not(.diagram-container--error):hover .diagramHeader,
@@ -186,11 +187,15 @@ export default css`
     no-repeat left / 8px 100%;
 }
 
+.diagram-container--flipped:not(.diagram-container--error):dir(rtl)::before {
+  background-position: right;
+}
+
 .diagram-container--flipped:not(.diagram-container--error) .diagramHeader {
-  inset: 0 0 auto 7px;
+  inset-inline-start: 7px;
   background: color-mix(in srgb, var(--diagram-accent) 12%, var(--pele-bg));
   border-bottom: 1px solid color-mix(in srgb, var(--diagram-accent) 35%, transparent);
-  border-top-right-radius: 3px;
+  border-start-end-radius: 3px;
 }
 
 .diagram-container--flipped:not(.diagram-container--error) .diagram-label {
@@ -319,7 +324,7 @@ export default css`
 
 .diagram-container--error {
   border-color: var(--diagram-error-border);
-  border-left-width: 8px;
+  border-inline-start-width: 8px;
   background: var(--diagram-error-bg);
 }
 
