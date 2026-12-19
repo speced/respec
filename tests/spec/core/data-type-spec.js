@@ -185,7 +185,7 @@ describe("Core — data-type attribute", () => {
     expect(b2.textContent).toBe("varB");
     expect(b2.dataset.type).toBe("sequence<Promise>");
 
-    const b3 = doc.querySelector("#b2 var");
+    const b3 = doc.querySelector("#b3 var");
     expect(b3.textContent).toBe("varB");
     expect(b3.dataset.type).toBe("sequence<Promise>");
   });
