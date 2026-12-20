@@ -545,6 +545,7 @@ type EventTopic =
   | "beforesave"
   | "end-all"
   | "error"
+  | "heading-ids"
   | "plugins-done"
   | "start-all"
   | "toc"
