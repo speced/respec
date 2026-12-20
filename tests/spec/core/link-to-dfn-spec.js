@@ -663,6 +663,36 @@ describe("Core — Link to definitions", () => {
     expect(doc.querySelector("#opt-out a").hash).toBe(`#${section.id}`);
   });
 
+  it("links to a heading alias from inside a sorted list", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The API</h2>
+        <dl id="sorted" data-sort>
+          <dt>b</dt><dd>[=API=]</dd>
+          <dt>a</dt><dd>Other</dd>
+        </dl>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    expect(doc.querySelector("#sorted dt").textContent).toBe("a");
+    const link = doc.querySelector("#sorted a");
+    expect(link.hash).toBe("#the-api");
+    expect(doc.querySelector(link.hash)).toBeTruthy();
+  });
+
+  it("expands an empty link to a heading alias", async () => {
+    const body = `
+      <section>
+        <h2 data-local-lt="API">The API</h2>
+        <p id="link"><a data-lt="API"></a></p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const link = doc.querySelector("#link a");
+    expect(link.hash).toBe("#the-api");
+    expect(link.textContent).toContain("The API");
+  });
+
   it("does not change <dfn> ids when a heading has data-local-lt", async () => {
     const body = `
       <section>

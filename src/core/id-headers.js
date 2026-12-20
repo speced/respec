@@ -6,6 +6,7 @@
 export const name = "core/id-headers";
 import { addId, getIntlData, norm } from "./utils.js";
 import { html } from "./import-maps.js";
+import { pub } from "./pubsubhub.js";
 
 const localizationStrings = {
   en: {
@@ -56,4 +57,7 @@ export function run(conf) {
     ></a>`;
     wrapper.append(h, selfLink);
   }
+
+  // See core/link-to-dfn
+  pub("heading-ids", undefined);
 }

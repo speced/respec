@@ -120,7 +120,8 @@ export async function run(conf) {
   // core/sections can still wrap a heading in a new <section>, and
   // core/structure and core/id-headers give out ids in document order. Taking
   // an id here would steal it from an earlier section with the same title, so
-  // the links are filled in after core/id-headers, from the ids it chose.
+  // the links are filled in right after core/id-headers, from the ids it chose,
+  // and before core/list-sorter clones them or core/anchor-expander needs them.
   if (headingLinks.length) {
     sub(
       "toc",
@@ -129,7 +130,7 @@ export async function run(conf) {
         const withOwnId = new WeakSet(
           [...mapLocalTermsToHeadings().values()].filter(h => h.id)
         );
-        sub("plugins-done", () => linkToHeadings(headingLinks, withOwnId), {
+        sub("heading-ids", () => linkToHeadings(headingLinks, withOwnId), {
           once: true,
         });
       },
