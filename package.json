@@ -54,7 +54,7 @@
     "serve-handler": "^6.1.8",
     "simple-git-hooks": "^2.14.0",
     "sniffy-mimetype": "^1.1.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vnu-jar": "^26.12.9",
     "webidl2": "^24.5.0"
   },
