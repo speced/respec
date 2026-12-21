@@ -300,8 +300,8 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
       vnu-jar:
-        specifier: ^26.12.9
-        version: 26.12.9
+        specifier: ^26.12.17
+        version: 26.12.17
       webidl2:
         specifier: ^24.5.0
         version: 24.5.0
@@ -1849,8 +1849,8 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  vnu-jar@26.12.9:
-    resolution: {integrity: sha512-BjuzI1OVT0fJoHRl5isnb1ZujeRuZNUnmLvLBpyL0AiTkEgPOiikm0I3pKrR1xdgbWYJxuZTrrDpBbX4EqffeQ==}
+  vnu-jar@26.12.17:
+    resolution: {integrity: sha512-JFVskLZVqkVgMMCx/Tnrs3ylz6gW3prPOfYEOTT6BFKQJwaIEZIkSqN1yNWNycKxYlNhxEf+8XyvZ7gc56Nt5Q==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -3295,7 +3295,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vnu-jar@26.12.9: {}
+  vnu-jar@26.12.17: {}
 
   webdriver-bidi-protocol@1.0.2: {}
 
