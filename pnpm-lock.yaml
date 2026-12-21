@@ -256,10 +256,10 @@ importers:
         version: 7.0.0
       jasmine-browser-runner:
         specifier: ^5.0.0
-        version: 5.0.0(jasmine-core@7.0.2)(supports-color@7.2.0)
+        version: 5.0.0(jasmine-core@7.1.0)(supports-color@7.2.0)
       jasmine-core:
-        specifier: ^7.0.2
-        version: 7.0.2
+        specifier: ^7.1.0
+        version: 7.1.0
       lightningcss:
         specifier: ^1.33.0
         version: 1.33.0
@@ -1326,6 +1326,9 @@ packages:
 
   jasmine-core@7.0.2:
     resolution: {integrity: sha512-YMVijt84KPQQFm1db1AQAxTXfq0k3wU06OkepLViljURFqiRQ7EYYX2eUAshhUv9fA9t1E2N65GrdqvupA9VPQ==}
+
+  jasmine-core@7.1.0:
+    resolution: {integrity: sha512-1/3PQ6jz1bFE+rBBiOtx51lvmgC8ZZyc/53aQ78yFwr7EehR2y8nhEAA/LfDKGVlHDHT/uf+jwsE05m3Uheezg==}
 
   jasmine@7.0.0:
     resolution: {integrity: sha512-rnjiyg1LAhFZMoyU8ei/Wqyvti5oCzFhW7ZtkD6o+CSx3LpU9aYurPrh5BKyX3coGvmdEVYPC2HYh1rrBvZoWg==}
@@ -2716,12 +2719,12 @@ snapshots:
 
   isstream@0.1.2: {}
 
-  jasmine-browser-runner@5.0.0(jasmine-core@7.0.2)(supports-color@7.2.0):
+  jasmine-browser-runner@5.0.0(jasmine-core@7.1.0)(supports-color@7.2.0):
     dependencies:
       '@jasminejs/reporters': 1.1.0
       ejs: 6.0.1
       glob: 14.0.7
-      jasmine-core: 7.0.2
+      jasmine-core: 7.1.0
       selenium-webdriver: 4.54.0
       serve-static: 2.2.1(supports-color@7.2.0)
     transitivePeerDependencies:
@@ -2730,6 +2733,8 @@ snapshots:
       - utf-8-validate
 
   jasmine-core@7.0.2: {}
+
+  jasmine-core@7.1.0: {}
 
   jasmine@7.0.0:
     dependencies:
