@@ -83,7 +83,7 @@
   },
   "dependencies": {
     "finalhandler": "^2.1.1",
-    "marked": "^18.4.1",
+    "marked": "^18.4.2",
     "puppeteer": "^26.1.0",
     "sade": "^1.8.1",
     "serve-static": "^2.2.1"
