@@ -1334,4 +1334,134 @@ describe("Core - Inlines", () => {
     ];
     expect(errors).toHaveSize(0);
   });
+
+  it("supports |text display override in [^element^]", async () => {
+    const body = `
+      <section>
+        <p id="basic">[^ iframe|the iframe element ^]</p>
+        <p id="attr">[^ iframe/allow|the allow attribute ^]</p>
+      </section>
+    `;
+    const config = { xref: ["HTML"] };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+
+    const basic = doc.querySelector("#basic code a");
+    expect(basic).toBeTruthy();
+    expect(basic.textContent).toBe("the iframe element");
+    expect(basic.dataset.xrefType).toBe("element");
+    expect(basic.dataset.lt).toBe("iframe");
+
+    const attr = doc.querySelector("#attr code a");
+    expect(attr).toBeTruthy();
+    expect(attr.textContent).toBe("the allow attribute");
+    expect(attr.dataset.xrefType).toBe("element-attr");
+    expect(attr.dataset.lt).toBe("allow");
+  });
+
+  it("supports !!type disambiguation in [^element^]", async () => {
+    const body = `
+      <section>
+        <p id="explicit">[^ iframe!!element ^]</p>
+        <p id="attr-explicit">[^ input/type!!element-attr ^]</p>
+      </section>
+    `;
+    const config = { xref: ["HTML"] };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+
+    const explicit = doc.querySelector("#explicit code a");
+    expect(explicit).toBeTruthy();
+    expect(explicit.dataset.xrefType).toBe("element");
+    expect(explicit.dataset.linkType).toBe("element");
+
+    const attrExplicit = doc.querySelector("#attr-explicit code a");
+    expect(attrExplicit).toBeTruthy();
+    expect(attrExplicit.dataset.xrefType).toBe("element-attr");
+    expect(attrExplicit.dataset.linkType).toBe("element-attr");
+  });
+
+  it("warns on invalid !!type in [^element^]", async () => {
+    const body = `
+      <section>
+        <p id="test">[^ iframe!!nonsense ^]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const link = doc.querySelector("#test code a");
+    expect(link).toBeTruthy();
+    expect(link.dataset.xrefType).toBe("element");
+    const warnings = warningFilters.filter("core/inlines")(doc);
+    expect(warnings).toHaveSize(1);
+    expect(warnings[0].message).toContain("!!nonsense");
+  });
+
+  it("supports combined [^ elem!!type|text ^] syntax", async () => {
+    const body = `
+      <section>
+        <p id="test">[^ iframe!!element|the iframe element ^]</p>
+      </section>
+    `;
+    const config = { xref: ["HTML"] };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+    const link = doc.querySelector("#test code a");
+    expect(link).toBeTruthy();
+    expect(link.textContent).toBe("the iframe element");
+    expect(link.dataset.xrefType).toBe("element");
+    expect(link.dataset.lt).toBe("iframe");
+  });
+
+  it("supports |text before !!type in [^element^]", async () => {
+    const body = `
+      <section>
+        <p id="test">[^ iframe|the iframe element!!element ^]</p>
+      </section>
+    `;
+    const config = { xref: ["HTML"] };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+    const link = doc.querySelector("#test code a");
+    expect(link).toBeTruthy();
+    expect(link.textContent).toBe("the iframe element");
+    expect(link.dataset.xrefType).toBe("element");
+    expect(link.dataset.lt).toBe("iframe");
+  });
+
+  it("renders Markdown code in the |text display override of [^element^]", async () => {
+    const body = `
+      <section>
+        <p id="test">[^ iframe|the \`iframe\` element ^]</p>
+      </section>
+    `;
+    const config = { xref: ["HTML"] };
+    const doc = await makeRSDoc(makeStandardOps(config, body));
+    const link = doc.querySelector("#test code a");
+    expect(link).toBeTruthy();
+    expect(link.querySelector("code")).toBeTruthy();
+    expect(link.querySelector("code")?.textContent).toBe("iframe");
+    expect(link.textContent).toBe("the iframe element");
+    expect(link.dataset.lt).toBe("iframe");
+  });
+
+  it("accepts the no-space form of |text, !!type and their combination in [^element^]", async () => {
+    const body = `
+      <section>
+        <p id="text">[^iframe|the iframe element^]</p>
+        <p id="type">[^input/type!!element-attr^]</p>
+        <p id="both">[^iframe!!element|the iframe element^]</p>
+      </section>
+    `;
+    const doc = await makeRSDoc(makeStandardOps(null, body));
+    const text = doc.querySelector("#text code a");
+    expect(text).toBeTruthy();
+    expect(text.textContent).toBe("the iframe element");
+    expect(text.dataset.lt).toBe("iframe");
+    expect(text.dataset.xrefType).toBe("element");
+    const type = doc.querySelector("#type code a");
+    expect(type).toBeTruthy();
+    expect(type.textContent).toBe("type");
+    expect(type.dataset.xrefType).toBe("element-attr");
+    const both = doc.querySelector("#both code a");
+    expect(both).toBeTruthy();
+    expect(both.textContent).toBe("the iframe element");
+    expect(both.dataset.lt).toBe("iframe");
+    expect(both.dataset.xrefType).toBe("element");
+  });
 });
