@@ -264,7 +264,7 @@ function getDfns(name, parent, originalName, type) {
  * @return {string}
  * @param {{ idlType?: string | any[]; generic?: string; union?: boolean }} [idlStruct]
  */
-function getDataType(idlStruct = {}) {
+export function getDataType(idlStruct = {}) {
   const { idlType, generic, union } = idlStruct;
   if (idlType === undefined) return "";
   if (typeof idlType === "string") return idlType;
