@@ -1187,6 +1187,24 @@ describe("W3C — Headers", () => {
     });
   });
 
+  describe("French localization", () => {
+    it("renders French header labels", async () => {
+      const ops = makeStandardOps();
+      ops.htmlAttrs = { lang: "fr" };
+      const doc = await makeRSDoc(ops);
+      const labels = [...doc.querySelectorAll(".head dt")].map(dt =>
+        collapsedTextContent(dt).trim()
+      );
+      for (const label of [
+        "Dernière version publiée :",
+        "Dernier brouillon de l'éditeur :",
+        "Éditeur :",
+      ]) {
+        expect(labels).toContain(label);
+      }
+    });
+  });
+
   describe("license configuration", () => {
     it("shows and error when the license is unknown", async () => {
       const ops = makeStandardOps({
