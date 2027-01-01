@@ -205,6 +205,11 @@ export default css`
   outline-style: none;
 }
 
+#respec-ui > button:focus-visible {
+  outline: 3px solid var(--text, black);
+  outline-offset: 2px;
+}
+
 #respec-pill-error {
   background-color: red;
   color: white;
