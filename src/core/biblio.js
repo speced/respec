@@ -140,6 +140,22 @@ async function getReferencesFromIdb(neededRefs) {
   return idbRefs;
 }
 
+/** @param {string[]} neededRefs */
+export async function loadReferences(neededRefs) {
+  if (!neededRefs.length) return;
+
+  const refs = await getReferencesFromIdb(neededRefs);
+  /** @type {string[]} */
+  const missing = [];
+  refs.forEach(({ id, data }) => {
+    if (data) biblio[id] = data;
+    else missing.push(id);
+  });
+  if (missing.length) {
+    Object.assign(biblio, await updateFromNetwork(missing));
+  }
+}
+
 export class Plugin {
   /** @param {Conf} conf */
   constructor(conf) {
@@ -194,23 +210,7 @@ export class Plugin {
       )
     );
 
-    const idbRefs = neededRefs.length
-      ? await getReferencesFromIdb(neededRefs)
-      : [];
-    /** @type {Record<'hasData' | 'noData', { id: string, data: BiblioData | null}[]>} */
-    const split = { hasData: [], noData: [] };
-    idbRefs.forEach(ref => {
-      (ref.data ? split.hasData : split.noData).push(ref);
-    });
-    split.hasData.forEach(ref => {
-      if (ref.data) biblio[ref.id] = ref.data;
-    });
-    const externalRefs = split.noData.map(item => item.id);
-    if (externalRefs.length) {
-      // Going to the network for refs we don't have
-      const data = await updateFromNetwork(externalRefs);
-      Object.assign(biblio, data);
-    }
+    await loadReferences(neededRefs);
     Object.assign(biblio, this.conf.localBiblio);
     finish();
   }

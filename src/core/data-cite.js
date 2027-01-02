@@ -12,7 +12,7 @@
  * @module core/data-cite
  */
 
-import { biblio, resolveRef, updateFromNetwork } from "./biblio.js";
+import { loadReferences, resolveRef } from "./biblio.js";
 import {
   refTypeFromContext,
   showError,
@@ -233,20 +233,11 @@ export async function run() {
  * @param {HTMLElement[]} elems - The elements requiring biblio entries.
  */
 async function updateBiblio(elems) {
-  const promisesForBibEntries = elems.map(toCiteDetails).map(async entry => {
-    const result = await resolveRef(entry.key);
-    return { entry, result };
-  });
-  const bibEntries = await Promise.all(promisesForBibEntries);
-
-  const missingBibEntries = bibEntries
-    .filter(({ result }) => result === null)
-    .map(({ entry: { key } }) => key);
-
-  const newEntries = await updateFromNetwork(missingBibEntries);
-  if (newEntries) {
-    Object.assign(biblio, newEntries);
-  }
+  const keys = [...new Set(elems.map(elem => toCiteDetails(elem).key))].filter(
+    key => key !== THIS_SPEC && key.trim()
+  );
+  const entries = await Promise.all(keys.map(resolveRef));
+  await loadReferences(keys.filter((_, i) => entries[i] === null));
 }
 
 /**

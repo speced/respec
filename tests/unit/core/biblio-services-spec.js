@@ -1,5 +1,7 @@
 "use strict";
 
+import { flushIframes, makePluginDoc } from "../SpecHelper.js";
+import { biblioDB } from "/src/core/biblio-db.js";
 import { updateFromNetwork } from "/src/core/biblio.js";
 
 const SPECREF = "https://api.specref.org/bibrefs";
@@ -12,6 +14,8 @@ const ENTRY = {
 describe("Core - biblio bibliography services", () => {
   let realFetch;
   let attempted;
+
+  afterAll(flushIframes);
 
   beforeEach(() => {
     realFetch = window.fetch;
@@ -45,6 +49,35 @@ describe("Core - biblio bibliography services", () => {
     const data = await updateFromNetwork(["TESTREF"]);
     expect(data).toEqual(ENTRY);
     expect(attempted).toEqual([SPECREF]);
+  });
+
+  it("reuses a reference cited only by data-cite on the next load", async () => {
+    await biblioDB.clear();
+    stubFetch(() => jsonResponse(ENTRY));
+    const plugins = [
+      "/src/core/inlines.js",
+      "/src/core/biblio.js",
+      "/src/core/link-to-dfn.js",
+      "/src/core/data-cite.js",
+    ];
+    const options = {
+      body: `<a data-cite="TESTREF#intro">Intro</a>`,
+      head: `<script>
+        const realFetch = window.fetch;
+        window.fetch = (url, options) => new URL(url, document.baseURI).pathname === "/bibrefs"
+          ? parent.fetch(url, options)
+          : realFetch(url, options);
+      </script>`,
+    };
+    await makePluginDoc(plugins, options);
+    expect(attempted).toEqual([SPECREF]);
+
+    attempted.length = 0;
+    const doc = await makePluginDoc(plugins, options);
+    expect(attempted).toEqual([]);
+    expect(doc.querySelector("a[data-cite]")?.href).toBe(
+      "https://e.com/#intro"
+    );
   });
 
   it("falls back to the mirror when Specref cannot be reached", async () => {
