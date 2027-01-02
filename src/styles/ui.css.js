@@ -396,7 +396,7 @@ p:is(.respec-hint,.respec-occurrences) {
 
 .respec-plugin {
   text-align: right;
-  color: rgb(120, 120, 120, .5);
+  color: #595959;
   font-size: 0.6em;
 }
 `;
