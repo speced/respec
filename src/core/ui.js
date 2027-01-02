@@ -222,7 +222,7 @@ function createWarnButton(butName, arr, title) {
   });
   const ariaMap = new Map([
     ["expanded", "false"],
-    ["haspopup", "true"],
+    ["haspopup", "dialog"],
     ["controls", `respec-pill-${butName}-modal`],
   ]);
   ariaDecorate(button, ariaMap);

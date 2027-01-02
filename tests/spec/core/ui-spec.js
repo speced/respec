@@ -110,6 +110,22 @@ describe("Core - UI", () => {
     expect(button.getAttribute("aria-label")).toBe("2 ReSpec Warnings");
   });
 
+  it("announces the kind of popup that the error and warning buttons open", async () => {
+    const doc = await makeRSDoc(makeStandardOps());
+    const ui = doc.defaultView.respecUI;
+    const details = { name: "ReSpecError", message: "test" };
+    ui.error(details);
+    ui.warning(details);
+
+    for (const id of ["respec-pill-error", "respec-pill-warning"]) {
+      const button = doc.getElementById(id);
+      button.click();
+      const popup = doc.getElementById(button.getAttribute("aria-controls"));
+      expect(popup.getAttribute("role")).toBe("dialog");
+      expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    }
+  });
+
   describe("keyboard navigation", () => {
     async function openMenu() {
       const doc = await makeRSDoc(makeStandardOps(), null, "display: block");
