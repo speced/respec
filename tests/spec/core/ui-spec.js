@@ -22,6 +22,27 @@ describe("Core - UI", () => {
     );
   }
 
+  /** @param {string} color computed color, such as "rgba(1, 2, 3, 0.5)" */
+  const rgb = color => color.match(/[\d.]+/g).map(Number);
+
+  /** @param {number[]} color red, green and blue */
+  function luminance(color) {
+    const [r, g, b] = color.map(value => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  /**
+   * @param {number[]} a
+   * @param {number[]} b
+   */
+  function contrast(a, b) {
+    const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (light + 0.05) / (dark + 0.05);
+  }
+
   it("shows and hides the UI", async () => {
     const doc = await makeRSDoc(makeStandardOps());
     const ui = doc.defaultView.respecUI;
@@ -108,6 +129,33 @@ describe("Core - UI", () => {
     ui.warning("test 2");
     expect(button.textContent).toBe("2");
     expect(button.getAttribute("aria-label")).toBe("2 ReSpec Warnings");
+  });
+
+  it("shows the plugin name with enough contrast", async () => {
+    const doc = await makeRSDoc(makeStandardOps(), null, "display: block");
+    const ui = doc.defaultView.respecUI;
+    const details = {
+      name: "ReSpecError",
+      message: "test",
+      plugin: "core/test",
+    };
+    ui.error(details);
+    ui.warning(details);
+
+    for (const type of ["error", "warning"]) {
+      doc.getElementById(`respec-pill-${type}`).click();
+      const text = doc.querySelector(`.respec-${type}-list .respec-plugin`);
+      const list = text.closest("ol");
+      const [r, g, b, alpha = 1] = rgb(window.getComputedStyle(text).color);
+      const background = rgb(window.getComputedStyle(list).backgroundColor);
+      const color = [r, g, b].map(
+        (value, i) => value * alpha + background[i] * (1 - alpha)
+      );
+      // WCAG 2.2, success criterion 1.4.3
+      expect(contrast(color, background))
+        .withContext(type)
+        .toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   describe("keyboard navigation", () => {
